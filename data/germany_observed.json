@@ -449,18 +449,195 @@
         "2024": 706.3,
         "2025": 746.9
       }
+    },
+    "public_debt_bn": {
+      "unit": "billion euros, Maastricht, end of year",
+      "source": "Eurostat, gov_10dd_edpt1, general government (data file supplied 28 November 2026) — data/eurostat/gov_10dd_edpt1.tsv.gz, item GD",
+      "values": {
+        "2004": 1489.7,
+        "2005": 1561.0,
+        "2006": 1610.9,
+        "2007": 1619.1,
+        "2008": 1687.4,
+        "2009": 1804.7,
+        "2010": 2119.2,
+        "2011": 2155.9,
+        "2012": 2234.8,
+        "2013": 2220.3,
+        "2014": 2224.6,
+        "2015": 2197.5,
+        "2016": 2182.4,
+        "2017": 2132.8,
+        "2018": 2086.4,
+        "2019": 2075.8,
+        "2020": 2348.0,
+        "2021": 2501.7,
+        "2022": 2569.7,
+        "2023": 2630.8,
+        "2024": 2694.3,
+        "2025": 2846.0
+      }
+    },
+    "bond_yield_10y_pct": {
+      "unit": "% per year, annual average, 10-year government bonds (EMU convergence criterion)",
+      "source": "Eurostat, irt_lt_mcby_a (data file supplied 28 November 2026) — data/eurostat/irt_lt_mcby_a.tsv.gz",
+      "values": {
+        "2004": 4.04,
+        "2005": 3.35,
+        "2006": 3.76,
+        "2007": 4.22,
+        "2008": 3.98,
+        "2009": 3.22,
+        "2010": 2.74,
+        "2011": 2.61,
+        "2012": 1.5,
+        "2013": 1.57,
+        "2014": 1.16,
+        "2015": 0.5,
+        "2016": 0.09,
+        "2017": 0.32,
+        "2018": 0.4,
+        "2019": -0.25,
+        "2020": -0.51,
+        "2021": -0.37,
+        "2022": 1.14,
+        "2023": 2.43,
+        "2024": 2.32,
+        "2025": 2.592
+      }
+    },
+    "public_debt_pct_gdp": {
+      "unit": "% of GDP, end of year",
+      "source": "DEDUCED: the series in billion euros divided by GDP",
+      "values": {
+        "2004": 64.97,
+        "2005": 67.12,
+        "2006": 66.4,
+        "2007": 63.69,
+        "2008": 65.17,
+        "2009": 72.36,
+        "2010": 81.03,
+        "2011": 78.48,
+        "2012": 79.83,
+        "2013": 77.46,
+        "2014": 74.54,
+        "2015": 71.18,
+        "2016": 68.3,
+        "2017": 63.99,
+        "2018": 60.76,
+        "2019": 58.68,
+        "2020": 68.04,
+        "2021": 67.94,
+        "2022": 64.41,
+        "2023": 62.35,
+        "2024": 62.24,
+        "2025": 63.67
+      }
+    },
+    "public_spending_pct_gdp": {
+      "unit": "% of GDP",
+      "source": "DEDUCED: the series in billion euros divided by GDP",
+      "values": {
+        "2004": 46.97,
+        "2005": 46.87,
+        "2006": 45.31,
+        "2007": 43.54,
+        "2008": 44.43,
+        "2009": 48.31,
+        "2010": 48.13,
+        "2011": 45.29,
+        "2012": 45.1,
+        "2013": 45.16,
+        "2014": 44.51,
+        "2015": 44.49,
+        "2016": 44.73,
+        "2017": 44.54,
+        "2018": 44.65,
+        "2019": 45.53,
+        "2020": 51.11,
+        "2021": 50.7,
+        "2022": 48.59,
+        "2023": 48.11,
+        "2024": 49.61,
+        "2025": 50.78
+      }
+    },
+    "public_revenue_pct_gdp": {
+      "unit": "% of GDP",
+      "source": "DEDUCED: the series in billion euros divided by GDP",
+      "values": {
+        "2004": 43.55,
+        "2005": 43.5,
+        "2006": 43.55,
+        "2007": 43.69,
+        "2008": 44.16,
+        "2009": 45.13,
+        "2010": 43.71,
+        "2011": 44.45,
+        "2012": 45.05,
+        "2013": 45.29,
+        "2014": 45.24,
+        "2015": 45.4,
+        "2016": 45.87,
+        "2017": 45.88,
+        "2018": 46.53,
+        "2019": 46.86,
+        "2020": 46.74,
+        "2021": 47.5,
+        "2022": 46.73,
+        "2023": 45.86,
+        "2024": 46.85,
+        "2025": 47.83
+      }
+    },
+    "deficit_pct_gdp": {
+      "unit": "% of GDP",
+      "source": "DEDUCED: the series in billion euros divided by GDP",
+      "values": {
+        "2004": 3.42,
+        "2005": 3.37,
+        "2006": 1.76,
+        "2007": -0.15,
+        "2008": 0.26,
+        "2009": 3.18,
+        "2010": 4.42,
+        "2011": 0.84,
+        "2012": 0.05,
+        "2013": -0.12,
+        "2014": -0.73,
+        "2015": -0.91,
+        "2016": -1.13,
+        "2017": -1.34,
+        "2018": -1.88,
+        "2019": -1.33,
+        "2020": 4.38,
+        "2021": 3.19,
+        "2022": 1.86,
+        "2023": 2.25,
+        "2024": 2.75,
+        "2025": 2.96
+      }
+    },
+    "household_saving_rate_pct": {
+      "unit": "% of gross disposable income",
+      "source": "POSITED, not read from a source: order of magnitude of the German gross household saving rate",
+      "values": {
+        "2005": 16.5,
+        "2010": 16.5
+      }
     }
   },
   "checks": [
     "imports at current and at 2020 prices coincide in 2020, as they should",
     "investment, deduced as GDP minus the other uses, is between 18 and 23 % of GDP every year",
     "public spending - revenue equals net borrowing within 0.1 billion, every year (Eurostat)",
-    "for France, the same Eurostat file gives Insee's spending, revenue and public investment within 0.6 billion, every year"
+    "for France, the same Eurostat file gives Insee's spending, revenue and public investment within 0.6 billion, every year",
+    "German GDP: World Bank and Eurostat agree exactly until 2011, then the World Bank lags one revision behind (up to 1.3 % lower in 2024-2025); components and GDP are kept from the same source, the World Bank",
+    "for France, Eurostat's debt matches Insee's within 1.5 billion and Eurostat's 10-year yield matches the Banque de France average within 0.12 point, every year",
+    "German interest paid is the same in the two Eurostat tables"
   ],
   "missing": [
-    "general government debt, by year (Eurostat gov_10dd_edpt1)",
-    "10-year government bond yield, annual average (Eurostat irt_lt_mcby_a)",
-    "household saving rate in the start year",
-    "unemployment benefits, foreign share of public debt and net foreign position in the start year"
+    "household saving rate in the start year (posited at 16.5 %)",
+    "unemployment benefits, foreign share of public debt and net foreign position in the start year (posited)"
   ]
 }

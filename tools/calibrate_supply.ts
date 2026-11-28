@@ -23,10 +23,10 @@ const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf
 const arg = (name: string) => { const k = process.argv.indexOf(name); return k < 0 ? undefined : process.argv[k + 1]; };
 const file = `models/${arg("--model") ?? "france_2010_offre"}.json`;
 const keep = process.argv.includes("--keep");
-const raw = read(file) as ModelSpec & { calibrated?: unknown; budget_shares?: unknown };
+const raw = read(file) as ModelSpec & { calibrated?: unknown; budget_shares?: unknown; data_file?: string };
 const library: Record<string, BlockSpec> = {};
 for (const { use } of Object.values(raw.modules!)) library[use] = read(`models/${use}.json`);
-const data = read("data/france_observed.json").series as Record<string, { values: Record<string, number> }>;
+const data = read((raw as { data_file?: string }).data_file ?? "data/france_observed.json").series as Record<string, { values: Record<string, number> }>;
 const obs = (name: string, year: number) => data[name]!.values[String(year)]!;
 
 const START = raw.time!.start!;

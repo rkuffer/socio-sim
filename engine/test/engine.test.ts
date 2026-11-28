@@ -547,6 +547,31 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
   assert.ok(demand[20]! > 0.10 && demand[10]! > 0.02);
 });
 
+test("another country: Germany from 2005, same blocks, settings fitted on France and left untouched", () => {
+  const fitted = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
+  const raw = JSON.parse(readFileSync(new URL("models/allemagne_2005_offre.json", root), "utf8")) as ModelSpec;
+  assert.deepEqual(Object.values(raw.modules!).map((m) => m.use), Object.values(fitted.modules!).map((m) => m.use), "same blocks as the French case");
+  for (const [module, name] of [["activite", "price_tension"], ["activite", "inflation_memory"], ["exterieur", "export_price_sensitivity"], ["exterieur", "import_price_sensitivity"]] as const)
+    assert.equal(raw.modules![module]!.with![name], fitted.modules![module]!.with![name], `${name} is the value fitted on France`);
+  const run = (file: string) => {
+    const spec = loadModel(new URL(`models/${file}`, root));
+    const series = short(compileModel(spec).run({ steps: 21, events: spec.scenarios!.reel!.events }).series);
+    const observed = short({ ...spec.vars, ...spec.stocks });
+    const gap = (key: string, k: number, relative: boolean) => {
+      const o = observed[key]!.observed![String(2005 + k)]!;
+      return relative ? series[key]![k]! / o - 1 : series[key]![k]! - o;
+    };
+    return { gdp: Array.from({ length: 21 }, (_, k) => gap("output", k, true)), unemployment: Array.from({ length: 21 }, (_, k) => gap("unemployment_rate", k, false)) };
+  };
+  const supply = run("allemagne_2005_offre.json");
+  // GDP holds: within 4.5 % every year but 2020, the lockdown year (6 %).
+  assert.ok(supply.gdp.every((g, k) => Math.abs(g) < (k === 15 ? 0.065 : 0.045)), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
+  // Unemployment does not: the model keeps it 4 to 5 points too high in 2010-2013, when it was falling fast.
+  assert.ok(supply.unemployment[6]! > 0.04 && supply.unemployment[7]! > 0.04);
+  // The demand-led blocks end 12 % too high, as they do for France.
+  assert.ok(run("allemagne_2005.json").gdp[20]! > 0.10);
+});
+
 test("modules: a model may retouch a block's notions, but not its formulas", () => {
   const flat = flatten(plumbing((s) => void (s.modules!.tank!.with = { start: 3, level: { observed: { "1": 4 } }, leak: { label: "Fuite" } })), library);
   assert.equal(flat.params["tank.start"]!.value, 3);

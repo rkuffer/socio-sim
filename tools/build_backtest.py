@@ -1,20 +1,34 @@
 """
 Construit les modèles de test rétrospectif : le modèle France recalé sur une année
-passée, pour le comparer à ce qui s'est réellement passé jusqu'en 2025. L'année de
-départ est donnée en argument (2010 par défaut ; 2005 est l'autre cas tenu à jour).
+passée, et sur un pays donné, pour le comparer à ce qui s'est réellement passé
+jusqu'en 2025. Trois cas sont tenus à jour : France 2010, France 2005, Allemagne 2005.
 
 Il réutilise les six blocs de models/blocks/france/ sans toucher à une formule :
 seuls changent les valeurs de départ, les conditions extérieures et les valeurs
-observées. Les données viennent de data/france_observed.json ; ce qui est posé
-faute de source est rassemblé ci-dessous sous POSÉ.
+observées. Les données viennent de data/<pays>_observed.json ; ce qui est posé
+faute de source est rassemblé ci-dessous dans PAYS.
 
-    python3 tools/build_france_backtest.py [2005]     (depuis la racine du dépôt)
+    python3 tools/build_backtest.py [allemagne] [2005]     (depuis la racine du dépôt)
 """
 import json, sys
 
-START = int(sys.argv[1]) if len(sys.argv) > 1 else 2010
+# Ce qui distingue un pays : ses données, ce qui est posé faute de source, et quelques mots.
+# « posé » donne, par année de départ : indemnités de chômage (Md€), part de la dette publique
+# détenue à l'étranger, position extérieure nette (Md€).
+PAYS = {
+    "france": {"nom": "France", "data": "data/france_observed.json", "posé": {2010: (30.0, 0.55, -200.0), 2005: (27.0, 0.45, 0.0)},
+               "emploi_2025": 30.5,   # emploi du modèle 2025, pour garder la même mesure de l'emploi
+               "sources": {"SRC_NA": "Insee", "SRC_PUB": "Insee", "SRC_RATE": "Banque de France, moyenne annuelle du TEC 10", "SRC_ALL": "des tableaux de l'Insee", "SRC_SAVING": "observé cette année-là (Insee)"}},
+    "allemagne": {"nom": "Allemagne", "data": "data/germany_observed.json", "posé": {2005: (50.0, 0.40, 250.0)},
+                  "emploi_2025": None,  # pas de modèle 2025 : l'emploi est celui de la population active occupée
+                  "sources": {"SRC_NA": "Banque mondiale", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "de la Banque mondiale et d'Eurostat", "SRC_SAVING": "posé à 16,5 %, faute de source lue"}},
+}
+args = sys.argv[1:]
+KEY = next((a for a in args if a in PAYS), "france")
+START = int(next((a for a in args if a.isdigit()), 2010))
+P_ = PAYS[KEY]
 
-D = json.load(open("data/france_observed.json"))["series"]
+D = json.load(open(P_["data"]))["series"]
 S = lambda name: {int(y): v for y, v in D[name]["values"].items() if v is not None}
 YEARS = list(range(START, 2026))
 GDP, GI = S("gdp_bn"), S("public_investment_bn")
@@ -26,10 +40,8 @@ INT = S("interest_payments_bn")
 RATE = S("bond_yield_10y_pct")
 
 # ---------------------------------------------------------------- POSÉ, faute de source lue
-SAVING_RATE = S("household_saving_rate_pct")[START] / 100   # lu : Insee, tableau 2.104
-# indemnités de chômage (Md€), part de la dette publique détenue à l'étranger, position extérieure nette (Md€)
-BENEFITS, FOREIGN, NIIP = {2010: (30.0, 0.55, -200.0), 2005: (27.0, 0.45, 0.0)}[START]
-EMPLOYMENT_2025 = 30.5      # emploi du modèle 2025, pour garder la même mesure de l'emploi
+SAVING_RATE = S("household_saving_rate_pct")[START] / 100   # France : lu (Insee, tableau 2.104) ; Allemagne : posé
+BENEFITS, FOREIGN, NIIP = P_["posé"][START]
 
 # ---------------------------------------------------------------- tendances 2010-2025 (déduites des séries)
 n = 2025 - START
@@ -57,7 +69,7 @@ c_w = 0.03
 c_y = (C[START] - c_w * wealth) / YD
 kappa = firm_debt / Y
 dep = I / (kappa * Y) - trend
-E0 = EMPLOYMENT_2025 * employed(START) / employed(2025)
+E0 = P_["emploi_2025"] * employed(START) / employed(2025) if P_["emploi_2025"] else employed(START)
 u0 = U[START] / 100
 LF0 = E0 / (1 - u0)
 b0 = BENEFITS / (LF0 * u0)
@@ -90,11 +102,13 @@ events = [{"at": y, "set": {
 # Variante de diagnostic : on donne aussi au modèle la part importée observée, qu'il ne sait pas expliquer.
 events_trade = [{"at": e["at"], "set": {**e["set"], "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]
 
+share = lambda y: 100 * M[y] / (GDP[y] + M[y])
+fr = lambda x, nd=0: f"{x:.{nd}f}".replace(".", ",")
 obs = lambda series, scale=1, nd=1: {str(y): round(series[y] * scale, nd) for y in YEARS if y in series}
 P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
-  "name": f"france_{START}",
+  "name": f"{KEY}_{START}",
   "version": 4,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
@@ -104,9 +118,9 @@ model = {
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
     "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, et les choix budgétaires effectivement faits (recettes, dépenses, prestations). Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
-    "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est montée jusqu'à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, avant de revenir à 25,5 %. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
+    f"Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de {fr(share(START))} % au départ à {fr(share(2019))} % en 2019, puis {fr(share(2022))} % en 2022 avec la flambée de l'énergie, et {fr(share(2025), 1)} % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
-    "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt sont les moyennes annuelles du TEC 10 de la Banque de France. Le détail est dans data/france_observed.json.",
+    "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent SRC_ALL. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt à dix ans viennent de : SRC_RATE. Le détail est dans data/france_observed.json.",
     "Une croissance datée d'une année est celle qui mène à l'année suivante : la hausse des prix écrite en 2019 est celle de 2020.",
   ],
   "units": base["units"],
@@ -121,13 +135,13 @@ model = {
   "stocks": {}, "vars": {}, "flows": [],
   "modules": {
     "activite": {"use": "blocks/france/activite", "inputs": base["modules"]["activite"]["inputs"], "with": {
-      "output_0": P(round(Y, 1), "PIB de 2010", "La richesse produite en France en 2010, en milliards d'euros. Source : Insee."),
-      "employment_0": P(round(E0, 2), "Emploi en 2010", "Le nombre de personnes en emploi en 2010, en millions, mesuré comme dans le modèle 2025 : l'emploi de 2025 ramené à 2010 selon l'évolution observée."),
+      "output_0": P(round(Y, 1), "PIB de 2010", "La richesse produite en France en 2010, en milliards d'euros. Source : SRC_NA."),
+      "employment_0": P(round(E0, 2), "Emploi en 2010", "Le nombre de personnes en emploi en 2010, en millions, mesuré comme dans le modèle 2025 : l'emploi de 2025 ramené à 2010 selon l'évolution observée." if P_["emploi_2025"] else "Le nombre de personnes en emploi en 2010, en millions : la population active moins les chômeurs. Source : SRC_NA."),
       "labor_growth": r4(labor), "unemployment_ref": P(u0, "Chômage de référence", "Le taux de chômage de 2010. Il sert à définir le PIB potentiel."),
       "expected_growth_0": P(r4(trend), "Croissance attendue en 2010", "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient. Posé égal à la moyenne observée de 2010 à 2025."),
       "output": {"observed": obs(GDP)}, "unemployment_rate": {"observed": obs(U, 0.01, 3)}}},
     "menages": {"use": "blocks/france/menages", "inputs": base["modules"]["menages"]["inputs"], "with": {
-      "income_0": P(round(YD, 1), "Revenu disponible des ménages en 2010", "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (Insee)."),
+      "income_0": P(round(YD, 1), "Revenu disponible des ménages en 2010", "Déduit de la consommation de 2010 et du taux d'épargne SRC_SAVING."),
       "consumption_income": r4(c_y), "consumption": {"observed": obs(C)}}},
     "entreprises": {"use": "blocks/france/entreprises", "inputs": base["modules"]["entreprises"]["inputs"], "with": {
       "firm_debt_0": P(round(firm_debt, 1), "Créances des ménages sur les entreprises fin 2010", "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."),
@@ -138,14 +152,14 @@ model = {
       "benefit_0": P(round(b0, 2), "Indemnité moyenne par chômeur en 2010", f"En milliers d'euros par an. Ordre de grandeur posé : {BENEFITS:.0f} milliards d'indemnités cette année-là."),
       "deficit_ratio": {"observed": obs(DEF, 0.01, 3)}}},
     "dette": {"use": "blocks/france/dette", "inputs": base["modules"]["dette"]["inputs"], "with": {
-      "debt_0": P(DEBT[START], "Dette publique fin 2010", f"Ce que les administrations publiques devaient fin 2010 : {DEBT_PCT[START]:.0f} % du PIB. Source : Insee."),
+      "debt_0": P(DEBT[START], "Dette publique fin 2010", f"Ce que les administrations publiques devaient fin 2010 : {DEBT_PCT[START]:.0f} % du PIB. Source : SRC_PUB."),
       "apparent_rate_0": P(r4(INT[START] / DEBT[START]), "Taux payé sur la dette en 2010", "Les intérêts versés en 2010 rapportés à la dette."),
-      "base_rate_0": P(r4(RATE[START] / 100), "Taux d'intérêt de marché en 2010", "Le taux des emprunts d'État à dix ans en 2010. Source : Banque de France, moyenne annuelle du TEC 10."),
-      "base_rate": {"value": r4(RATE[START] / 100), "from": START + 1, "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; ce sont les moyennes annuelles du TEC 10 (Banque de France)."},
+      "base_rate_0": P(r4(RATE[START] / 100), "Taux d'intérêt de marché en 2010", "Le taux des emprunts d'État à dix ans en 2010. Source : SRC_RATE."),
+      "base_rate": {"value": r4(RATE[START] / 100), "from": START + 1, "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; source : SRC_RATE."},
       "foreign_share": FOREIGN,
       "debt_ratio": {"observed": obs(DEBT_PCT, 0.01, 3)}, "public_debt": {"observed": obs(DEBT)}, "interest": {"observed": obs(INT)}}},
     "exterieur": {"use": "blocks/france/exterieur", "inputs": base["modules"]["exterieur"]["inputs"], "with": {
-      "exports_0": P(X[START], "Exportations de 2010", "Ce que la France a vendu au reste du monde en 2010. Source : Insee."),
+      "exports_0": P(X[START], "Exportations de 2010", "Ce que la France a vendu au reste du monde en 2010. Source : SRC_NA."),
       "foreign_assets_0": P(round(foreign_assets, 1), "Avoirs à l'étranger fin 2010", f"Ordre de grandeur posé : une position extérieure totale de la France de {NIIP:.0f} milliards."),
       "world_growth": r4(world), "import_share": r4(M[START] / (C[START] + G + I + X[START])),
       "imports": {"observed": obs(M)}, "exports": {"observed": obs(X)}}},
@@ -159,11 +173,17 @@ model = {
 }
 def dated(node):
     """Les textes sont écrits pour 2010 : on y met l'année de départ. Les clés (années observées) ne bougent pas."""
-    if isinstance(node, str): return node.replace("2010", str(START))
+    if isinstance(node, str):
+        text = node.replace("2010", str(START))
+        for mark, source in P_["sources"].items(): text = text.replace(mark, source)
+        if KEY != "france":   # « le modèle France » reste le nom du modèle d'origine
+            text = text.replace("la dette, le taux d'épargne et la population active", "la dette et la population active").replace("Restent posés faute de source lue : ", "Restent posés faute de source lue : le taux d'épargne des ménages, ")
+            text = text.replace("du modèle France", "du modèle d'origine").replace("La France", "L'" + P_["nom"]).replace("la France", "l'" + P_["nom"]).replace("en France", "en " + P_["nom"]).replace("France", P_["nom"]).replace("du modèle d'origine", "du modèle France")
+        return text
     if isinstance(node, list): return [dated(x) for x in node]
     if isinstance(node, dict): return {k: (dated(v) if k in ("label", "doc", "title", "description", "guide", "reference_label") or isinstance(v, (dict, list)) and k != "observed" else v) for k, v in node.items()}
     return node
-open(f"models/france_{START}.json", "w").write(json.dumps(dated(model), ensure_ascii=False, indent=2) + "\n")
+open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(model), ensure_ascii=False, indent=2) + "\n")
 
 # ---------------------------------------------------------------- variante : le côté offre
 # Mêmes comptes de départ, deux blocs remplacés. La hausse des prix n'est plus donnée au modèle :
@@ -173,12 +193,12 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"france_{START}_offre", version=2, title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=2, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec deux blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec deux blocs remplacés : « Production, emploi et prix » et « Reste du monde, avec prix ». Les quatre autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
-    "La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période (28 % en 2022, 25,5 % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
+    f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
     "Quatre sensibilités ont été réglées sur les années FIT_FROM à 2019 du test qui part de FIT_FROM. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
     "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante.",
 ]
@@ -207,7 +227,7 @@ supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "ac
 supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
 # Ce que le réglage a fixé est gardé d'une génération à l'autre.
 # Les sensibilités sont toujours celles réglées sur le cas 2010 : un autre départ ne les retouche pas.
-path, fitted = f"models/france_{START}_offre.json", "models/france_2010_offre.json"
+path, fitted = f"models/{KEY}_{START}_offre.json", "models/france_2010_offre.json"
 if os.path.exists(fitted):
     ref = json.load(open(fitted))
     for module, names in ref.get("calibrated", {}).items():

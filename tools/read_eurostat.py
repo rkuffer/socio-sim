@@ -6,7 +6,7 @@ par combinaison (unité, secteur, poste), les pays en lignes, les années en col
 
     python3 tools/read_eurostat.py     (depuis la racine du dépôt ; demande openpyxl)
 """
-import json, warnings
+import csv, gzip, json, warnings
 import openpyxl
 
 warnings.simplefilter("ignore")
@@ -24,7 +24,23 @@ def sheets(path):
         out[key] = {r[0]: {y: r[k] for y, k in cols.items() if isinstance(r[k], (int, float))} for r in rows[rows.index(header) + 1:] if r and isinstance(r[0], str)}
     return out
 
+def tsv(path):
+    """Lit un export Eurostat en colonnes : {clé de ligne: {année: valeur}} ; les drapeaux collés aux valeurs sont ôtés."""
+    rows = list(csv.reader(gzip.open(path, "rt", encoding="utf-8"), delimiter="\t"))
+    years = [int(c.strip()) for c in rows[0][1:]]
+    out = {}
+    for r in rows[1:]:
+        values = {}
+        for y, cell in zip(years, r[1:]):
+            number = cell.strip().split(" ")[0]
+            try: values[y] = float(number)
+            except ValueError: pass
+        out[r[0].strip()] = values
+    return out
+
 main = sheets("data/eurostat/gov_10a_main.xlsx")
+edp = tsv("data/eurostat/gov_10dd_edpt1.tsv.gz")
+yields = tsv("data/eurostat/irt_lt_mcby_a.tsv.gz")
 def series(country, item):
     return {y: v / 1000 for y, v in main[("Million euro", "General government", item)][country].items()}
 
@@ -39,7 +55,34 @@ if __name__ == "__main__":
     put("interest_payments_bn", "billion euros, interest paid by general government", "Interest, expenditure")
     put("public_investment_bn", "billion euros, gross fixed capital formation of general government", "Gross fixed capital formation")
     put("social_benefits_bn", "billion euros, social benefits other than in kind", "Social benefits other than social transfers in kind, expenditure")
+    EDP = "Eurostat, gov_10dd_edpt1, general government (data file supplied 28 November 2026) — data/eurostat/gov_10dd_edpt1.tsv.gz"
+    debt = {y: v / 1000 for y, v in edp["A,MIO_EUR,S13,GD,DE"].items() if y >= 2004}
+    gdp_edp = {y: v / 1000 for y, v in edp["A,MIO_EUR,S1,B1GQ,DE"].items() if y >= 2004}
+    doc["series"]["public_debt_bn"] = {"unit": "billion euros, Maastricht, end of year", "source": EDP + ", item GD", "values": {str(y): round(v, 1) for y, v in debt.items()}}
+    doc["series"]["bond_yield_10y_pct"] = {"unit": "% per year, annual average, 10-year government bonds (EMU convergence criterion)",
+        "source": "Eurostat, irt_lt_mcby_a (data file supplied 28 November 2026) — data/eurostat/irt_lt_mcby_a.tsv.gz", "values": {str(y): round(v, 3) for y, v in yields["A,MCBY,DE"].items() if y >= 2004}}
     S = lambda n: {int(y): v for y, v in doc["series"][n]["values"].items()}
+    gdp = S("gdp_bn")
+    ratio = lambda name, unit, series: doc["series"].__setitem__(name, {"unit": unit, "source": "DEDUCED: the series in billion euros divided by GDP", "values": {str(y): round(series[y] / gdp[y] * 100, 2) for y in sorted(series) if y in gdp}})
+    ratio("public_debt_pct_gdp", "% of GDP, end of year", debt)
+    ratio("public_spending_pct_gdp", "% of GDP", S("public_spending_bn"))
+    ratio("public_revenue_pct_gdp", "% of GDP", S("public_revenue_bn"))
+    ratio("deficit_pct_gdp", "% of GDP", S("deficit_bn"))
+    doc["series"].setdefault("household_saving_rate_pct", {"unit": "% of gross disposable income", "source": "POSITED, not read from a source: order of magnitude of the German gross household saving rate", "values": {"2005": 16.5, "2010": 16.5}})
+    # Trois recoupements entre sources.
+    worst = max(abs(gdp[y] / gdp_edp[y] - 1) for y in gdp_edp if y in gdp)
+    assert worst < 0.015, worst  # la Banque mondiale a une révision de retard sur Eurostat après 2012
+    fr = json.load(open("data/france_observed.json"))["series"]
+    for y, v in edp["A,MIO_EUR,S13,GD,FR"].items():
+        if str(y) in fr["public_debt_bn"]["values"]: assert abs(v / 1000 - fr["public_debt_bn"]["values"][str(y)]) < 1.5, (y, v)
+    for y, v in yields["A,MCBY,FR"].items():
+        if str(y) in fr["bond_yield_10y_pct"]["values"]: assert abs(v - fr["bond_yield_10y_pct"]["values"][str(y)]) < 0.12, (y, v, fr["bond_yield_10y_pct"]["values"][str(y)])
+    for d41 in [edp["A,MIO_EUR,S13,D41PAY,DE"]]:
+        for y, v in d41.items():
+            if y in S("interest_payments_bn"): assert abs(v / 1000 - S("interest_payments_bn")[y]) < 0.6, (y, v)
+    doc["checks"] += [c for c in [f"German GDP: World Bank and Eurostat agree exactly until 2011, then the World Bank lags one revision behind (up to {worst * 100:.1f} % lower in 2024-2025); components and GDP are kept from the same source, the World Bank", "for France, Eurostat's debt matches Insee's within 1.5 billion and Eurostat's 10-year yield matches the Banque de France average within 0.12 point, every year", "German interest paid is the same in the two Eurostat tables"] if c not in doc["checks"]]
+    doc["missing"] = ["household saving rate in the start year (posited at 16.5 %)", "unemployment benefits, foreign share of public debt and net foreign position in the start year (posited)"]
+    doc["about"] = "Observed German series for a second-country back-test. National accounts from the World Bank, public accounts, debt and bond yields from Eurostat."
     for y in S("deficit_bn"):
         assert abs(S("public_spending_bn")[y] - S("public_revenue_bn")[y] - S("deficit_bn")[y]) < 0.15, y
     # Même contrôle croisé que pour la mise en place : la France d'Eurostat est celle de l'Insee.
