@@ -97,7 +97,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .canvas-view { position: absolute; top: 12px; left: 12px; z-index: 3; background: var(--surface); }
 .json-view { display: none; position: absolute; inset: 0; overflow: auto; background: var(--surface); padding: 0 18px 40px; }
 .canvas.json-mode .json-view { display: block; }
-.canvas.json-mode #graph, .canvas.json-mode .legend, .canvas.json-mode .zoom { display: none; }
+.canvas.json-mode #graph, .canvas.json-mode .legend, .canvas.json-mode .zoom, .canvas.json-mode .crumbs { display: none; }
 .json-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); margin: 0 -18px 12px; padding: 12px 18px 10px 166px; min-height: 58px; }
 .json-bar .note { margin: 0; flex: 1; min-width: 20ch; }
 .json-text { margin: 0; font: 12px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
@@ -106,12 +106,29 @@ main { flex: 1; min-height: 0; display: flex; }
 .json-text .n { color: var(--st-policy); }
 .json-text .hit { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 textarea.json-edit { width: 100%; height: calc(100% - 90px); min-height: 320px; font: 12px/1.55 var(--mono); padding: 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-2); resize: none; white-space: pre; }
+.crumbs { position: absolute; top: 12px; left: 176px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; max-width: calc(100% - 200px); }
+.crumbs button { border: 0; background: none; padding: 2px 0; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.crumbs .here { font-weight: 600; }
+.crumbs .sep { color: var(--ink-soft); }
+.crumbs button.flat { margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--ink-soft); }
+.shape.grp { border-radius: 4px; border-width: 2px; background: var(--surface-2); }
+.node.group .body { fill: var(--surface-2); stroke: var(--ink-soft); stroke-width: 1.6; }
+.node.group .tab { fill: var(--surface-2); stroke: var(--ink-soft); stroke-width: 1.6; }
+.node.group .rule { stroke: var(--line); stroke-width: 1; }
+.node.group .group-title { font-weight: 600; font-size: 12.5px; }
+.node.group .chevron { font-size: 17px; fill: var(--ink-soft); }
+.node.group.sel .body, .node.group.sel .tab { stroke: var(--accent); }
+.group-name { font-size: 17px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.01em; }
 /* --- graphe --- */
 .edge { fill: none; stroke: var(--line-strong); stroke-width: 1.2; }
 .edge.changes { stroke: var(--accent); stroke-dasharray: 5 4; stroke-width: 1.5; }
 .edge.on { stroke: var(--ink); stroke-width: 1.8; }
 .edge.changes.on { stroke: var(--accent); stroke-width: 2.4; }
-.focus .edge:not(.on) { opacity: 0.22; }
+.focus .edge:not(.on), .focus .edge-head:not(.on) { opacity: 0.22; }
+.edge-head { fill: var(--line-strong); stroke: none; }
+.edge-head.changes { fill: var(--accent); }
+.edge-head.on { fill: var(--ink); }
+.edge-head.changes.on { fill: var(--accent); }
 .node { cursor: pointer; }
 .node .body { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; }
 .node .stack { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
@@ -283,6 +300,7 @@ dialog .err { margin-top: 8px; }
       <button type="button" data-view="graph" aria-pressed="true">Graphe</button>
       <button type="button" data-view="json" aria-pressed="false">JSON</button>
     </div>
+    <nav class="crumbs" id="crumbs" aria-label="Position dans les groupes" hidden></nav>
     <div class="json-view" id="json-view"></div>
     <svg id="graph" role="group" aria-label="Graphe du modèle"><g id="viewport"><g id="edges"></g><g id="nodes"></g></g></svg>
     <div class="legend" aria-label="Légende">
@@ -294,6 +312,7 @@ dialog .err { margin-top: 8px; }
       <span><i class="shape var"></i>Variable</span>
       <span><i class="shape stock"></i>Stock</span>
       <span><i class="shape var pile"></i>Détaillé par tranche</span>
+      <span><i class="shape grp"></i>Groupe : deux clics pour entrer</span>
       <span><i class="dash"></i>fait varier un stock</span>
     </div>
     <div class="zoom">

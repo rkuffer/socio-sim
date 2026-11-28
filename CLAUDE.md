@@ -57,9 +57,14 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 
 - `params` (`value`, or `values` + `over` for one value per group), `stocks` (`init` reads params
   only, `delta` is the change per step), `vars` (`expr`), `flows` between `sectors`, `scenarios`
-  (parameter overrides), `dimensions`, `guide`, `units`, `view` (display settings).
+  (parameter overrides), `dimensions`, `guide`, `units`, `view` (display settings), `groups`.
 - Every node has `label`, `doc`, `unit`, and a `status`: `policy` (a lever), `hypothesis`
   (a belief to vary), `calibrated` (measurable, value approximate), `accounting` (true by construction).
+- `groups` are visual only: `{label, doc, parent?, headline?}`, and each node may name a `group`.
+  The workbench opens on the collapsed overview when a model has groups (boxes you enter, a
+  breadcrumb, "Tout à plat" for the old flat view). Links between two boxes are merged; inside a
+  group, neighbouring groups sit on the edges and links between them are hidden. The computation
+  never sees groups. `france.json` and `commons_deciles.json` have them; the other models do not.
 - Indicators may declare `better: "higher" | "lower"` and a `threshold`; curves turn green or red.
 - Formulas: `+ - * / ^`, comparisons, `min max exp log abs sqrt if step clamp`, `t` (step index),
   and over a dimension `mean total gini at top_share bottom_share`.
@@ -88,7 +93,8 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 - Detailed models run about ten times slower (one closure call per group).
 - No simultaneous-equation solver, hence no within-period price or wage adjustment.
 - No randomness, no time-series inputs, no dated events (policies start through `step(t, …)`).
-- The graph is hand-drawn SVG with a simple layered layout. At ~90 nodes it is at its limit.
+- The graph is hand-drawn SVG with a simple layered layout. Flat, ~90 nodes is its limit; groups
+  are the answer. One saved layout per view (`layouts` in a draft, keyed by group id, `*` = flat).
   Wiring is done by editing formulas, not by dragging.
 - The repository has no licence yet.
 
@@ -98,7 +104,9 @@ Rodolphe wants the effort spent on what makes the tool versatile and open to gra
 complexification, with `france.json` as a candidate backbone onto which mechanisms such as the
 commons credit can be grafted (a "Russian doll" interface: groups you can enter). Agreed order:
 
-1. Visual groups: collapse nodes into boxes, no change to the computation.
+1. ~~Visual groups: collapse nodes into boxes, no change to the computation.~~ Done 2026-11-28.
+   Not done: creating, renaming or deleting a group from the workbench (JSON view only), and
+   nested groups have code paths but no model uses them yet, so they are untested on screen.
 2. Time as data: series of dated values and scheduled events (opens back-testing on past accounts).
 3. Real modules with input and output ports, flattened before the engine runs; split
    `france.json` into blocks as the proof.

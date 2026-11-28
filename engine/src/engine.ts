@@ -62,6 +62,21 @@ interface Common {
   doc?: string;
   /** Dimension sur laquelle la grandeur est détaillée ; absente pour un nombre seul. */
   over?: string;
+  /** Groupe auquel la notion appartient, pour l'affichage. */
+  group?: string;
+}
+
+/**
+ * Un groupe rassemble des notions qui vont ensemble (les ménages, la dette).
+ * Il ne change rien au calcul : il sert à replier le graphe. `parent` permet
+ * d'emboîter des groupes, `headline` désigne l'indicateur à montrer sur la
+ * boîte repliée.
+ */
+export interface GroupSpec {
+  label: string;
+  doc?: string;
+  parent?: string;
+  headline?: string;
 }
 
 export interface ModelSpec {
@@ -77,6 +92,7 @@ export interface ModelSpec {
   guide?: string[];
   time_unit?: string;
   dimensions?: Record<string, DimensionSpec>;
+  groups?: Record<string, GroupSpec>;
   /**
    * `value` pour un nombre seul, `values` (une par tranche) pour un paramètre
    * détaillé. `min`, `max` et `step` bornent le curseur de l'interface.
@@ -138,6 +154,7 @@ export interface GraphNode {
   unit?: string;
   label?: string;
   over?: string;
+  group?: string;
 }
 export interface GraphEdge {
   from: string;
@@ -186,6 +203,23 @@ export function compileModel(spec: ModelSpec): CompiledModel {
       throw new ModelError(`dimensions.${name} : ${d.weights.length} poids pour ${size} tranches`);
     dims.set(name, { size, weights: Float64Array.from(d.weights ?? new Array<number>(size).fill(1 / size)) });
   }
+
+  // --- groupes : chaque notion désigne un groupe déclaré, et l'emboîtement ne tourne pas en rond ---
+  const groups = spec.groups ?? {};
+  for (const [id, g] of Object.entries(groups)) {
+    const seen = new Set([id]);
+    for (let p = g.parent; p !== undefined; p = groups[p]!.parent) {
+      if (!groups[p]) throw new ModelError(`groups.${id} : groupe parent inconnu "${p}"`);
+      if (seen.has(p)) throw new ModelError(`groups.${id} : les groupes s'emboîtent en rond`);
+      seen.add(p);
+    }
+  }
+  for (const [section, entries] of [["params", spec.params], ["stocks", spec.stocks], ["vars", spec.vars]] as const)
+    for (const [name, e] of Object.entries(entries))
+      if (e.group !== undefined && !groups[e.group]) throw new ModelError(`${section}.${name} : groupe inconnu "${e.group}"`);
+  for (const [id, g] of Object.entries(groups))
+    if (g.headline !== undefined && !(g.headline in spec.vars) && !(g.headline in spec.stocks))
+      throw new ModelError(`groups.${id} : l'indicateur "${g.headline}" n'est ni une variable ni un stock`);
 
   // Une place par nom ; un nom ne peut être déclaré qu'une fois, toutes sections confondues.
   const places = new Map<string, Place>([[TIME, { slot: 0, dim: null }]]);
@@ -404,6 +438,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
       if (entry.unit) out.unit = entry.unit;
       if (entry.label) out.label = entry.label;
       if (entry.over) out.over = entry.over;
+      if (entry.group) out.group = entry.group;
       return out;
     };
     const nodes: GraphNode[] = [

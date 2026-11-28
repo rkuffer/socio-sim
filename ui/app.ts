@@ -62,7 +62,6 @@ let activeScenario: string | null = null;
 let selected: string | null = "credit_rate";
 let hovered: string | null = null;
 let pinned: string[] = [];
-const positions = new Map<string, { x: number; y: number }>();
 const view = { x: 0, y: 0, k: 1 };
 /** Carte de sensibilité : deux paramètres balayés, un indicateur observé en fin de simulation. */
 const sweep = { x: "", y: "", z: "" };
@@ -205,12 +204,16 @@ function loadModel(key: string) {
     const start = view.start ?? Object.keys(ORIGINAL.scenarios ?? {})[0];
     if (start) setScenario(start);
   }
-  layout();
-  for (const [id, [x, y]] of Object.entries((resumed && draft!.positions) || {}))
-    if (positions.has(id)) positions.set(id, { x, y });
+  // Dispositions enregistrées : une par vue. Un ancien brouillon n'en a qu'une, celle à plat.
+  layouts.clear();
+  const savedLayouts = resumed ? draft!.layouts ?? (draft!.positions ? { [hasGroups() ? FLAT : ""]: draft!.positions } : {}) : {};
+  for (const [key, places] of Object.entries(savedLayouts))
+    layouts.set(key, new Map(Object.entries(places).map(([id, [x, y]]) => [id, { x, y }])));
+  openGroup = null;
+  syncShown();
   try { localStorage.setItem(`${LOCAL_KEY}/dernier`, key); } catch { /* sans stockage, on ne retient pas le dernier modèle */ }
   renderAll();
-  fit("start");
+  frame();
 }
 
 // ---------------------------------------------------------------- sauvegarde
@@ -221,7 +224,7 @@ function loadModel(key: string) {
  * le navigateur, et aussi dans le stockage de la page quand elle en dispose,
  * ce qui le rend durable et lisible depuis un autre appareil.
  */
-type Draft = { json: string; saved_at: string; scenario?: string | null; positions?: Record<string, [number, number]> };
+type Draft = { json: string; saved_at: string; scenario?: string | null; positions?: Record<string, [number, number]>; layouts?: Record<string, Record<string, [number, number]>> };
 const drafts = new Map<string, Draft>();
 const BUILT_IN = new Set(Object.keys(MODELS));
 const LOCAL_KEY = "atelier-simulation/brouillons";
@@ -279,7 +282,7 @@ function touch() {
     json: JSON.stringify(spec),
     saved_at: new Date().toISOString(),
     scenario: activeScenario,
-    positions: Object.fromEntries([...positions].map(([id, p]) => [id, [Math.round(p.x), Math.round(p.y)] as [number, number]])),
+    layouts: Object.fromEntries([...layouts].map(([key, places]) => [key, Object.fromEntries([...places].map(([id, p]) => [id, [Math.round(p.x), Math.round(p.y)] as [number, number]]))])),
   });
   writeLocal();
   scheduleRemote(modelKey);
@@ -333,7 +336,7 @@ async function connectStore() {
       remote.set(doc.id, data.saved_at);
       const local = drafts.get(doc.id);
       if (local && local.saved_at >= data.saved_at) continue;
-      drafts.set(doc.id, { json: data.json, saved_at: data.saved_at, scenario: data.scenario ?? null, positions: data.positions });
+      drafts.set(doc.id, { json: data.json, saved_at: data.saved_at, scenario: data.scenario ?? null, positions: data.positions, layouts: data.layouts });
       if (doc.id === modelKey) currentChanged = true;
     }
     const moved = setAsideStaleDrafts();
@@ -452,70 +455,213 @@ function initSaving() {
   });
 }
 
+// ---------------------------------------------------------------- groupes et graphe affiché
+
+/**
+ * Ce que le graphe montre n'est pas toujours le modèle entier. Quand le modèle
+ * déclare des groupes, un groupe où l'on n'est pas entré est dessiné comme une
+ * seule boîte, et les liens qui le traversent sont regroupés. Le calcul, lui,
+ * porte toujours sur le modèle complet.
+ */
+type Item = { id: string; kind: GraphNode["kind"] | "group"; group?: string; members: string[] };
+type ShownEdge = { from: string; to: string; kind: GraphEdge["kind"]; count: number };
+let shown: { items: Item[]; edges: ShownEdge[] } = { items: [], edges: [] };
+
+/** Groupe dans lequel on est entré : `null` pour la vue d'ensemble, "*" pour tout voir à plat. */
+let openGroup: string | null = null;
+const FLAT = "*";
+const groupItem = (g: string) => `group:${g}`;
+const isGroupItem = (id: string | null): id is string => !!id && id.startsWith("group:");
+const hasGroups = () => Object.keys(spec.groups ?? {}).length > 0;
+const itemOf = (id: string) => shown.items.find((i) => i.id === id);
+
+/** Les groupes d'une notion, du plus englobant au plus précis. */
+function groupChain(group: string | undefined): string[] {
+  const chain: string[] = [];
+  for (let g = group; g !== undefined && spec.groups?.[g] && !chain.includes(g); g = spec.groups[g]!.parent) chain.unshift(g);
+  return chain;
+}
+/** Ce qui représente une notion à l'écran : elle-même, ou la boîte du groupe replié qui la contient. */
+function shownAs(id: string): string {
+  if (openGroup === FLAT || !hasGroups()) return id;
+  const open = new Set(groupChain(openGroup ?? undefined));
+  for (const g of groupChain(entry(id)?.group)) if (!open.has(g)) return groupItem(g);
+  return id;
+}
+/** Toutes les notions d'un groupe, sous-groupes compris. */
+function membersOf(group: string): string[] {
+  return graph.nodes.filter((n) => groupChain(n.group).includes(group)).map((n) => n.id);
+}
+
+/** Vrai pour la boîte d'un groupe voisin, quand on est entré dans un autre groupe. */
+function isOutside(item: string): boolean {
+  if (openGroup === null || openGroup === FLAT || !isGroupItem(item)) return false;
+  return !groupChain(item.slice(6)).includes(openGroup);
+}
+
+function computeShown() {
+  const items = new Map<string, Item>();
+  for (const n of graph.nodes) {
+    const id = shownAs(n.id);
+    const item = items.get(id) ?? items.set(id, isGroupItem(id)
+      ? { id, kind: "group", group: id.slice(6), members: [] }
+      : { id, kind: n.kind, members: [] }).get(id)!;
+    item.members.push(n.id);
+  }
+  const edges = new Map<string, ShownEdge>();
+  for (const e of graph.edges) {
+    const from = shownAs(e.from), to = shownAs(e.to);
+    if (from === to) continue; // lien interne à un groupe replié
+    if (isOutside(from) && isOutside(to)) continue; // lien entre deux groupes voisins : hors sujet ici
+    const key = `${from}>${to}`;
+    const edge = edges.get(key) ?? edges.set(key, { from, to, kind: "changes", count: 0 }).get(key)!;
+    edge.count++;
+    if (e.kind === "reads") edge.kind = "reads"; // pointillés seulement si tous les liens font varier un stock
+  }
+  shown = { items: [...items.values()], edges: [...edges.values()] };
+}
+
 // ---------------------------------------------------------------- disposition du graphe
 
 const NODE_W = 196;
-const nodeH = (n: GraphNode) => (n.kind === "param" ? 44 : 54);
+const itemH = (i: Item) => (i.kind === "group" ? 86 : i.kind === "param" ? 44 : 54);
 const LAYER_GAP = 240;
 const ROW_GAP = 14;
 
-/** Disposition en couches de gauche à droite, selon les dépendances. */
-function layout() {
-  const layer = new Map<string, number>();
+/** Une disposition par vue : celle de la vue d'ensemble, celle de chaque groupe, celle à plat. */
+const layouts = new Map<string, Map<string, { x: number; y: number }>>();
+let positions = new Map<string, { x: number; y: number }>();
+const viewKey = () => openGroup ?? "";
+
+/** Rang de chaque notion dans le modèle complet : une variable vient après ce qu'elle lit. */
+function flatRanks(): Map<string, number> {
+  const rank = new Map<string, number>();
   const readers = new Map<string, string[]>();
   for (const e of graph.edges) (readers.get(e.from) ?? readers.set(e.from, []).get(e.from)!).push(e.to);
-
   for (const id of model.order) {
     let l = 1;
     for (const e of graph.edges)
-      if (e.to === id && e.kind === "reads" && spec.vars[e.from]) l = Math.max(l, (layer.get(e.from) ?? 0) + 1);
-    layer.set(id, l);
+      if (e.to === id && e.kind === "reads" && spec.vars[e.from]) l = Math.max(l, (rank.get(e.from) ?? 0) + 1);
+    rank.set(id, l);
   }
-  const sourceLayer = (id: string) => {
-    const ls = (readers.get(id) ?? []).map((r) => layer.get(r)).filter((l): l is number => l !== undefined);
+  // Paramètres et stocks se placent juste avant leur premier lecteur.
+  const sourceRank = (id: string) => {
+    const ls = (readers.get(id) ?? []).map((r) => rank.get(r)).filter((l): l is number => l !== undefined);
     return ls.length ? Math.min(...ls) - 1 : 0;
   };
-  for (const id of Object.keys(spec.stocks)) layer.set(id, sourceLayer(id));
-  for (const id of Object.keys(spec.params)) layer.set(id, sourceLayer(id));
-  const minLayer = Math.min(...layer.values());
+  for (const id of Object.keys(spec.stocks)) rank.set(id, sourceRank(id));
+  for (const id of Object.keys(spec.params)) rank.set(id, sourceRank(id));
+  return rank;
+}
 
-  const columns = new Map<number, GraphNode[]>();
-  for (const n of graph.nodes) {
-    const l = layer.get(n.id)! - minLayer;
-    (columns.get(l) ?? columns.set(l, []).get(l)!).push(n);
+/** Disposition en couches de gauche à droite, selon les dépendances, pour la vue en cours. */
+function layout(): Map<string, { x: number; y: number }> {
+  const out = new Map<string, { x: number; y: number }>();
+  const ranks = flatRanks();
+  const layer = new Map<string, number>();
+  const boxes = shown.items.some((i) => i.kind === "group");
+  const overview = boxes && (openGroup === null || openGroup === FLAT);
+  const gapX = overview ? 330 : LAYER_GAP, gapY = overview ? 44 : ROW_GAP;
+  if (!boxes) {
+    for (const i of shown.items) layer.set(i.id, ranks.get(i.id) ?? 0);
+  } else if (overview) {
+    // Vue d'ensemble : les groupes s'alimentent tous les uns les autres, il n'y a pas d'ordre
+    // strict. On les range en colonnes égales, de ce qui est plutôt en amont à ce qui est en aval.
+    const mean = (i: Item) => i.members.reduce((sum, m) => sum + (ranks.get(m) ?? 0), 0) / i.members.length;
+    const ordered = [...shown.items].sort((a, b) => mean(a) - mean(b));
+    const perColumn = Math.ceil(ordered.length / Math.ceil(Math.sqrt(ordered.length)));
+    ordered.forEach((i, k) => layer.set(i.id, Math.floor(k / perColumn)));
+  } else {
+    // Dans un groupe : ses notions en couches, les groupes voisins sur les bords —
+    // à gauche ceux qui l'alimentent surtout, à droite ceux qui le lisent surtout.
+    const inside = shown.items.filter((i) => !isOutside(i.id));
+    const rankOf = (i: Item) => Math.min(...i.members.map((m) => ranks.get(m) ?? 0));
+    // On étage d'après les seuls liens internes au groupe, en ignorant les liens de retour.
+    const ordered = [...inside].sort((a, b) => rankOf(a) - rankOf(b));
+    const local = new Set(inside.map((i) => i.id));
+    const rank = new Map(inside.map((i) => [i.id, rankOf(i)]));
+    const forward = shown.edges.filter((e) => local.has(e.from) && local.has(e.to) && rank.get(e.from)! < rank.get(e.to)!);
+    for (const i of ordered)
+      layer.set(i.id, Math.max(0, ...forward.filter((e) => e.to === i.id).map((e) => layer.get(e.from)! + 1)));
+    // Une source sans rien en amont se cale juste avant son premier lecteur.
+    for (const i of ordered) {
+      if (forward.some((e) => e.to === i.id)) continue;
+      const next = forward.filter((e) => e.from === i.id).map((e) => layer.get(e.to)!);
+      if (next.length) layer.set(i.id, Math.max(0, Math.min(...next) - 1));
+    }
+    const depth = Math.max(0, ...layer.values()) + 1;
+    for (const i of shown.items) {
+      if (!isOutside(i.id)) continue;
+      const count = (pick: (e: ShownEdge) => boolean) => shown.edges.filter(pick).reduce((sum, e) => sum + e.count, 0);
+      const gives = count((e) => e.from === i.id), takes = count((e) => e.to === i.id);
+      layer.set(i.id, gives >= takes ? -1 : depth);
+    }
   }
-  const place = (col: GraphNode[], l: number) => {
-    const total = col.reduce((sum, n) => sum + nodeH(n) + ROW_GAP, -ROW_GAP);
+  const minLayer = Math.min(...layer.values());
+  const columns = new Map<number, Item[]>();
+  for (const i of shown.items) {
+    const l = layer.get(i.id)! - minLayer;
+    (columns.get(l) ?? columns.set(l, []).get(l)!).push(i);
+  }
+  const place = (col: Item[], l: number) => {
+    const total = col.reduce((sum, i) => sum + itemH(i) + gapY, -gapY);
     let y = -total / 2;
-    for (const n of col) {
-      positions.set(n.id, { x: l * LAYER_GAP, y });
-      y += nodeH(n) + ROW_GAP;
+    for (const i of col) {
+      out.set(i.id, { x: l * gapX, y });
+      y += itemH(i) + gapY;
     }
   };
-  positions.clear();
   const layers = [...columns.keys()].sort((a, b) => a - b);
   for (const l of layers) place(columns.get(l)!, l);
 
-  // Réduction des croisements : chaque nœud se rapproche de la moyenne de ses voisins.
+  // Réduction des croisements : chaque élément se rapproche de la moyenne de ses voisins.
   const neighbours = new Map<string, string[]>();
-  for (const e of graph.edges) {
+  for (const e of shown.edges) {
     (neighbours.get(e.from) ?? neighbours.set(e.from, []).get(e.from)!).push(e.to);
     (neighbours.get(e.to) ?? neighbours.set(e.to, []).get(e.to)!).push(e.from);
   }
-  const centre = (id: string) => positions.get(id)!.y + nodeH(nodeOf(id)!) / 2;
-  for (let sweep = 0; sweep < 10; sweep++) {
-    for (const l of sweep % 2 ? [...layers].reverse() : layers) {
+  const centre = (id: string) => out.get(id)!.y + itemH(itemOf(id)!) / 2;
+  for (let pass = 0; pass < 10; pass++) {
+    for (const l of pass % 2 ? [...layers].reverse() : layers) {
       const col = columns.get(l)!;
-      const target = new Map(
-        col.map((n) => {
-          const ns = (neighbours.get(n.id) ?? []).filter((m) => positions.get(m)!.x !== l * LAYER_GAP);
-          return [n.id, ns.length ? ns.reduce((s, m) => s + centre(m), 0) / ns.length : centre(n.id)];
-        }),
-      );
+      const target = new Map(col.map((i) => {
+        const ns = (neighbours.get(i.id) ?? []).filter((m) => out.get(m)!.x !== l * gapX);
+        return [i.id, ns.length ? ns.reduce((s, m) => s + centre(m), 0) / ns.length : centre(i.id)];
+      }));
       col.sort((a, b) => target.get(a.id)! - target.get(b.id)!);
       place(col, l);
     }
   }
+  return out;
+}
+
+/**
+ * Met à jour ce qui est affiché et sa disposition. On garde la disposition de
+ * la vue si elle existe ; un élément nouveau est posé au centre de l'écran.
+ */
+function syncShown() {
+  computeShown();
+  let saved = layouts.get(viewKey());
+  if (!saved || !shown.items.some((i) => saved!.has(i.id))) layouts.set(viewKey(), (saved = layout()));
+  for (const i of shown.items) if (!saved.has(i.id)) saved.set(i.id, newNodePosition());
+  for (const id of [...saved.keys()]) if (!itemOf(id)) saved.delete(id);
+  positions = saved;
+}
+
+/** Entre dans un groupe, revient à la vue d'ensemble (`null`) ou met tout à plat ("*"). */
+function enterGroup(group: string | null) {
+  openGroup = group;
+  hovered = null;
+  syncShown();
+  renderCrumbs();
+  renderGraph();
+  renderInspector();
+  frame();
+}
+/** Cadrage de départ : en entier si cela reste lisible, sinon à taille lisible et calé à gauche. */
+function frame() {
+  fit("all");
+  if (view.k < 0.72) fit("start"); // trop petit pour être lu : on se cale sur le début
 }
 
 /**
@@ -526,18 +672,19 @@ function fit(mode: "all" | "start" = "all") {
   const box = $("canvas").getBoundingClientRect();
   if (!box.width || !positions.size) return;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const n of graph.nodes) {
-    const p = positions.get(n.id)!;
+  for (const i of shown.items) {
+    const p = positions.get(i.id)!;
     x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
-    x1 = Math.max(x1, p.x + NODE_W); y1 = Math.max(y1, p.y + nodeH(n));
+    x1 = Math.max(x1, p.x + NODE_W); y1 = Math.max(y1, p.y + itemH(i));
   }
-  const pad = 28;
-  const bottom = 56; // place de la légende
+  const pad = 28, top = 64, bottom = 56; // place du fil d'Ariane en haut, de la légende en bas
   const fitWidth = (box.width - 2 * pad) / (x1 - x0);
-  const fitHeight = (box.height - pad - bottom) / (y1 - y0);
+  const fitHeight = (box.height - top - bottom) / (y1 - y0);
   view.k = mode === "all" ? Math.min(fitWidth, fitHeight, 1.15) : Math.max(Math.min(fitHeight, 0.82), Math.min(fitWidth, 0.82));
+  // Un grand modèle à plat ne tient pas à taille lisible : on préfère déborder que rapetisser.
+  view.k = Math.min(mode === "start" ? Math.max(view.k, 0.5) : view.k, 1.15);
   view.x = mode === "all" || fitWidth >= view.k ? (box.width - (x1 - x0) * view.k) / 2 - x0 * view.k : pad - x0 * view.k;
-  view.y = pad + (box.height - pad - bottom - (y1 - y0) * view.k) / 2 - y0 * view.k;
+  view.y = top + (box.height - top - bottom - (y1 - y0) * view.k) / 2 - y0 * view.k;
   applyView();
 }
 function applyView() {
@@ -553,17 +700,27 @@ function zoomAt(cx: number, cy: number, factor: number) {
 
 // ---------------------------------------------------------------- rendu du graphe
 
-function edgePath(e: GraphEdge): string {
+/**
+ * Tracé d'un lien. Un lien va normalement de gauche à droite ; quand sa cible est
+ * à gauche ou dans la même colonne, il porte une pointe de flèche pour dire son sens.
+ */
+function edgePath(e: ShownEdge): { d: string; head?: string } {
   const a = positions.get(e.from)!, b = positions.get(e.to)!;
-  const sx = a.x + NODE_W, sy = a.y + nodeH(nodeOf(e.from)!) / 2;
-  const tx = b.x, ty = b.y + nodeH(nodeOf(e.to)!) / 2;
-  if (tx > sx + 10) {
-    const dx = Math.max(40, (tx - sx) / 2);
-    return `M${sx},${sy} C${sx + dx},${sy} ${tx - dx},${ty} ${tx},${ty}`;
+  const ay = a.y + itemH(itemOf(e.from)!) / 2, by = b.y + itemH(itemOf(e.to)!) / 2;
+  if (b.x > a.x + NODE_W + 10) {
+    const sx = a.x + NODE_W, dx = Math.max(40, (b.x - sx) / 2);
+    return { d: `M${sx},${ay} C${sx + dx},${ay} ${b.x - dx},${by} ${b.x},${by}` };
   }
-  // Lien de retour : il contourne par le haut ou par le bas.
-  const bulge = (sy + ty) / 2 > 0 ? 170 : -170;
-  return `M${sx},${sy} C${sx + 170},${sy + bulge} ${tx - 170},${ty + bulge} ${tx},${ty}`;
+  const tx = b.x + NODE_W + 7; // la pointe touche le bord droit de la cible
+  const head = `M${tx - 7},${by + 9} l8,-4.5 v9 z`;
+  if (a.x > b.x + NODE_W + 10) {
+    // Lien de retour : il repart du bord gauche, un peu plus bas que les liens aller.
+    const dx = Math.max(40, (a.x - tx) / 2);
+    return { d: `M${a.x},${ay + 9} C${a.x - dx},${ay + 9} ${tx + dx},${by + 9} ${tx},${by + 9}`, head };
+  }
+  // Même colonne : une boucle sur la droite.
+  const sx = a.x + NODE_W, bulge = 46 + Math.min(70, Math.abs(by - ay) / 5);
+  return { d: `M${sx},${ay + 9} C${sx + bulge},${ay + 9} ${tx + bulge},${by + 9} ${tx},${by + 9}`, head };
 }
 
 function sparkline(series: Float64Array, x: number, y: number, w: number, h: number): string {
@@ -571,33 +728,91 @@ function sparkline(series: Float64Array, x: number, y: number, w: number, h: num
   for (const v of series) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   const span = hi - lo || 1;
   const flat = hi - lo < 1e-9 * Math.max(1, Math.abs(hi));
+  const stride = series.length > 60 ? 2 : 1;
   let d = "";
-  for (let t = 0; t < series.length; t += 2) {
+  for (let t = 0; t < series.length; t += stride) {
     const py = flat ? y + h / 2 : y + h - ((series[t]! - lo) / span) * h;
     d += `${t ? "L" : "M"}${(x + (t / (series.length - 1)) * w).toFixed(1)},${py.toFixed(1)}`;
   }
   return d;
 }
 
+/** La boîte d'un groupe replié : son nom, ce qu'il contient, et son indicateur phare. */
+function drawGroup(item: Item, attrs: Attrs): SVGElement {
+  const g = spec.groups![item.group!]!;
+  const h = itemH(item);
+  const counts = new Map<Status, number>();
+  for (const m of item.members) {
+    const s = nodeOf(m)?.status ?? "accounting";
+    counts.set(s, (counts.get(s) ?? 0) + 1);
+  }
+  const box = svg("g", { ...attrs, "aria-label": `Groupe ${g.label}, ${item.members.length} notions. Double-clic pour entrer.` },
+    svg("title", {}, `${g.label}${g.doc ? ` — ${g.doc.split(". ")[0]}.` : ""} Double-clic pour entrer.`),
+    svg("path", { class: "tab", d: "M10,1 v-5 a4,4 0 0 1 4,-4 h44 a4,4 0 0 1 4,4 v5" }),
+    svg("rect", { class: "body", width: NODE_W, height: h, rx: 10 }),
+    svg("text", { class: "group-title", x: 14, y: 21 }, truncate(g.label, 25)),
+    svg("text", { class: "chevron", x: NODE_W - 14, y: 22, "text-anchor": "end" }, "›"),
+  );
+  // Ce que le groupe contient, par statut : leviers, hypothèses, etc.
+  let x = 14;
+  for (const s of ["policy", "hypothesis", "calibrated", "accounting"] as Status[]) {
+    const n = counts.get(s);
+    if (!n) continue;
+    box.append(svg("circle", { class: `st-${s}`, cx: x + 4, cy: 34, r: 3.5 }), svg("text", { class: "val", x: x + 11, y: 37.5 }, String(n)));
+    x += 17 + String(n).length * 6.5;
+  }
+  const series = g.headline ? result.series[g.headline] : undefined;
+  if (series) {
+    const unit = nodeOf(g.headline!)?.unit;
+    const text = fmt(series[STEPS - 1]!) + (unit ? ` ${unit}` : "");
+    box.append(
+      svg("line", { class: "rule", x1: 12, x2: NODE_W - 12, y1: 46, y2: 46 }),
+      svg("text", { class: "val", x: 14, y: 60 }, truncate(labelOf(g.headline!), 24)),
+      svg("path", { class: `spark ${VERDICT_CLASS[verdict(g.headline!)]}`, d: sparkline(series, 14, 65, 74, 14) }),
+      svg("text", { class: "val", x: NODE_W - 12, y: 78, "text-anchor": "end" }, text.length > 15 ? fmt(series[STEPS - 1]!) : text),
+    );
+  }
+  return box;
+}
+
 function renderGraph() {
   scheduleJson();
-  const focus = hovered ?? selected;
+  const picked = selected && !isGroupItem(selected) ? shownAs(selected) : selected;
+  const focus = hovered ?? picked;
   const near = new Set<string>(focus ? [focus] : []);
   const edges = $("edges"), nodes = $("nodes");
   edges.replaceChildren();
   nodes.replaceChildren();
 
-  for (const e of graph.edges) {
+  for (const e of shown.edges) {
     const on = focus !== null && (e.from === focus || e.to === focus);
     if (on) near.add(e.from), near.add(e.to);
-    edges.append(svg("path", { class: `edge ${e.kind === "changes" ? "changes" : ""} ${on ? "on" : ""}`, d: edgePath(e) }));
+    // Un lien qui en regroupe plusieurs est dessiné plus épais.
+    const width = e.count > 1 ? `stroke-width:${(1.2 + Math.min(3.2, Math.log2(e.count))).toFixed(1)}px` : undefined;
+    const cls = `${e.kind === "changes" ? "changes" : ""} ${on ? "on" : ""}`;
+    const path = edgePath(e);
+    edges.append(svg("path", { class: `edge ${cls}`, d: path.d, style: width }, e.count > 1 && svg("title", {}, `${e.count} liens`)));
+    if (path.head) edges.append(svg("path", { class: `edge-head ${cls}`, d: path.head }));
   }
   // On n'estompe le reste qu'au survol ; la sélection se contente de souligner ses liens.
   $("graph").classList.toggle("focus", hovered !== null);
 
-  for (const n of graph.nodes) {
-    const p = positions.get(n.id)!;
-    const h = nodeH(n);
+  for (const item of shown.items) {
+    const p = positions.get(item.id)!;
+    const common = {
+      class: `node ${item.kind === "group" ? "group" : ""} ${item.id === picked ? "sel" : ""} ${focus && !near.has(item.id) ? "far" : ""}`,
+      transform: `translate(${p.x},${p.y})`,
+      tabindex: 0,
+      role: "button",
+      "data-id": item.id,
+      onkeydown: (ev: KeyboardEvent) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); item.kind === "group" ? enterGroup(item.group!) : select(item.id); }
+      },
+    };
+    if (item.kind === "group") { nodes.append(drawGroup(item, common)); continue; }
+
+    const n = nodeOf(item.id)!;
+    const h = itemH(item);
     const status = n.status ?? "accounting";
     const series = result.series[n.id];
     const value = n.kind === "param" ? paramValue(n.id) : series![STEPS - 1]!;
@@ -605,17 +820,7 @@ function renderGraph() {
     const rx = n.kind === "param" ? h / 2 : n.kind === "var" ? 8 : 1;
     const g = svg(
       "g",
-      {
-        class: `node ${n.id === selected ? "sel" : ""} ${focus && !near.has(n.id) ? "far" : ""}`,
-        transform: `translate(${p.x},${p.y})`,
-        tabindex: 0,
-        role: "button",
-        "data-id": n.id,
-        "aria-label": `${KIND_LABEL[n.kind]} ${labelOf(n.id)}, ${STATUS_LABEL[status]}`,
-        onkeydown: (ev: KeyboardEvent) => {
-          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(n.id); }
-        },
-      },
+      { ...common, "aria-label": `${KIND_LABEL[n.kind]} ${labelOf(n.id)}, ${STATUS_LABEL[status]}` },
       svg("title", {}, `${labelOf(n.id)}${entry(n.id)?.doc ? ` — ${entry(n.id)!.doc!.split(". ")[0]}.` : ""}`),
       // Une grandeur détaillée par tranche est dessinée en pile.
       column && svg("rect", { class: "stack", x: 7, y: 7, width: NODE_W, height: h, rx }),
@@ -642,14 +847,33 @@ function renderGraph() {
   }
 }
 
+/** Fil d'Ariane : où l'on se trouve dans les groupes, et comment en sortir. */
+function renderCrumbs() {
+  const box = $("crumbs");
+  box.hidden = !hasGroups();
+  if (box.hidden) return;
+  const link = (label: string, target: string | null, current: boolean) =>
+    current ? el("span", { class: "here" }, label) : el("button", { type: "button", onclick: () => enterGroup(target) }, label);
+  const parts: Child[] = [];
+  if (openGroup === FLAT) parts.push(link("Vue d'ensemble", null, false), el("span", { class: "sep" }, "›"), el("span", { class: "here" }, "Tout à plat"));
+  else {
+    const chain = groupChain(openGroup ?? undefined);
+    parts.push(link("Vue d'ensemble", null, chain.length === 0));
+    chain.forEach((g, k) => parts.push(el("span", { class: "sep" }, "›"), link(spec.groups![g]!.label, g, k === chain.length - 1)));
+    parts.push(el("button", { class: "flat", type: "button", onclick: () => enterGroup(FLAT) }, "Tout à plat"));
+  }
+  box.replaceChildren(...parts.filter((p): p is Node | string => !!p));
+}
+
 // ---------------------------------------------------------------- souris sur le graphe
 
 let drag: { id: string | null; startX: number; startY: number; ox: number; oy: number; moved: boolean } | null = null;
 
 function initCanvasEvents() {
   const root = $<SVGSVGElement>("graph");
+  const idAt = (ev: Event) => (ev.target as Element).closest?.(".node")?.getAttribute("data-id") ?? null;
   root.addEventListener("pointerdown", (ev) => {
-    const id = (ev.target as Element).closest?.(".node")?.getAttribute("data-id") ?? null;
+    const id = idAt(ev);
     const origin = id ? positions.get(id)! : view;
     drag = { id, startX: ev.clientX, startY: ev.clientY, ox: origin.x, oy: origin.y, moved: false };
     root.setPointerCapture(ev.pointerId);
@@ -661,7 +885,7 @@ function initCanvasEvents() {
   };
   root.addEventListener("pointerleave", () => { if (!drag) hover(null); });
   root.addEventListener("pointermove", (ev) => {
-    if (!drag) return hover((ev.target as Element).closest?.(".node")?.getAttribute("data-id") ?? null);
+    if (!drag) return hover(idAt(ev));
     const dx = ev.clientX - drag.startX, dy = ev.clientY - drag.startY;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     drag.moved = true;
@@ -675,13 +899,19 @@ function initCanvasEvents() {
       applyView();
     }
   });
+  // Deux clics rapprochés sur une boîte de groupe : on y entre. (Le graphe étant redessiné
+  // à chaque clic, l'événement « double-clic » du navigateur n'est pas fiable ici.)
+  let lastClick = { id: "", at: 0 };
   const end = () => {
     if (!drag) return;
     const { id, moved } = drag;
     drag = null;
     root.classList.remove("panning");
-    if (!moved) select(id);
-    else if (id) touch(); // un nœud a été déplacé
+    if (moved) { if (id) touch(); return; } // un élément a été déplacé
+    const now = performance.now();
+    if (isGroupItem(id) && lastClick.id === id && now - lastClick.at < 450) enterGroup(id.slice(6));
+    else select(id);
+    lastClick = { id: id ?? "", at: now };
   };
   root.addEventListener("pointerup", end);
   root.addEventListener("pointercancel", () => { drag = null; root.classList.remove("panning"); });
@@ -704,11 +934,42 @@ function initCanvasEvents() {
   $("home").addEventListener("click", () => fit("start"));
 }
 
+/**
+ * Choisit une notion ou un groupe. Si la notion est cachée dans un groupe
+ * replié, on entre dans ce groupe pour la montrer.
+ */
 function select(id: string | null) {
   selected = id;
   hovered = null;
+  if (id && !isGroupItem(id) && entry(id) && shownAs(id) !== id) return enterGroup(entry(id)!.group ?? null);
   renderGraph();
   renderInspector();
+}
+
+/** Fiche d'un groupe : ce qu'il est, ce qui y entre, ce qui en sort, ce qu'il contient. */
+function groupCard(group: string): Child[] {
+  const g = spec.groups![group]!;
+  const inside = new Set(membersOf(group));
+  const inputs = graph.edges.filter((e) => inside.has(e.to) && !inside.has(e.from)).map((e) => e.from);
+  const outputs = graph.edges.filter((e) => inside.has(e.from) && !inside.has(e.to)).map((e) => e.from);
+  const byKind = (kind: GraphNode["kind"]) => [...inside].filter((id) => nodeOf(id)?.kind === kind);
+  const entered = groupChain(openGroup ?? undefined).includes(group);
+  return [
+    el("div", { class: "meta" }, el("span", {}, `Groupe · ${inside.size} notions`)),
+    el("h3", { class: "group-name" }, g.label),
+    g.doc ? el("p", { class: "doc" }, g.doc) : null,
+    el("div", { class: "actions", style: "margin:4px 0 6px" },
+      entered
+        ? el("button", { class: "btn", type: "button", onclick: () => enterGroup(g.parent ?? null) }, "Sortir du groupe")
+        : el("button", { class: "btn", type: "button", onclick: () => enterGroup(group) }, "Entrer dans le groupe")),
+    g.headline && result.series[g.headline] ? chart(g.headline, 130, false) : null,
+    chips("Ce qu'il reçoit des autres groupes", inputs),
+    chips("Ce qu'il fournit aux autres groupes", outputs),
+    chips("Leviers et autres paramètres", byKind("param")),
+    chips("Stocks", byKind("stock")),
+    chips("Variables", byKind("var")),
+    el("p", { class: "note" }, "Un groupe ne change rien au calcul : il range des notions qui vont ensemble. Ce qu'il reçoit et ce qu'il fournit sont ses points de contact avec le reste du modèle."),
+  ];
 }
 
 // ---------------------------------------------------------------- courbes
@@ -1229,7 +1490,7 @@ function setCanvasView(view: "graph" | "json") {
   for (const button of document.querySelectorAll<HTMLButtonElement>("#canvas-view button"))
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
   if (view === "json") renderJson();
-  else fit("start");
+  else frame();
 }
 
 /** Redessine la vue JSON un court instant après le dernier changement, si elle est affichée. */
@@ -1436,8 +1697,10 @@ function edit(change: (candidate: ModelSpec) => void, errBox?: HTMLElement): boo
     return false;
   }
   activeScenario = null;
-  for (const n of graph.nodes) if (!positions.has(n.id)) positions.set(n.id, newNodePosition());
-  for (const id of [...positions.keys()]) if (!nodeOf(id)) positions.delete(id);
+  // La structure a changé : les autres vues seront redisposées quand on y reviendra.
+  for (const key of [...layouts.keys()]) if (key !== viewKey()) layouts.delete(key);
+  if (openGroup !== null && openGroup !== FLAT && !spec.groups?.[openGroup]) openGroup = null;
+  syncShown();
   touch();
   renderAll();
   return true;
@@ -1507,8 +1770,9 @@ function addNode(kind: "var" | "param") {
   const id = `${base}_${n}`;
   selected = id;
   edit((c) => {
-    if (kind === "var") c.vars[id] = { expr: "0", status: "hypothesis", label: `Nouvelle variable ${n}` };
-    else c.params[id] = { value: 1, min: 0, max: 2, status: "hypothesis", label: `Nouveau paramètre ${n}` };
+    const group = openGroup !== null && openGroup !== FLAT ? { group: openGroup } : {};
+    if (kind === "var") c.vars[id] = { expr: "0", status: "hypothesis", label: `Nouvelle variable ${n}`, ...group };
+    else c.params[id] = { value: 1, min: 0, max: 2, status: "hypothesis", label: `Nouveau paramètre ${n}`, ...group };
   });
 }
 
@@ -1547,6 +1811,8 @@ function formulaField(id: string, label: string, read: (s: ModelSpec) => string,
 
 function renderInspector() {
   const box = $("inspector");
+  if (isGroupItem(selected) && spec.groups?.[selected.slice(6)])
+    return box.replaceChildren(...groupCard(selected.slice(6)).filter((p): p is Node | string => !!p));
   const node = selected ? nodeOf(selected) : undefined;
   if (!node) return box.replaceChildren(...overview());
 
@@ -1654,6 +1920,17 @@ function renderInspector() {
         : null));
   }
 
+  if (hasGroups()) {
+    const pick = el("select", { id: "group-pick", onchange: () => edit((c) => {
+        const item = (c.params[id] ?? c.vars[id] ?? c.stocks[id])!;
+        if (pick.value) item.group = pick.value;
+        else delete item.group;
+      }) },
+      el("option", { value: "", selected: !node.group }, "Aucun groupe"),
+      ...Object.entries(spec.groups!).map(([g, def]) => el("option", { value: g, selected: g === node.group }, def.label)));
+    parts.push(el("div", { class: "field" }, el("label", { for: "group-pick" }, "Rangé dans le groupe"), el("div", { class: "reading" }, pick)));
+  }
+
   const reads = graph.edges.filter((e) => e.to === id).map((e) => e.from);
   const feeds = graph.edges.filter((e) => e.from === id).map((e) => e.to);
   parts.push(chips(node.kind === "stock" ? "Sa variation dépend de" : "Lit", reads), chips("Alimente", feeds));
@@ -1730,6 +2007,7 @@ function renderHeader() {
 
 function renderAll() {
   renderHeader();
+  renderCrumbs();
   renderGraph();
   renderInspector();
   renderPanel();
@@ -1758,4 +2036,4 @@ renderPicker();
 $<HTMLSelectElement>("model").addEventListener("change", (ev) => loadModel((ev.target as HTMLSelectElement).value));
 loadModel(modelKey);
 void connectStore();
-requestAnimationFrame(() => fit("start"));
+requestAnimationFrame(frame);

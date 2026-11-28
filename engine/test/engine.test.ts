@@ -321,6 +321,25 @@ test("the France model starts on the 2025 national accounts", () => {
   assert.ok(base.debt_ratio![25]! > base.debt_ratio![0]!);
 });
 
+test("groups: declared, complete where used, and checked", () => {
+  for (const file of ["france.json", "commons_deciles.json"]) {
+    const spec = JSON.parse(readFileSync(new URL(`models/${file}`, root), "utf8")) as ModelSpec;
+    const ids = Object.keys(spec.groups ?? {});
+    assert.ok(ids.length >= 5, `${file} declares groups`);
+    for (const [name, e] of Object.entries({ ...spec.params, ...spec.stocks, ...spec.vars }))
+      assert.ok(e.group && ids.includes(e.group), `${file}: ${name} belongs to a declared group`);
+    for (const g of Object.values(spec.groups!)) assert.ok(g.label && g.doc && g.headline);
+    const nodes = compileModel(spec).graph().nodes;
+    assert.ok(nodes.every((n) => n.group));
+  }
+  const base = (): ModelSpec => ({ name: "g", groups: { a: { label: "A" }, b: { label: "B", parent: "a" } }, params: { x: { value: 1, group: "b" } }, stocks: {}, vars: {} });
+  compileModel(base());
+  assert.throws(() => compileModel({ ...base(), params: { x: { value: 1, group: "nope" } } }), /groupe inconnu "nope"/);
+  assert.throws(() => compileModel({ ...base(), groups: { a: { label: "A", parent: "b" }, b: { label: "B", parent: "a" } } }), /s'emboîtent en rond/);
+  assert.throws(() => compileModel({ ...base(), groups: { a: { label: "A", parent: "zz" } } }), /groupe parent inconnu "zz"/);
+  assert.throws(() => compileModel({ ...base(), groups: { a: { label: "A", headline: "x" }, b: { label: "B" } } }), /ni une variable ni un stock/);
+});
+
 test("record limits the recorded series without changing the values", () => {
   const model = compileModel(loadSpec());
   const overrides = { credit_rate: 0.5 };
