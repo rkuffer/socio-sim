@@ -11,8 +11,8 @@
   "guide": [
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec deux blocs remplacés : « Production, emploi et prix » et « Reste du monde, avec prix ». Les quatre autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
-    "La part importée de la demande est donnée elle aussi, année par année. Elle est passée de 22 % à 28 % puis 25,5 % sur la période, pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
-    "Quatre sensibilités ont été réglées sur les années 2010 à 2019 seulement. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
+    "La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période (28 % en 2022, 25,5 % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
+    "Quatre sensibilités ont été réglées sur les années 2010 à 2019 du test qui part de 2010. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
     "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante."
   ],
   "units": {
@@ -193,7 +193,7 @@
         "income_0": {
           "value": 1313.7,
           "label": "Revenu disponible des ménages en 2010",
-          "doc": "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (15,8 %, Insee)."
+          "doc": "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (Insee)."
         },
         "consumption_income": 0.6612,
         "consumption": {
@@ -264,7 +264,7 @@
         "benefit_0": {
           "value": 10.63,
           "label": "Indemnité moyenne par chômeur en 2010",
-          "doc": "En milliers d'euros par an. Ordre de grandeur posé : 30 milliards d'indemnités en 2010."
+          "doc": "En milliers d'euros par an. Ordre de grandeur posé : 30 milliards d'indemnités cette année-là."
         },
         "deficit_ratio": {
           "observed": {
@@ -399,7 +399,7 @@
         "foreign_assets_0": {
           "value": 747.2,
           "label": "Avoirs à l'étranger fin 2010",
-          "doc": "Ordre de grandeur posé pour que la position extérieure totale de la France soit négative d'environ 200 milliards."
+          "doc": "Ordre de grandeur posé : une position extérieure totale de la France de -200 milliards."
         },
         "world_growth": 0.0272,
         "import_share": 0.2234,

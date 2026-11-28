@@ -30,6 +30,8 @@ import epargneJson from "../models/epargne.json";
 import franceJson from "../models/france.json";
 import france2010Json from "../models/france_2010.json";
 import france2010SupplyJson from "../models/france_2010_offre.json";
+import france2005Json from "../models/france_2005.json";
+import france2005SupplyJson from "../models/france_2005_offre.json";
 import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
 import retraitesJson from "../models/retraites.json";
@@ -53,6 +55,9 @@ const MODELS: Record<string, ModelSpec> = {
   france_2010: flatten(france2010Json as unknown as ModelSpec, BLOCKS),
   // Le même test avec deux blocs remplacés : des prix qui réagissent.
   france_2010_offre: flatten(france2010SupplyJson as unknown as ModelSpec, BLOCKS),
+  // Le deuxième cas : départ en 2005, avec la crise de 2008, sans rien régler de nouveau.
+  france_2005: flatten(france2005Json as unknown as ModelSpec, BLOCKS),
+  france_2005_offre: flatten(france2005SupplyJson as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;

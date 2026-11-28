@@ -10,7 +10,7 @@ import json, warnings
 import openpyxl
 
 warnings.simplefilter("ignore")
-YEARS = range(2009, 2026)
+YEARS = range(2004, 2026)
 
 def table(path, sheet):
     """Rend {code ou libellé de ligne: {année: valeur}} ; une ligne répétée garde un suffixe #2, #3."""

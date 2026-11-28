@@ -12,7 +12,7 @@
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
     "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, et les choix budgétaires effectivement faits (recettes, dépenses, prestations). Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
-    "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 22 % en 2010 à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, avant de revenir à 25,5 %. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
+    "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est montée jusqu'à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, avant de revenir à 25,5 %. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
     "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt sont les moyennes annuelles du TEC 10 de la Banque de France. Le détail est dans data/france_observed.json.",
     "Une croissance datée d'une année est celle qui mène à l'année suivante : la hausse des prix écrite en 2019 est celle de 2020."
@@ -172,7 +172,7 @@
         "income_0": {
           "value": 1313.7,
           "label": "Revenu disponible des ménages en 2010",
-          "doc": "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (15,8 %, Insee)."
+          "doc": "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (Insee)."
         },
         "consumption_income": 0.6612,
         "consumption": {
@@ -242,7 +242,7 @@
         "benefit_0": {
           "value": 10.63,
           "label": "Indemnité moyenne par chômeur en 2010",
-          "doc": "En milliers d'euros par an. Ordre de grandeur posé : 30 milliards d'indemnités en 2010."
+          "doc": "En milliers d'euros par an. Ordre de grandeur posé : 30 milliards d'indemnités cette année-là."
         },
         "deficit_ratio": {
           "observed": {
@@ -376,7 +376,7 @@
         "foreign_assets_0": {
           "value": 747.2,
           "label": "Avoirs à l'étranger fin 2010",
-          "doc": "Ordre de grandeur posé pour que la position extérieure totale de la France soit négative d'environ 200 milliards."
+          "doc": "Ordre de grandeur posé : une position extérieure totale de la France de -200 milliards."
         },
         "world_growth": 0.0251,
         "import_share": 0.2234,

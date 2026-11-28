@@ -526,6 +526,27 @@ test("the supply-side variant swaps two blocks and, given the import share, land
   assert.ok(after.lowestUnemployment > 0.05, `supply side: lowest unemployment ${after.lowestUnemployment}`);
 });
 
+test("second case: from 2005, with settings fitted on the 2010 case and left untouched", () => {
+  const fitted = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
+  const raw = JSON.parse(readFileSync(new URL("models/france_2005_offre.json", root), "utf8")) as ModelSpec;
+  for (const [module, name] of [["activite", "price_tension"], ["activite", "inflation_memory"], ["exterieur", "export_price_sensitivity"], ["exterieur", "import_price_sensitivity"]] as const)
+    assert.equal(raw.modules![module]!.with![name], fitted.modules![module]!.with![name], `${name} is the value fitted on the 2010 case`);
+  const gaps = (file: string) => {
+    const spec = loadModel(new URL(`models/${file}`, root));
+    const run = short(compileModel(spec).run({ steps: 21, events: spec.scenarios!.reel!.events }).series);
+    const observed = short({ ...spec.vars, ...spec.stocks }).output!.observed!;
+    return Array.from({ length: 21 }, (_, k) => run.output![k]! / observed[String(2005 + k)]! - 1);
+  };
+  // Twenty-one years, the 2008 crisis and the 2020 lockdown included: GDP never strays more than 4 %.
+  const supply = gaps("france_2005_offre.json");
+  assert.ok(supply.every((g) => Math.abs(g) < 0.04), `largest gap ${Math.max(...supply.map(Math.abs))}`);
+  // It misses the depth of the 2009 recession: 3 % too high that year.
+  assert.ok(supply[4]! > 0.025);
+  // The demand-led blocks drift from the start and end 12 % too high.
+  const demand = gaps("france_2005.json");
+  assert.ok(demand[20]! > 0.10 && demand[10]! > 0.02);
+});
+
 test("modules: a model may retouch a block's notions, but not its formulas", () => {
   const flat = flatten(plumbing((s) => void (s.modules!.tank!.with = { start: 3, level: { observed: { "1": 4 } }, leak: { label: "Fuite" } })), library);
   assert.equal(flat.params["tank.start"]!.value, 3);
