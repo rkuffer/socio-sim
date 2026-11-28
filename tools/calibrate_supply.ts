@@ -32,6 +32,8 @@ const library: Record<string, BlockSpec> = {};
 if (labour) raw.modules!.activite!.use = "blocks/france/activite_emploi";
 // --capital remplace le bloc « Entreprises » par sa variante à capital réévalué. L'usure du capital est
 // relevée de la hausse des prix attendue, pour que l'investissement de départ reste celui observé.
+// --lag règle aussi la part des prix étrangers qui passe avec un an de retard.
+const lag = process.argv.includes("--lag");
 const capital = process.argv.includes("--capital");
 if (capital && raw.modules!.entreprises!.use.endsWith("/entreprises")) {
   const firms = raw.modules!.entreprises!, expected = (raw.modules!.activite!.with as Record<string, number>).expected_inflation_0!;
@@ -43,16 +45,19 @@ Object.assign(raw.modules!.activite!.with!, Object.fromEntries(Object.entries(fo
 for (const { use } of Object.values(raw.modules!)) library[use] = read(`models/${use}.json`);
 const data = read((raw as { data_file?: string }).data_file ?? "data/france_observed.json").series as Record<string, { values: Record<string, number> }>;
 const obs = (name: string, year: number) => data[name]!.values[String(year)]!;
+// La hausse des prix étrangers qui a mené à l'année de départ (utile seulement si une part passe avec retard).
+(raw.modules!.activite!.with as Record<string, number>).last_import_price_growth_0 = +(obs("import_price_growth_pct", raw.time!.start!) / 100).toFixed(4);
 
 const START = raw.time!.start!;
 const STEPS = 2025 - START + 1;
 const YEARS = Array.from({ length: STEPS }, (_, k) => START + k);
 const FITTED = { activite: ["price_tension", "inflation_memory"], exterieur: ["import_price_sensitivity", "export_price_sensitivity"] } as const;
-type Settings = { price_tension: number; inflation_memory: number; import_price_sensitivity: number; export_price_sensitivity: number; employment_speed?: number; productivity_drift?: number };
+type Settings = { price_tension: number; inflation_memory: number; import_price_sensitivity: number; export_price_sensitivity: number; employment_speed?: number; productivity_drift?: number; import_price_lag?: number };
 
 function simulate(s: Settings) {
   const spec = structuredClone(raw);
   Object.assign(spec.modules!.activite!.with!, { price_tension: s.price_tension, inflation_memory: s.inflation_memory });
+  if (s.import_price_lag !== undefined) Object.assign(spec.modules!.activite!.with!, { import_price_lag: s.import_price_lag });
   if (s.employment_speed !== undefined) Object.assign(spec.modules!.activite!.with!, { employment_speed: s.employment_speed, productivity_drift: s.productivity_drift });
   Object.assign(spec.modules!.exterieur!.with!, { import_price_sensitivity: s.import_price_sensitivity, export_price_sensitivity: s.export_price_sensitivity });
   const model = compileModel(flatten(spec, library));
@@ -103,6 +108,7 @@ let tried = 0;
 const inFile = (): Settings => {
   const a = raw.modules!.activite!.with as Record<string, number>, x = raw.modules!.exterieur!.with as Record<string, number>;
   return { price_tension: a.price_tension!, inflation_memory: a.inflation_memory!, import_price_sensitivity: x.import_price_sensitivity!, export_price_sensitivity: x.export_price_sensitivity!,
+    ...(a.import_price_lag !== undefined ? { import_price_lag: a.import_price_lag } : {}),
     ...(a.employment_speed !== undefined ? { employment_speed: a.employment_speed, productivity_drift: a.productivity_drift } : {}) };
 };
 if (keep) best = { s: inFile(), loss: NaN };
@@ -119,8 +125,8 @@ else if (labour) {
   for (const price_tension of [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.9, 1.2, 1.6, 2])
     for (const inflation_memory of [2, 4, 8, 12])
       for (const import_price_sensitivity of [0, 0.25, 0.5, 0.75, 1])
-        for (const export_price_sensitivity of [0, 0.5, 1, 1.5, 2]) {
-          const s = { price_tension, inflation_memory, import_price_sensitivity, export_price_sensitivity };
+        for (const export_price_sensitivity of [0, 0.5, 1, 1.5, 2]) for (const import_price_lag of lag ? [0, 0.5, 1] : [undefined]) {
+          const s = { price_tension, inflation_memory, import_price_sensitivity, export_price_sensitivity, ...(import_price_lag === undefined ? {} : { import_price_lag }) };
           let l = Infinity;
           try { l = loss(simulate(s).series); } catch { /* une combinaison qui fait dérailler les comptes est écartée */ }
           tried++;
@@ -145,7 +151,8 @@ if (process.argv.includes("--write") && labour) throw new Error("--labour n'écr
 if (process.argv.includes("--write")) {
   Object.assign(raw.modules!.activite!.with!, { price_tension: best.s.price_tension, inflation_memory: best.s.inflation_memory });
   Object.assign(raw.modules!.exterieur!.with!, { import_price_sensitivity: best.s.import_price_sensitivity, export_price_sensitivity: best.s.export_price_sensitivity });
-  if (!keep) raw.calibrated = FITTED;
+  if (best.s.import_price_lag !== undefined) Object.assign(raw.modules!.activite!.with!, { import_price_lag: best.s.import_price_lag });
+  if (!keep) raw.calibrated = lag ? { ...FITTED, activite: [...FITTED.activite, "import_price_lag"] } : FITTED;
   raw.budget_shares = shares;
   for (const e of raw.scenarios!.reel!.events!) Object.assign(e.set, shares[String(e.at)]);
   writeFileSync(new URL(file, root), JSON.stringify(raw, null, 2) + "\n");

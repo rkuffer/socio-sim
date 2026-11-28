@@ -229,12 +229,31 @@ mean GDP gap over the whole run 2.4 → 1.3, 1.8 → 1.5, 1.9 → 1.2 %; German 
 says: bar missed — in sample 0.7, out of sample worse than the unfitted block (rate effect runs
 to the edge of its range, 8). The fit is what fails, not the mechanism.
 (3) supply variants (model computes its prices): worse everywhere, GDP gap up 0.1 to 1.1.
-Cause: the price equation misses 2022 by 4 to 6 points (fitted tension 0.1, memory 12 make
-prices nearly inert), so nominal demand collapses that year (unemployment 15 % in France, 13 %
-in Germany); the old never-revalued capital happened to cushion it. Reading the rate in real
-terms or removing the rate effect changes little.
-Hence the next thing to test is the price equation of `activite_offre` (pass-through of import
-prices, 2022), then this block again.
+Cause found afterwards: two price expectations moving at different speeds — the block's own
+(3 years) against the model's (fitted memory 12 years) — so after a price surge the block
+believes expected growth in volume has fallen. With `price_trend_time=12` the block is about
+neutral in the supply variants (France slightly better, Germany GDP 2010–2019 0.4 worse). If
+it is taken up again, it should read the model's expected inflation instead of keeping its own.
+
+Delayed pass-through of foreign prices, tried, bar missed by little, **not adopted pending
+Rodolphe's decision** (2026-11-28). Bar written before: on the three supply cases, 2022
+inflation gap under 2 points, 2022 unemployment within 3 points, no GDP gap worse by 0.5.
+Observation behind it: import prices jump in 2022 (+17 %), the GDP deflator in 2023; the price
+formula passed them through in the same year (too high in 2021, 4 to 5 points too low in 2022).
+`activite_offre` now has `import_price_lag` (share passed a year later; default 0, so no model
+changed) and `calibrate_supply.ts --lag` adds it to the search.
+(a) lag 1, other settings kept: 2022 inflation gap −4.4/−4.3/−5.4 → −0.2/−0.2/−0.8; mean
+inflation gap 2020–2025 1.75 → 0.56, 1.75 → 0.50, 1.66 → 1.35; 2022 unemployment gap 5.2 → 2.9,
+4.1 → 1.7, 6.1 → 3.6 (Germany misses the bar by 0.6); GDP gaps 0.0 to 0.25 worse. The
+unemployment error moves to 2023 (2.7 → 4.1, 1.7 → 2.9, 2.4 → 4.0).
+(b) refitted on France 2010–2019 as the rule says: the fit picks lag 1 and price tension 0.3;
+France fine, Germany much worse (unemployment gap 2020–2025 2.2 → 4.9, GDP 2.2 → 3.5).
+Third time a refit on France 2010–2019 helps France and harms the other cases: that calm
+decade does not pin the sensitivities. Question put to Rodolphe: fit on a wider window or on
+several cases at once.
+Still unexplained in every variant: French output 3 to 5 % too low in 2022–2023 with private
+investment about 3 points of GDP too low from 2017 to 2023; German output 3 to 6 % too high in
+2015–2021 with consumption 3 to 5 % too high.
 
 Open questions to raise when relevant: back-testing the France model from 2005 or 2010;
 which licence; whether shared scarce resources (time, tax liability, budget) need an arbiter
