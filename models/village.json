@@ -3,6 +3,9 @@
   "title": "Village médiéval",
   "description": "Un village de paysans, sa terre et son seigneur. Tout se compte en grain : pas de monnaie, pas de crédit. Un pas par an.",
   "time_unit": "an",
+  "time": {
+    "steps_per_year": 1
+  },
   "guide": [
     "Un village vit de sa terre. Chaque année les paysans sèment, récoltent, mettent de côté la semence de l'an prochain, versent sa part au seigneur, et mangent le reste. Ce qu'ils ne mangent pas va au grenier, où une partie se perd.",
     "Deux choses limitent la récolte : la terre et les bras. Quand le village est petit, il manque de bras pour tout cultiver et chaque naissance ajoute de la récolte. Quand il a grandi, toute la terre est cultivée et chaque naissance n'ajoute plus qu'une bouche.",
@@ -469,7 +472,6 @@
   },
   "view": {
     "steps": 150,
-    "steps_per_year": 1,
     "pinned": [
       "population",
       "ration",

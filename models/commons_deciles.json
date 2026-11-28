@@ -3,6 +3,9 @@
   "title": "Communs, par tranches de revenu",
   "description": "Le crédit d'impôt pour les communs, vu tranche de revenu par tranche de revenu : qui le reçoit, qui le finance, et ce que change le fait de le rendre remboursable.",
   "time_unit": "trimestre",
+  "time": {
+    "steps_per_year": 4
+  },
   "sectors": {
     "households": "Ménages",
     "state": "État",
@@ -959,7 +962,6 @@
   ],
   "view": {
     "steps": 120,
-    "steps_per_year": 4,
     "pinned": [
       "hours_contrib",
       "social_capital",

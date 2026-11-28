@@ -23,12 +23,53 @@ export type Status = "accounting" | "calibrated" | "hypothesis" | "policy";
 export interface Reading {
   better?: "higher" | "lower";
   threshold?: number;
+  /**
+   * Valeurs mesurées dans la réalité, par date. Elles sont affichées à côté de
+   * la courbe simulée pour juger le modèle ; elles n'entrent pas dans le calcul.
+   */
+  observed?: Record<string, number>;
+}
+
+/**
+ * Le calendrier d'un modèle : la date de son premier pas et le nombre de pas
+ * par an. Avec une date de départ, tout ce qui est daté dans le modèle
+ * (séries, événements, observations) s'écrit en années : 2027, ou 2026.5 pour
+ * le milieu de 2026. Sans date de départ, une « date » est un numéro de pas.
+ */
+export interface TimeSpec {
+  start?: number;
+  steps_per_year?: number;
+}
+
+/** Un changement daté : à partir de `at`, chaque paramètre cité prend la valeur donnée. */
+export interface EventSpec {
+  at: number;
+  set: Record<string, number>;
+}
+
+/** Le calendrier effectif d'un modèle (les anciens modèles le rangeaient dans `view`). */
+export function calendarOf(spec: ModelSpec): { start: number | null; perYear: number } {
+  return {
+    start: spec.time?.start ?? spec.view?.start_year ?? null,
+    perYear: spec.time?.steps_per_year ?? spec.view?.steps_per_year ?? 1,
+  };
+}
+/** Numéro du pas qui correspond à une date du modèle. */
+export function stepOf(spec: ModelSpec, date: number): number {
+  const { start, perYear } = calendarOf(spec);
+  return Math.round(start === null ? date : (date - start) * perYear);
+}
+/** Date du modèle qui correspond à un numéro de pas. */
+export function dateOf(spec: ModelSpec, step: number): number {
+  const { start, perYear } = calendarOf(spec);
+  return start === null ? step : start + step / perYear;
 }
 
 /** Réglages d'affichage d'un modèle ; le moteur ne s'en sert pas. */
 export interface ViewSpec {
   /** Nombre de pas simulés, et nombre de pas par an pour graduer le temps en années. */
   steps?: number;
+  /** Ancien emplacement du calendrier ; voir `time`. */
   steps_per_year?: number;
   /** Courbes affichées à l'ouverture. */
   pinned?: string[];
@@ -38,7 +79,7 @@ export interface ViewSpec {
   start?: string;
   reference_label?: string;
   money_unit?: string;
-  /** Année du premier pas, pour graduer le temps en années civiles. */
+  /** Ancien emplacement du calendrier ; voir `time`. */
   start_year?: number;
   flow_note?: string;
 }
@@ -91,13 +132,34 @@ export interface ModelSpec {
   /** Présentation du modèle en quelques paragraphes, pour l'interface. */
   guide?: string[];
   time_unit?: string;
+  time?: TimeSpec;
   dimensions?: Record<string, DimensionSpec>;
   groups?: Record<string, GroupSpec>;
   /**
    * `value` pour un nombre seul, `values` (une par tranche) pour un paramètre
    * détaillé. `min`, `max` et `step` bornent le curseur de l'interface.
+   *
+   * Un paramètre peut changer au cours du temps. `series` donne des valeurs
+   * datées : à chaque date la valeur change, et entre deux dates elle reste en
+   * palier (`between: "hold"`, par défaut) ou glisse en ligne droite
+   * (`"linear"`). Avant la première date, c'est `value` qui vaut.
+   * `from` est la date à partir de laquelle un réglage de ce paramètre prend
+   * effet : avant, le modèle garde sa propre valeur (une année déjà observée
+   * ne se réécrit pas).
    */
-  params: Record<string, Common & { value?: number; values?: number[]; min?: number; max?: number; step?: number }>;
+  params: Record<
+    string,
+    Common & {
+      value?: number;
+      values?: number[];
+      min?: number;
+      max?: number;
+      step?: number;
+      from?: number;
+      series?: Record<string, number>;
+      between?: "hold" | "linear";
+    }
+  >;
   /**
    * `init` ne lit que des paramètres ; `delta` est la variation par pas de
    * temps. Un stock financier déclare qui le détient (`holder`, c'est son
@@ -119,7 +181,12 @@ export interface ModelSpec {
    * Le contrôle comptable ne leur demande pas d'être équilibrés.
    */
   open_sectors?: string[];
-  scenarios?: Record<string, { label?: string; overrides: Record<string, number> }>;
+  /**
+   * Un scénario règle des paramètres (`overrides`, qui prennent effet à la date
+   * `from` de chaque paramètre, ou dès le départ) et peut programmer des
+   * changements datés (`events`).
+   */
+  scenarios?: Record<string, { label?: string; overrides: Record<string, number>; events?: EventSpec[] }>;
 }
 
 export class ModelError extends Error {}
@@ -145,6 +212,8 @@ export interface RunResult {
   series: Record<string, Float64Array>;
   /** Pour les grandeurs détaillées : une série par tranche. */
   groups: Record<string, Float64Array[]>;
+  /** Pour les paramètres qui changent au cours du temps : leur valeur à chaque pas. */
+  params: Record<string, Float64Array>;
 }
 
 export interface GraphNode {
@@ -167,6 +236,11 @@ export interface RunOptions {
   steps?: number;
   /** Valeurs de paramètres à substituer. Sur un paramètre détaillé, le nombre s'applique à toutes les tranches. */
   overrides?: Record<string, number>;
+  /**
+   * Changements datés. Un changement remplace tout ce qui était prévu après lui
+   * pour le paramètre : la suite de sa série, ou un réglage antérieur.
+   */
+  events?: EventSpec[];
   /** Limite les séries enregistrées ; par défaut, toutes. */
   record?: string[];
 }
@@ -220,6 +294,32 @@ export function compileModel(spec: ModelSpec): CompiledModel {
   for (const [id, g] of Object.entries(groups))
     if (g.headline !== undefined && !(g.headline in spec.vars) && !(g.headline in spec.stocks))
       throw new ModelError(`groups.${id} : l'indicateur "${g.headline}" n'est ni une variable ni un stock`);
+
+  // --- ce qui est daté : séries des paramètres, événements des scénarios, observations ---
+  const dated = (where: string, points: Record<string, number> | undefined) => {
+    for (const [date, value] of Object.entries(points ?? {}))
+      if (!Number.isFinite(Number(date)) || date.trim() === "" || typeof value !== "number" || !Number.isFinite(value))
+        throw new ModelError(`${where} : "${date}" → ${JSON.stringify(value)} n'est pas une date suivie d'un nombre`);
+  };
+  for (const [name, p] of Object.entries(spec.params)) {
+    dated(`params.${name}.series`, p.series);
+    if (p.series && p.over) throw new ModelError(`params.${name} : une série datée sur un paramètre détaillé par tranche n'est pas encore possible`);
+    if (p.between !== undefined && p.between !== "hold" && p.between !== "linear")
+      throw new ModelError(`params.${name} : "between" vaut "hold" (palier) ou "linear" (ligne droite)`);
+    if (p.from !== undefined && !Number.isFinite(p.from)) throw new ModelError(`params.${name} : "from" doit être une date`);
+  }
+  for (const [name, v] of [...Object.entries(spec.vars), ...Object.entries(spec.stocks)]) dated(`${name}.observed`, v.observed);
+  const checkEvents = (where: string, events: EventSpec[] | undefined) => {
+    for (const e of events ?? []) {
+      if (typeof e?.at !== "number" || !Number.isFinite(e.at) || typeof e.set !== "object" || e.set === null)
+        throw new ModelError(`${where} : un événement s'écrit { "at": date, "set": { paramètre: valeur } }`);
+      for (const [name, value] of Object.entries(e.set)) {
+        if (!(name in spec.params)) throw new ModelError(`${where} : "${name}" n'est pas un paramètre`);
+        if (typeof value !== "number" || !Number.isFinite(value)) throw new ModelError(`${where} : la valeur de "${name}" n'est pas un nombre`);
+      }
+    }
+  };
+  for (const [name, sc] of Object.entries(spec.scenarios ?? {})) checkEvents(`scenarios.${name}`, sc.events);
 
   // Une place par nom ; un nom ne peut être déclaré qu'une fois, toutes sections confondues.
   const places = new Map<string, Place>([[TIME, { slot: 0, dim: null }]]);
@@ -331,23 +431,60 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     const steps = options.steps ?? 120;
     const ctx: Ctx = { s: new Float64Array(scalars), v: columns.map((dim) => new Float64Array(sizeOf(dim))) };
 
+    for (const name of Object.keys(options.overrides ?? {}))
+      if (!paramSet.has(name)) throw new ModelError(`Impossible de modifier "${name}" : ce n'est pas un paramètre`);
+    checkEvents("Événements", options.events);
+    const events = [...(options.events ?? [])].sort((a, b) => a.at - b.at);
+
+    // Valeur de chaque paramètre au cours du temps. La plupart sont constants ;
+    // les autres reçoivent une liste de changements [pas, valeur], triée.
+    const timelines: { slot: number; values: Float64Array }[] = []; // nombres seuls
+    const fills: { step: number; slot: number; value: number }[] = []; // paramètres détaillés
+    const paramSeries: Record<string, Float64Array> = {};
     for (const name of paramNames) {
       const p = spec.params[name]!;
       const place = places.get(name)!;
+      let changes = Object.entries(p.series ?? {})
+        .map(([date, value]) => [stepOf(spec, Number(date)), value] as [number, number])
+        .sort((a, b) => a[0] - b[0]);
+      // Un changement remplace tout ce qui était prévu après lui.
+      const replaceFrom = (step: number, value: number) => {
+        changes = changes.filter(([at]) => at < step);
+        changes.push([step, value]);
+      };
       const override = options.overrides?.[name];
+      if (override !== undefined) replaceFrom(p.from === undefined ? 0 : Math.max(0, stepOf(spec, p.from)), override);
+      for (const e of events) if (name in e.set) replaceFrom(Math.max(0, stepOf(spec, e.at)), e.set[name]!);
+      // Ce qui est daté du départ ou d'avant donne la valeur de départ.
+      let start: number | undefined;
+      while (changes.length && changes[0]![0] <= 0) start = changes.shift()![1];
+
       if (!place.dim) {
-        if (override === undefined && typeof p.value !== "number") throw new ModelError(`params.${name} : il manque "value"`);
-        ctx.s[place.slot] = override ?? p.value!;
-      } else if (override !== undefined) ctx.v[place.slot]!.fill(override);
-      else if (p.values) {
-        if (p.values.length !== sizeOf(place.dim))
-          throw new ModelError(`params.${name} : ${p.values.length} valeurs pour ${sizeOf(place.dim)} tranches de "${place.dim}"`);
-        ctx.v[place.slot]!.set(p.values);
-      } else if (typeof p.value === "number") ctx.v[place.slot]!.fill(p.value);
-      else throw new ModelError(`params.${name} : il manque "values" (une valeur par tranche) ou "value"`);
+        start ??= typeof p.value === "number" ? p.value : changes[0]?.[1];
+        if (start === undefined) throw new ModelError(`params.${name} : il manque "value"`);
+        ctx.s[place.slot] = start;
+        if (!changes.length) continue;
+        const values = (paramSeries[name] = new Float64Array(steps));
+        let at = 0, current = start;
+        for (const [next, value] of [...changes, [Infinity, NaN] as [number, number]]) {
+          const linear = p.between === "linear" && Number.isFinite(next);
+          for (let t = at; t < Math.min(next, steps); t++) values[t] = linear ? current + ((value - current) * (t - at)) / (next - at) : current;
+          at = next;
+          current = value;
+        }
+        timelines.push({ slot: place.slot, values });
+      } else {
+        if (start !== undefined) ctx.v[place.slot]!.fill(start);
+        else if (p.values) {
+          if (p.values.length !== sizeOf(place.dim))
+            throw new ModelError(`params.${name} : ${p.values.length} valeurs pour ${sizeOf(place.dim)} tranches de "${place.dim}"`);
+          ctx.v[place.slot]!.set(p.values);
+        } else if (typeof p.value === "number") ctx.v[place.slot]!.fill(p.value);
+        else throw new ModelError(`params.${name} : il manque "values" (une valeur par tranche) ou "value"`);
+        // Sur un paramètre détaillé, un changement daté s'applique à toutes les tranches.
+        for (const [step, value] of changes) fills.push({ step, slot: place.slot, value });
+      }
     }
-    for (const name of Object.keys(options.overrides ?? {}))
-      if (!paramSet.has(name)) throw new ModelError(`Impossible de modifier "${name}" : ce n'est pas un paramètre`);
 
     for (const s of stockFns) {
       if (!s.dim) ctx.s[s.slot] = s.init(ctx, 0);
@@ -384,6 +521,8 @@ export function compileModel(spec: ModelSpec): CompiledModel {
 
     for (let t = 0; t < steps; t++) {
       ctx.s[0] = t;
+      for (const p of timelines) ctx.s[p.slot] = p.values[t]!;
+      for (const f of fills) if (f.step === t) ctx.v[f.slot]!.fill(f.value);
       for (const v of varFns) {
         if (!v.dim) ctx.s[v.slot] = v.fn(ctx, 0);
         else for (let i = 0, col = ctx.v[v.slot]!; i < col.length; i++) col[i] = v.fn(ctx, i);
@@ -428,7 +567,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
         else for (let i = 0, col = ctx.v[s.slot]!; i < out.length; i++) col[i] = col[i]! + out[i]!;
       }
     }
-    return { steps, series, groups };
+    return { steps, series, groups, params: paramSeries };
   }
 
   function graph() {

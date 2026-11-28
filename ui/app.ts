@@ -6,7 +6,10 @@
  * la simulation complète.
  */
 import {
+  calendarOf,
   compileModel,
+  dateOf,
+  stepOf,
   type CompiledModel,
   type GraphEdge,
   type GraphNode,
@@ -34,12 +37,16 @@ let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;
 let STEPS = ORIGINAL.view?.steps ?? 120;
 /** Nombre de pas par an, pour graduer le temps en années. */
-let STEPS_PER_YEAR = ORIGINAL.view?.steps_per_year ?? 1;
+let STEPS_PER_YEAR = calendarOf(ORIGINAL).perYear;
 const totalYears = () => STEPS / STEPS_PER_YEAR;
 /** Nom d'un pas de temps : l'année civile si le modèle en déclare une de départ, sinon « an 3 ». */
 function timeLabel(t: number): string {
-  const start = ORIGINAL.view?.start_year;
-  return start !== undefined ? String(start + Math.floor(t / STEPS_PER_YEAR)) : `an ${fmt(t / STEPS_PER_YEAR)}`;
+  const { start } = calendarOf(ORIGINAL);
+  return start !== null ? String(start + Math.floor(t / STEPS_PER_YEAR)) : `an ${fmt(t / STEPS_PER_YEAR)}`;
+}
+/** Écrit une date du modèle : une année (2027 ; 2026,5 pour la mi-2026), ou un numéro de pas sans calendrier. */
+function dateLabel(date: number): string {
+  return calendarOf(ORIGINAL).start !== null ? String(+date.toFixed(2)).replace(".", ",") : `pas ${date}`;
 }
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -162,10 +169,19 @@ function setScenario(name: string) {
     if (!original) continue;
     if (original.value !== undefined) p.value = original.value;
     if (original.values) p.values = [...original.values];
+    if (original.series) p.series = { ...original.series };
+    else delete p.series;
   }
-  for (const [key, value] of Object.entries(ORIGINAL.scenarios?.[name]?.overrides ?? {}))
+  const scenario = ORIGINAL.scenarios?.[name];
+  for (const [key, value] of Object.entries(scenario?.overrides ?? {}))
     if (spec.params[key]?.over) spec.params[key]!.values = groupLabels(key)!.map(() => value);
-    else if (spec.params[key]) spec.params[key]!.value = value;
+    else if (spec.params[key]) setSetting(spec.params[key]!, value);
+  // Les événements du scénario deviennent des changements datés du paramètre, visibles dans sa fiche.
+  for (const event of [...(scenario?.events ?? [])].sort((a, b) => a.at - b.at))
+    for (const [key, value] of Object.entries(event.set)) {
+      const p = spec.params[key];
+      if (p && !p.over) p.series = { ...p.series, [String(event.at)]: value };
+    }
   activeScenario = name;
   rerun();
 }
@@ -184,7 +200,7 @@ function loadModel(key: string) {
   ORIGINAL = MODELS[key]!;
   $<HTMLSelectElement>("model").value = key;
   STEPS = ORIGINAL.view?.steps ?? 120;
-  STEPS_PER_YEAR = ORIGINAL.view?.steps_per_year ?? 1;
+  STEPS_PER_YEAR = calendarOf(ORIGINAL).perYear;
   reference = compileModel(clone(ORIGINAL)).run({ steps: STEPS });
   selected = null;
   hovered = null;
@@ -832,7 +848,8 @@ function renderGraph() {
     );
     const unit = n.unit ? ` ${n.unit}` : "";
     if (n.kind === "param") {
-      g.append(svg("text", { class: "val", x: 27, y: 35 }, (column ? "moy. " : "") + fmt(value) + unit));
+      const moving = result.params[n.id];
+      g.append(svg("text", { class: "val", x: 27, y: 35 }, moving ? truncate(`${fmt(moving[0]!)} → ${fmt(moving[STEPS - 1]!)}${unit}`, 27) : (column ? "moy. " : "") + fmt(value) + unit));
       if (column) g.append(svg("path", { class: "bars", d: miniBars(column, NODE_W - 70, 26, 54, 12) }));
     } else {
       g.append(
@@ -1048,12 +1065,34 @@ function yearTicks(): number[] {
   return ticks;
 }
 
+/** Les pas où un paramètre change de valeur : les dates des événements, à marquer sur les courbes. */
+function eventSteps(): number[] {
+  const steps = new Set<number>();
+  for (const p of Object.values(spec.params))
+    for (const { date } of pointsOf(p)) {
+      const step = stepOf(spec, date);
+      if (step > 0 && step < STEPS) steps.add(step);
+    }
+  return [...steps];
+}
+/** Les valeurs mesurées d'un indicateur, placées sur les pas de la simulation. */
+function observedOf(id: string): { step: number; value: number }[] {
+  const item = spec.vars[id] ?? spec.stocks[id];
+  return Object.entries(item?.observed ?? {})
+    .map(([date, value]) => ({ step: stepOf(spec, Number(date)), value }))
+    .filter((o) => o.step >= 0 && o.step < STEPS);
+}
+
 function chart(id: string, height: number, removable: boolean): HTMLElement {
-  const cur = result.series[id]!;
-  const ref = reference.series[id];
+  const cur = (result.series[id] ?? result.params[id])!;
+  // Pour un paramètre daté, la référence est sa valeur d'origine, tenue tout du long.
+  const origin = ORIGINAL.params[id]?.value;
+  const ref = reference.series[id] ?? reference.params[id] ?? (spec.params[id] && origin !== undefined ? new Float64Array(STEPS).fill(origin) : undefined);
+  const observed = observedOf(id);
   const W = 348, L = 48, R = 14, T = 16, B = 20;
   let lo = Infinity, hi = -Infinity;
   for (const s of ref ? [cur, ref] : [cur]) for (const v of s) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  for (const o of observed) { lo = Math.min(lo, o.value); hi = Math.max(hi, o.value); }
   const reading = readingOf(id);
   if (reading?.threshold !== undefined) { lo = Math.min(lo, reading.threshold); hi = Math.max(hi, reading.threshold); }
   const final = verdict(id);
@@ -1076,11 +1115,13 @@ function chart(id: string, height: number, removable: boolean): HTMLElement {
       ];
     }),
     ...yearTicks().map((year, k, all) =>
-      svg("text", { class: "axis", x: px(Math.min(year * STEPS_PER_YEAR, STEPS - 1)), y: height - 5, "text-anchor": "middle" }, ORIGINAL.view?.start_year !== undefined ? String(ORIGINAL.view.start_year + year) : k === all.length - 1 ? `${year} ans` : String(year)),
+      svg("text", { class: "axis", x: px(Math.min(year * STEPS_PER_YEAR, STEPS - 1)), y: height - 5, "text-anchor": "middle" }, calendarOf(ORIGINAL).start !== null ? String(calendarOf(ORIGINAL).start! + year) : k === all.length - 1 ? `${year} ans` : String(year)),
     ),
+    ...eventSteps().map((step) => svg("line", { class: "evt", x1: px(step), x2: px(step), y1: T, y2: height - B })),
     ref && svg("path", { class: "refl", d: line(ref) }),
     reading?.threshold !== undefined && svg("line", { class: "thr", x1: L, x2: W - R, y1: py(reading.threshold), y2: py(reading.threshold) }),
     ...(reading ? readingParts(id, cur, px, py) : [svg("path", { class: "cur", d: line(cur) })]),
+    ...observed.map((o) => svg("circle", { class: "obs", cx: px(o.step), cy: py(o.value), r: 3.2 }, svg("title", {}, `Observé en ${timeLabel(o.step)} : ${fmt(o.value)}`))),
     svg("circle", { class: `end ${VERDICT_CLASS[final]}`, cx: px(STEPS - 1), cy: py(cur[STEPS - 1]!), r: 4 }),
     svg("text", { class: "endlab", x: W - R, y: Math.max(11, py(cur[STEPS - 1]!) - 8), "text-anchor": "end" }, fmt(cur[STEPS - 1]!)),
     cross,
@@ -1115,6 +1156,8 @@ function chart(id: string, height: number, removable: boolean): HTMLElement {
     ),
     plot,
     tip,
+    observed.length > 0 && !removable && el("p", { class: "note" },
+      `Les points sont les ${observed.length > 1 ? `${observed.length} valeurs observées` : "valeurs observées (une seule ici)"}. Écart moyen avec la simulation : ${fmt(observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! - o.value), 0) / observed.length)}.`),
   );
 }
 
@@ -1337,7 +1380,7 @@ function renderMap(n: number, data?: SweepData) {
     el("div", { class: "scale" }, el("div", { class: `scale-bar ${sign < 0 ? "rev" : ""}` }),
       el("span", {}, fmt(origin - span)), el("span", {}, `${originLabel} ${fmt(origin)}`), el("span", {}, fmt(origin + span))),
     el("p", { class: "map-summary" }, summary),
-    el("p", { class: "note" }, `Valeur ${ORIGINAL.view?.start_year !== undefined ? `en ${timeLabel(STEPS - 1)}` : `au bout de ${fmt(totalYears())} ans`}, tous les autres réglages restant ceux en cours. ${reading ? "Bleu : favorable, orange : défavorable." : "Bleu : au-dessus de la référence, orange : en dessous."} Le point blanc est votre réglage ; cliquez la carte pour en choisir un autre.`),
+    el("p", { class: "note" }, `Valeur ${calendarOf(ORIGINAL).start !== null ? `en ${timeLabel(STEPS - 1)}` : `au bout de ${fmt(totalYears())} ans`}, tous les autres réglages restant ceux en cours. ${reading ? "Bleu : favorable, orange : défavorable." : "Bleu : au-dessus de la référence, orange : en dessous."} Le point blanc est votre réglage ; cliquez la carte pour en choisir un autre.`),
   );
 }
 
@@ -1360,9 +1403,33 @@ function paramValues(id: string, source = spec): number[] | null {
   return p.values ?? labels.map(() => p.value ?? 0);
 }
 /** La valeur d'un paramètre ; pour un paramètre détaillé, sa moyenne pondérée. */
+type Param = ModelSpec["params"][string];
+/**
+ * Un réglage ne réécrit pas le passé : si le paramètre déclare une date d'effet
+ * (`from`), régler sa valeur revient à dater un changement à cette date. La
+ * fonction rend la clé de ce changement dans la série, ou `null` si le réglage
+ * vaut dès le départ.
+ */
+function settingKey(p: Param): string | null {
+  return p.from !== undefined && stepOf(spec, p.from) > 0 ? String(p.from) : null;
+}
+function settingOf(p: Param): number {
+  const key = settingKey(p);
+  return (key !== null ? p.series?.[key] : undefined) ?? p.value ?? 0;
+}
+function setSetting(p: Param, v: number) {
+  const key = settingKey(p);
+  if (key === null) return void (p.value = v);
+  p.series = { ...p.series, [key]: v };
+  if (v === p.value) delete p.series[key]; // revenu à la valeur de départ : plus de changement à dater
+  if (!Object.keys(p.series).length) delete p.series;
+}
+/** Les changements datés d'un paramètre, dans l'ordre. */
+const pointsOf = (p: Param) => Object.entries(p.series ?? {}).map(([date, value]) => ({ date: Number(date), value })).sort((a, b) => a.date - b.date);
+
 function paramValue(id: string): number {
   const values = paramValues(id);
-  if (!values) return spec.params[id]?.value ?? 0;
+  if (!values) return spec.params[id] ? settingOf(spec.params[id]) : 0;
   const w = groupWeights(id);
   return values.reduce((sum, v, i) => sum + v * w[i]!, 0) / w.reduce((a, b) => a + b, 0);
 }
@@ -1809,6 +1876,81 @@ function formulaField(id: string, label: string, read: (s: ModelSpec) => string,
   return el("div", { class: "field" }, el("label", { for: area.id }, label), area, err);
 }
 
+/** Applique un changement de réglage au modèle, sans toucher à la disposition du graphe. */
+function tune(change: (candidate: ModelSpec) => void, errBox: HTMLElement) {
+  const candidate = clone(spec);
+  change(candidate);
+  const error = adopt(candidate);
+  if (error) {
+    errBox.textContent = error;
+    errBox.hidden = false;
+    return;
+  }
+  activeScenario = null;
+  touch();
+  renderAll();
+}
+
+/**
+ * La frise d'un paramètre : sa valeur de départ, puis ses changements datés.
+ * C'est ici qu'on programme une réforme en plusieurs temps ou qu'on saisit une
+ * projection.
+ */
+function timelineBlock(id: string): HTMLElement {
+  const p = spec.params[id]!;
+  const points = pointsOf(p);
+  const err = el("p", { class: "err", hidden: true });
+  const number = (value: number, label: string, onChange: (v: number) => void) => {
+    const input = el("input", { type: "number", step: "any", value: +value.toPrecision(8), "aria-label": label });
+    input.addEventListener("change", () => {
+      const v = Number(input.value);
+      if (input.value.trim() !== "" && Number.isFinite(v)) onChange(v);
+    });
+    return input;
+  };
+  /** Remplace la série du paramètre par une liste de points revue. */
+  const write = (next: { date: number; value: number }[]) =>
+    tune((c) => {
+      const q = c.params[id]!;
+      if (next.length) q.series = Object.fromEntries(next.map((pt) => [String(pt.date), pt.value]));
+      else { delete q.series; delete q.between; }
+    }, err);
+  const rows = points.map((pt, k) =>
+    el("div", { class: "row" },
+      el("span", { class: "when" }, "à partir de"),
+      number(pt.date, "Date du changement", (v) => write(points.map((o, j) => (j === k ? { ...o, date: v } : o)))),
+      number(pt.value, "Nouvelle valeur", (v) => write(points.map((o, j) => (j === k ? { ...o, value: v } : o)))),
+      el("button", { class: "x", type: "button", "aria-label": `Supprimer le changement de ${dateLabel(pt.date)}`, onclick: () => write(points.filter((_, j) => j !== k)) }, "×")));
+  const { start, perYear } = calendarOf(ORIGINAL);
+  const add = () => {
+    // Un an après le dernier changement, ou après la date d'effet des réglages, ou après le départ.
+    const last = points.at(-1);
+    const after = Math.max(last?.date ?? -Infinity, p.from ?? -Infinity, dateOf(spec, 0));
+    write([...points, { date: after + (start !== null ? 1 : perYear), value: last?.value ?? p.value ?? 0 }]);
+  };
+  const mode = el("select", { "aria-label": "Entre deux dates", onchange: () => tune((c) => {
+      if (mode.value === "linear") c.params[id]!.between = "linear";
+      else delete c.params[id]!.between;
+    }, err) },
+    el("option", { value: "hold", selected: p.between !== "linear" }, "reste en palier"),
+    el("option", { value: "linear", selected: p.between === "linear" }, "glisse en ligne droite"));
+  return el("div", { class: "field timeline" },
+    el("span", { class: "lab" }, "Au cours du temps"),
+    el("div", { class: "row" },
+      el("span", { class: "when" }, "au départ"),
+      el("span", { class: "date" }, start !== null ? dateLabel(dateOf(spec, 0)) : "début"),
+      number(p.value ?? 0, "Valeur de départ", (v) => tune((c) => void (c.params[id]!.value = v), err)),
+      el("span", {})),
+    ...rows,
+    el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: add }, "+ Programmer un changement")),
+    points.length > 0 && el("div", { class: "row between" }, el("span", { class: "when" }, "Entre deux dates, la valeur"), mode),
+    err,
+    result.params[id] ? chart(id, 104, false) : null,
+    el("p", { class: "note" }, points.length
+      ? `Une date s'écrit ${start !== null ? "en années : 2027, ou 2026,5 pour la mi-2026" : "en numéro de pas"}. Chaque changement vaut jusqu'au suivant ; les traits verticaux des courbes marquent ces dates.`
+      : "Ce paramètre garde la même valeur tout du long. Programmez un changement pour qu'il prenne une autre valeur à partir d'une date : une réforme en plusieurs temps, une projection."));
+}
+
 function renderInspector() {
   const box = $("inspector");
   if (isGroupItem(selected) && spec.groups?.[selected.slice(6)])
@@ -1852,15 +1994,17 @@ function renderInspector() {
     const p = spec.params[id]!;
     const [min, max] = rangeOf(id);
     const step = p.step ?? (max - min) / 200;
-    const number = el("input", { type: "number", id: "num", "aria-label": "Valeur", step: "any", value: p.value ?? 0 });
-    const range = el("input", { type: "range", id: "range", "aria-label": labelOf(id), min, max, step, value: p.value ?? 0 });
+    const number = el("input", { type: "number", id: "num", "aria-label": "Valeur", step: "any", value: settingOf(p) });
+    const range = el("input", { type: "range", id: "range", "aria-label": labelOf(id), min, max, step, value: settingOf(p) });
+    const timeline = el("div", {}, timelineBlock(id));
     const set = (v: number, from: "range" | "number") => {
       if (!Number.isFinite(v)) return;
-      p.value = v;
+      setSetting(p, v);
       if (from === "range") number.value = String(+v.toPrecision(6));
       else range.value = String(v);
       activeScenario = null;
       rerun();
+      timeline.replaceChildren(timelineBlock(id));
       touch();
       renderGraph();
       renderPanel();
@@ -1871,7 +2015,10 @@ function renderInspector() {
     const origin = ORIGINAL.params[id]?.value;
     parts.push(
       el("div", { class: "field" }, el("span", { class: "lab" }, "Valeur"), el("div", { class: "slider" }, range, number)),
-      origin !== undefined && el("p", { class: "note" }, `Valeur du modèle d'origine : ${fmt(origin)}`),
+      settingKey(p) !== null
+        ? el("p", { class: "note" }, `Ce réglage prend effet en ${dateLabel(p.from!)}. Avant, le modèle garde sa valeur de départ (${fmt(p.value ?? 0)}) : une année déjà observée ne se réécrit pas.`)
+        : origin !== undefined && el("p", { class: "note" }, `Valeur du modèle d'origine : ${fmt(origin)}`),
+      timeline,
     );
   } else if (node.kind === "var") {
     if (node.over) parts.push(distributionBlock(id)); // la répartition d'abord : c'est ce qu'on vient chercher
@@ -1997,8 +2144,8 @@ function renderHeader() {
   const audited = (spec.flows ?? []).length > 0;
   pill.className = `pill ${runError ? "bad" : audited ? "ok" : ""}`;
   pill.textContent = runError ? `⚠ ${runError}` : audited ? "✓ Comptes équilibrés à chaque pas" : "Pas de flux déclarés, pas de contrôle comptable";
-  const firstYear = ORIGINAL.view?.start_year;
-  $("subtitle").textContent = firstYear !== undefined
+  const firstYear = calendarOf(ORIGINAL).start;
+  $("subtitle").textContent = firstYear !== null
     ? `De ${firstYear} à ${timeLabel(STEPS - 1)}, par pas d'un ${spec.time_unit ?? "pas"}`
     : `${fmt(totalYears())} ans simulés, par pas d'un ${spec.time_unit ?? "pas"}`;
   $("ref-label").textContent = spec.view?.reference_label ?? "réglages d'origine";

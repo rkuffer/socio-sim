@@ -3,6 +3,9 @@
   "title": "Livret d'épargne (le cas le plus simple)",
   "description": "Un livret qui rapporte des intérêts : un stock, une formule qui le lit, et la boucle qui les relie.",
   "time_unit": "an",
+  "time": {
+    "steps_per_year": 1
+  },
   "guide": [
     "C'est le plus petit modèle utile que l'atelier sait afficher : une somme placée sur un livret, des intérêts versés chaque année, et un versement régulier.",
     "Il contient la brique élémentaire de tous les autres modèles. Un stock (l'épargne) garde la mémoire du passé. Une variable (les intérêts) se calcule à partir de lui. Et cette variable revient alimenter le stock : c'est une boucle.",
@@ -86,7 +89,6 @@
   },
   "view": {
     "steps": 40,
-    "steps_per_year": 1,
     "pinned": [
       "savings",
       "interest"

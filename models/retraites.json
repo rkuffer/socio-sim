@@ -3,6 +3,9 @@
   "title": "Retraites par répartition",
   "description": "Un régime de retraite par répartition face à l'allongement de la vie. Effectifs en millions, montants en milliards d'euros, un pas par an.",
   "time_unit": "an",
+  "time": {
+    "steps_per_year": 1
+  },
   "guide": [
     "Dans un régime par répartition, les cotisations prélevées sur les salaires d'une année paient les pensions de la même année. Il n'y a pas de cagnotte individuelle : tout repose sur le rapport entre le nombre d'actifs et le nombre de retraités.",
     "Le modèle suit deux populations pendant 40 ans. Chaque année, des jeunes entrent dans la vie active, des actifs partent à la retraite, des retraités meurent. L'espérance de vie augmente lentement, donc les retraites durent plus longtemps et les retraités deviennent plus nombreux.",
@@ -315,7 +318,6 @@
   },
   "view": {
     "steps": 40,
-    "steps_per_year": 1,
     "pinned": [
       "ratio",
       "fund_balance",

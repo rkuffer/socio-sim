@@ -151,7 +151,7 @@ test("every model in models/ compiles, balances and runs under each of its scena
       assert.ok(names.includes(id), `${file}: view refers to unknown "${id}"`);
     assert.ok(!spec.view?.start || spec.scenarios?.[spec.view.start], `${file}: unknown start scenario`);
     for (const [name, scenario] of Object.entries(spec.scenarios ?? {})) {
-      const { series } = model.run({ steps: spec.view?.steps ?? 120, overrides: scenario.overrides });
+      const { series } = model.run({ steps: spec.view?.steps ?? 120, overrides: scenario.overrides, events: scenario.events });
       for (const [key, values] of Object.entries(series))
         assert.ok(values.every(Number.isFinite), `${file} / ${name}: ${key} is not finite`);
     }
@@ -311,14 +311,84 @@ test("the France model starts on the 2025 national accounts", () => {
   near("growth", 0.01, 0.001);
   // 2025 is observed: no scenario may change it, and every scenario changes something later.
   for (const [name, scenario] of Object.entries(spec.scenarios!)) {
-    const run = model.run({ steps: 26, overrides: scenario.overrides }).series;
+    const run = model.run({ steps: 26, overrides: scenario.overrides, events: scenario.events }).series;
     for (const key of ["output", "deficit", "public_debt", "unemployment_rate", "investment"])
       assert.ok(Math.abs(run[key]![0]! - base[key]![0]!) < 1e-9, `${name} changes ${key} in 2025`);
-    if (Object.keys(scenario.overrides).length) assert.ok(Math.abs(run.debt_ratio![25]! - base.debt_ratio![25]!) > 0.01, `${name} changes nothing by 2050`);
+    if (Object.keys(scenario.overrides).length || scenario.events?.length) assert.ok(Math.abs(run.debt_ratio![25]! - base.debt_ratio![25]!) > 0.01, `${name} changes nothing by 2050`);
   }
   // Unchanged policy: the interest bill rises by itself as old debt is refinanced.
   assert.ok(base.interest_ratio![5]! > 0.03 && base.interest_ratio![5]! < 0.04);
   assert.ok(base.debt_ratio![25]! > base.debt_ratio![0]!);
+});
+
+/** Un modèle minuscule : un stock qui grossit de `rate` à chaque pas, et une variable qui recopie `rate`. */
+const tiny = (extra: Partial<ModelSpec> = {}, param: Partial<ModelSpec["params"][string]> = {}): ModelSpec => ({
+  name: "tiny",
+  params: { rate: { value: 1, ...param } },
+  stocks: { level: { init: "0", delta: "rate" } },
+  vars: { seen: { expr: "rate" } },
+  ...extra,
+});
+const seen = (spec: ModelSpec, options: Parameters<ReturnType<typeof compileModel>["run"]>[0] = {}) =>
+  Array.from(compileModel(spec).run({ steps: 6, ...options }).series.seen!);
+
+test("time as data: a dated series holds or slides between its points", () => {
+  const dated = { time: { start: 2020 } };
+  assert.deepEqual(seen(tiny(dated, { series: { "2022": 3, "2024": 5 } })), [1, 1, 3, 3, 5, 5]);
+  assert.deepEqual(seen(tiny(dated, { series: { "2022": 3, "2024": 5 }, between: "linear" })), [1, 2, 3, 4, 5, 5]);
+  // Without a start date, a date is a step number; with two steps a year, half years are steps.
+  assert.deepEqual(seen(tiny({}, { series: { "2": 3 } })), [1, 1, 3, 3, 3, 3]);
+  assert.deepEqual(seen(tiny({ time: { start: 2020, steps_per_year: 2 } }, { series: { "2021.5": 3 } })), [1, 1, 1, 3, 3, 3]);
+  // A point at the start date replaces the starting value, and a stock sees the changes.
+  assert.deepEqual(seen(tiny(dated, { series: { "2020": 7 } })), [7, 7, 7, 7, 7, 7]);
+  const run = compileModel(tiny(dated, { series: { "2022": 3 } })).run({ steps: 6 });
+  assert.deepEqual(Array.from(run.series.level!), [0, 1, 2, 5, 8, 11]);
+  assert.deepEqual(Array.from(run.params.rate!), [1, 1, 3, 3, 3, 3]);
+  assert.deepEqual(compileModel(tiny()).run({ steps: 3 }).params, {}, "a constant parameter has no series");
+});
+
+test("time as data: a setting acts from the parameter's date, an event replaces what came after", () => {
+  const spec = tiny({ time: { start: 2020 } }, { from: 2021, series: { "2023": 9 } });
+  assert.deepEqual(seen(spec), [1, 1, 1, 9, 9, 9]);
+  // An override keeps what precedes `from`, and replaces the rest of the series.
+  assert.deepEqual(seen(spec, { overrides: { rate: 4 } }), [1, 4, 4, 4, 4, 4]);
+  // Events apply in date order whatever the order they are given in; each one replaces the future.
+  const events = [{ at: 2024, set: { rate: 0 } }, { at: 2022, set: { rate: 6 } }];
+  assert.deepEqual(seen(spec, { events }), [1, 1, 6, 6, 0, 0]);
+  assert.deepEqual(seen(spec, { overrides: { rate: 4 }, events }), [1, 4, 6, 6, 0, 0]);
+  // Without `from`, an override holds from the first step, as before.
+  assert.deepEqual(seen(tiny(), { overrides: { rate: 4 } }), [4, 4, 4, 4, 4, 4]);
+  // On a detailed parameter, an event applies to every group.
+  const detailed = tiny({ dimensions: { g: { labels: ["a", "b"] } } });
+  detailed.params.rate = { values: [1, 3], over: "g" };
+  detailed.stocks.level = { init: "0", delta: "mean(rate)" };
+  detailed.vars.seen = { expr: "mean(rate)" };
+  assert.deepEqual(seen(detailed, { events: [{ at: 2, set: { rate: 10 } }] }), [2, 2, 10, 10, 10, 10]);
+});
+
+test("time as data: badly dated entries are rejected in plain words", () => {
+  assert.throws(() => compileModel(tiny({}, { series: { demain: 3 } })), /n'est pas une date/);
+  assert.throws(() => compileModel(tiny({}, { between: "smooth" as "hold" })), /palier/);
+  assert.throws(() => compileModel(tiny({ scenarios: { x: { overrides: {}, events: [{ at: 2, set: { nope: 1 } }] } } })), /pas un paramètre/);
+  assert.throws(() => compileModel(tiny()).run({ events: [{ at: 1, set: { seen: 1 } }] }), /pas un paramètre/);
+  const observed = tiny();
+  observed.vars.seen!.observed = { "2": Number.NaN };
+  assert.throws(() => compileModel(observed), /n'est pas une date/);
+  const detailed = tiny({ dimensions: { g: { labels: ["a", "b"] } } });
+  detailed.params.rate = { values: [1, 3], over: "g", series: { "2": 4 } };
+  assert.throws(() => compileModel(detailed), /pas encore possible/);
+});
+
+test("the France model: a staged effort hurts later and less at first than the same effort at once", () => {
+  const spec = JSON.parse(readFileSync(new URL("models/france.json", root), "utf8")) as ModelSpec;
+  const model = compileModel(spec);
+  const run = (name: string) => model.run({ steps: 26, overrides: spec.scenarios![name]!.overrides, events: spec.scenarios![name]!.events });
+  const atOnce = run("effort"), staged = run("progressif");
+  // Levers follow their schedule: unchanged in 2025, one step in 2026, the full effort from 2029.
+  assert.deepEqual(Array.from(staged.params.tax_share!.slice(0, 6), (v) => +v.toFixed(4)), [0.521, 0.526, 0.531, 0.536, 0.541, 0.541]);
+  assert.deepEqual(Array.from(atOnce.params.tax_share!.slice(0, 3), (v) => +v.toFixed(4)), [0.521, 0.541, 0.541]);
+  assert.ok(staged.series.unemployment_rate![1]! < atOnce.series.unemployment_rate![1]! - 0.005);
+  assert.ok(staged.series.debt_ratio![25]! > atOnce.series.debt_ratio![25]!);
 });
 
 test("groups: declared, complete where used, and checked", () => {

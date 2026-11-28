@@ -1,9 +1,13 @@
 {
   "name": "france",
   "title": "France, à grands traits",
-  "version": 2,
+  "version": 3,
   "description": "L'économie française réduite à quatre acteurs : ménages, entreprises, administrations publiques, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants.",
   "time_unit": "an",
+  "time": {
+    "start": 2025,
+    "steps_per_year": 1
+  },
   "guide": [
     "Ce modèle réduit l'économie française à quatre acteurs qui s'échangent de l'argent : les ménages, les entreprises, les administrations publiques (État, collectivités, Sécurité sociale) et le reste du monde. Il part des comptes de 2025 et avance année par année jusqu'en 2050.",
     "Le circuit : les entreprises produisent ce qu'on leur achète et versent des revenus aux ménages. Les ménages consomment, paient des impôts, reçoivent des prestations et épargnent le reste. L'État dépense, prélève, et emprunte la différence. Une partie de toute dépense part en importations, et l'étranger achète des exportations.",
@@ -233,46 +237,6 @@
       "max": 0.4,
       "group": "exterieur"
     },
-    "spending_share_0": {
-      "value": 0.2824,
-      "status": "calibrated",
-      "label": "Dépenses de fonctionnement et d'investissement en 2025",
-      "doc": "Le niveau observé en 2025, en part du PIB. Il sert de point de départ ; pour tester une politique, c'est le levier du même nom qu'il faut régler.",
-      "unit": "part du PIB potentiel",
-      "min": 0.2,
-      "max": 0.36,
-      "group": "etat"
-    },
-    "transfer_share_0": {
-      "value": 0.2547,
-      "status": "calibrated",
-      "label": "Prestations et transferts en 2025",
-      "doc": "Le niveau observé en 2025, hors indemnités de chômage.",
-      "unit": "part du PIB potentiel",
-      "min": 0.15,
-      "max": 0.35,
-      "group": "etat"
-    },
-    "tax_share_0": {
-      "value": 0.521,
-      "status": "calibrated",
-      "label": "Recettes publiques en 2025",
-      "doc": "Le niveau observé en 2025, en part du PIB.",
-      "unit": "part du PIB",
-      "min": 0.4,
-      "max": 0.62,
-      "group": "etat"
-    },
-    "base_rate_0": {
-      "value": 0.035,
-      "status": "calibrated",
-      "label": "Taux d'intérêt de marché en 2025",
-      "doc": "Le taux auquel l'État empruntait à dix ans fin 2025, arrondi. Ordre de grandeur posé.",
-      "unit": "/an",
-      "min": 0,
-      "max": 0.08,
-      "group": "dette"
-    },
     "expected_growth_0": {
       "value": 0.027,
       "status": "calibrated",
@@ -312,7 +276,8 @@
       "unit": "part du PIB potentiel",
       "min": 0.2,
       "max": 0.36,
-      "group": "etat"
+      "group": "etat",
+      "from": 2026
     },
     "transfer_share": {
       "value": 0.2547,
@@ -322,7 +287,8 @@
       "unit": "part du PIB potentiel",
       "min": 0.15,
       "max": 0.35,
-      "group": "etat"
+      "group": "etat",
+      "from": 2026
     },
     "tax_share": {
       "value": 0.521,
@@ -332,7 +298,8 @@
       "unit": "part du PIB",
       "min": 0.4,
       "max": 0.62,
-      "group": "etat"
+      "group": "etat",
+      "from": 2026
     },
     "benefit_0": {
       "value": 15.72,
@@ -344,6 +311,16 @@
       "max": 40,
       "group": "etat"
     },
+    "base_rate_0": {
+      "value": 0.035,
+      "status": "calibrated",
+      "label": "Taux d'intérêt de marché en 2025",
+      "doc": "Le taux auquel l'État empruntait à dix ans fin 2025, arrondi. Ordre de grandeur posé. Il sert de repère : les entreprises investissent un peu moins quand emprunter coûte plus cher qu'à ce taux.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08,
+      "group": "dette"
+    },
     "base_rate": {
       "value": 0.035,
       "status": "hypothesis",
@@ -352,7 +329,8 @@
       "unit": "/an",
       "min": 0,
       "max": 0.08,
-      "group": "dette"
+      "group": "dette",
+      "from": 2026
     },
     "debt_maturity": {
       "value": 8,
@@ -555,16 +533,8 @@
       "better": "lower",
       "group": "dette"
     },
-    "reform": {
-      "expr": "step(t, 1)",
-      "status": "policy",
-      "label": "Réformes en vigueur",
-      "doc": "Vaut 0 en 2025, année observée, puis 1 à partir de 2026. C'est l'interrupteur qui fait entrer en vigueur les leviers et les hypothèses de taux.",
-      "unit": "0 ou 1",
-      "group": "etat"
-    },
     "market_rate": {
-      "expr": "base_rate_0 + (base_rate - base_rate_0) * reform + risk_premium",
+      "expr": "base_rate + risk_premium",
       "status": "accounting",
       "label": "Taux des nouveaux emprunts",
       "doc": "Le taux auquel l'État emprunte cette année : le taux de marché plus la prime de risque.",
@@ -647,7 +617,7 @@
       "group": "entreprises"
     },
     "public_spending": {
-      "expr": "(spending_share_0 + (spending_share - spending_share_0) * reform) * potential",
+      "expr": "spending_share * potential",
       "status": "policy",
       "label": "Dépenses publiques de fonctionnement et d'investissement",
       "doc": "Ce que les administrations dépensent dans l'année pour fonctionner et investir. Réglé sur le PIB potentiel, donc insensible aux à-coups de l'activité.",
@@ -740,7 +710,7 @@
       "group": "etat"
     },
     "transfers": {
-      "expr": "(transfer_share_0 + (transfer_share - transfer_share_0) * reform) * potential + benefits",
+      "expr": "transfer_share * potential + benefits",
       "status": "policy",
       "label": "Prestations versées aux ménages",
       "doc": "Retraites, santé, allocations et indemnités de chômage.",
@@ -748,7 +718,7 @@
       "group": "etat"
     },
     "taxes": {
-      "expr": "(tax_share_0 + (tax_share - tax_share_0) * reform) * output",
+      "expr": "tax_share * output",
       "status": "policy",
       "label": "Recettes publiques",
       "doc": "Tout ce que les administrations prélèvent dans l'année. Proportionnelles au PIB, elles baissent d'elles-mêmes quand l'activité ralentit.",
@@ -944,12 +914,44 @@
       "overrides": {
         "world_growth": 0.0
       }
+    },
+    "progressif": {
+      "label": "Les deux, étalés sur quatre ans",
+      "overrides": {},
+      "events": [
+        {
+          "at": 2026,
+          "set": {
+            "tax_share": 0.526,
+            "spending_share": 0.2774
+          }
+        },
+        {
+          "at": 2027,
+          "set": {
+            "tax_share": 0.531,
+            "spending_share": 0.2724
+          }
+        },
+        {
+          "at": 2028,
+          "set": {
+            "tax_share": 0.536,
+            "spending_share": 0.2674
+          }
+        },
+        {
+          "at": 2029,
+          "set": {
+            "tax_share": 0.541,
+            "spending_share": 0.2624
+          }
+        }
+      ]
     }
   },
   "view": {
     "steps": 26,
-    "steps_per_year": 1,
-    "start_year": 2025,
     "pinned": [
       "growth",
       "unemployment_rate",

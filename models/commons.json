@@ -3,6 +3,9 @@
   "title": "Crédit d'impôt pour les communs",
   "description": "Modèle jouet agrégé : un crédit d'impôt récompense le temps et les biens donnés aux communs. Un adulte représentatif. L'État peut emprunter aux ménages pour maintenir les services publics ; l'économie tourne à pleine capacité, donc ce que les ménages prêtent, ils ne le consomment pas.",
   "time_unit": "trimestre",
+  "time": {
+    "steps_per_year": 4
+  },
   "sectors": {
     "households": "Ménages",
     "state": "État",
@@ -557,7 +560,6 @@
   ],
   "view": {
     "steps": 120,
-    "steps_per_year": 4,
     "pinned": [
       "hours_contrib",
       "social_capital",

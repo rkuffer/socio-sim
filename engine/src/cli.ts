@@ -5,7 +5,7 @@
  *                   [--steps n] [--show a,b,c] [--out result.json] [--graph]
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { compileModel, type ModelSpec } from "./engine.ts";
+import { compileModel, type EventSpec, type ModelSpec } from "./engine.ts";
 
 const args = process.argv.slice(2);
 const file = args.shift();
@@ -43,13 +43,13 @@ while (args.length) {
 }
 
 if (scenarios.length === 0) scenarios = Object.keys(spec.scenarios ?? {});
-const cases: [string, Record<string, number>][] = scenarios.length
+const cases: [string, Record<string, number>, EventSpec[]][] = scenarios.length
   ? scenarios.map((name) => {
       const scenario = spec.scenarios?.[name];
       if (!scenario) throw new Error(`Unknown scenario "${name}"`);
-      return [name, { ...scenario.overrides, ...sets }];
+      return [name, { ...scenario.overrides, ...sets }, scenario.events ?? []];
     })
-  : [["run", sets]];
+  : [["run", sets, []]];
 
 const columns = show ?? Object.keys(spec.stocks);
 const results: Record<string, Record<string, number[]>> = {};
@@ -57,8 +57,8 @@ const results: Record<string, Record<string, number[]>> = {};
 console.log(`${spec.name}: ${model.order.length} variables, ${Object.keys(spec.stocks).length} stocks, ` +
   `sectors ${model.sectors.join(", ")} — ${steps} steps`);
 console.log(["final values".padEnd(16), ...columns.map((c) => c.padStart(18))].join(""));
-for (const [name, overrides] of cases) {
-  const { series } = model.run({ steps, overrides });
+for (const [name, overrides, events] of cases) {
+  const { series } = model.run({ steps, overrides, events });
   results[name] = Object.fromEntries(Object.entries(series).map(([k, v]) => [k, [...v]]));
   console.log([name.padEnd(16), ...columns.map((c) => {
     const s = series[c];
