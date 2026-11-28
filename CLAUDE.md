@@ -200,6 +200,22 @@ commons credit can be grafted (a "Russian doll" interface: groups you can enter)
    (the data browser's spreadsheet or TSV download; its SDMX structure file holds no figures). Rodolphe agreed the rule: fit on 2010–2019, judge on 2020–2025, replace nothing
    in `france.json` unless the bar is met.
 
+**Priority set by Rodolphe (2026-11-28, evening):** spend whatever time it takes refining the
+models, and the engine if needed, until they track historical data; proceed by trial and error,
+bar written before each run, expecting the answer to be more dynamic mechanisms. Grafting
+mechanisms (commons credit) onto the backbone is postponed: a simulator that simulates badly is
+of little interest.
+
+Diagnostic behind the next trial (2026-11-28, demand-led models, scenario `reel_commerce`, so
+prices and import share both observed): the price-level lead explains little — German
+unemployment stays 3–5 points too high in 2008–2013. Breaking the GDP gap down by component of
+demand: consumption within 1 point of GDP outside 2020–2021, public spending and exports exact
+(given); **the gap is private investment** (computed as the residual GDP − C − G − X + M, so it
+includes housing and inventories): 2 to 7 points of GDP too low in Germany 2006–2013 and 2 to
+5.4 in France 2011–2019, then 3 to 5 too high from 2023. The `entreprises` block (capital
+target from expected output, slow adjustment, nominal capital never revalued) is the next thing
+to test.
+
 Open questions to raise when relevant: back-testing the France model from 2005 or 2010;
 which licence; whether shared scarce resources (time, tax liability, budget) need an arbiter
 in the backbone before two mechanisms are grafted side by side.
