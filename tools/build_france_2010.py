@@ -19,7 +19,7 @@ C, GC, X, M = S("household_consumption_bn"), S("government_consumption_bn"), S("
 DEFL, LF = S("gdp_deflator_growth_pct"), S("labour_force_m")
 SPEND, REV, DEF = S("public_spending_pct_gdp"), S("public_revenue_pct_gdp"), S("deficit_pct_gdp")
 DEBT, DEBT_PCT, U = S("public_debt_bn"), S("public_debt_pct_gdp"), S("unemployment_rate_pct")
-INT = S("interest_payments_bn"); INT[2025] = 64.7     # Insee pour 2025, la Banque mondiale s'arrête en 2024
+INT = S("interest_payments_bn")
 RATE = S("bond_yield_10y_pct")
 
 # ---------------------------------------------------------------- POSÉ, faute de source lue
@@ -85,12 +85,15 @@ events = [{"at": y, "set": {
     "etat.tax_share": r4(REV[y] / 100), "etat.spending_share": r4(spend_share[y]), "etat.transfer_share": r4(transfer_share[y]),
     "dette.base_rate": r4(RATE[y] / 100)}} for y in YEARS]
 
+# Variante de diagnostic : on donne aussi au modèle la part importée observée, qu'il ne sait pas expliquer.
+events_trade = [{"at": e["at"], "set": {**e["set"], "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]
+
 obs = lambda series, scale=1, nd=1: {str(y): round(series[y] * scale, nd) for y in YEARS if y in series}
 P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": "france_2010",
-  "version": 2,
+  "version": 3,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -99,8 +102,9 @@ model = {
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
     "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, et les choix budgétaires effectivement faits (recettes, dépenses, prestations). Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
+    "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 22 % en 2010 à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, avant de revenir à 25,5 %. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
-    "Le PIB et ses composantes, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure, et surtout les taux d'intérêt, donnés de mémoire. Les intérêts observés viennent d'une série de la Banque mondiale plus basse que celle de l'Insee. Le détail est dans data/france_observed.json.",
+    "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure, et surtout les taux d'intérêt, donnés de mémoire. Le détail est dans data/france_observed.json.",
     "Une croissance datée d'une année est celle qui mène à l'année suivante : la hausse des prix écrite en 2019 est celle de 2020.",
   ],
   "units": base["units"],
@@ -147,6 +151,7 @@ model = {
   "groups": base["groups"],
   "scenarios": {
     "reel": {"label": "Conditions réelles", "overrides": {}, "events": events},
+    "reel_commerce": {"label": "Conditions réelles, part importée comprise", "overrides": {}, "events": events_trade},
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
   },
 }

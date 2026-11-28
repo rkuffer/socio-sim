@@ -33,6 +33,22 @@ debt = table("data/insee/T_3101.xlsx", "T_3101")
 households = table("data/insee/T_2104.xlsx", "T_2104 en niveau")
 labour = table("data/insee/EEC_T101.xlsx", "POPACTBIT")
 
+def public_accounts():
+    """Tableau 3.201 : on ne lit que le premier bloc, celui de l'ensemble des administrations publiques."""
+    rows = list(openpyxl.load_workbook("data/insee/T_3201.xlsx", read_only=True, data_only=True)["t_3201"].iter_rows(values_only=True))
+    header = next(r for r in rows if "2010" in [str(c).strip() for c in r])
+    cols = {int(str(c).strip()): k for k, c in enumerate(header) if str(c).strip().isdigit()}
+    out = {}
+    for r in rows[rows.index(header) + 1:]:
+        label = str(r[1]).strip() if r[1] else ""
+        if label.startswith("Capacité (+) ou besoin (-)"):
+            out["balance"] = {y: r[k] for y, k in cols.items()}
+            break  # fin du premier bloc
+        for key, start in [("interest", "Intérêts hors correction"), ("spending", "Total des dépenses"), ("revenue", "Total des recettes"), ("benefits", "Prestations sociales autres que")]:
+            if label.startswith(start) and key not in out: out[key] = {y: r[k] for y, k in cols.items()}
+    return out
+public = public_accounts()
+
 doc = json.load(open("data/france_observed.json"))
 S = doc["series"]
 def put(name, unit, source, values, nd=1):
@@ -51,6 +67,17 @@ put("public_debt_bn", "billion euros, Maastricht, end of year", "Insee, tableau 
 put("public_debt_pct_gdp", "% of GDP, end of year", "Insee, tableau 3.101 — data/insee/T_3101.xlsx", debt["S13#2"])
 put("household_saving_rate_pct", "% of gross disposable income", "Insee, tableau 2.104 (fichier de mai 2025, s'arrête en 2024) — data/insee/T_2104.xlsx", households["_TEM"], 2)
 put("labour_force_m", "million people, ILO definition, annual average", "Insee, enquête Emploi, tableau T101 — data/insee/EEC_T101.xlsx", {y: v / 1000 for y, v in labour["Total/Total"].items()}, 3)
+T3201 = "Insee, comptes nationaux annuels base 2020, tableau 3.201, ensemble des administrations publiques — data/insee/T_3201.xlsx"
+put("interest_payments_bn", "billion euros, interest paid by general government (D41, before the FISIM correction)", T3201, public["interest"])
+put("public_spending_bn", "billion euros, total expenditure of general government", T3201, public["spending"])
+put("public_revenue_bn", "billion euros, total revenue of general government", T3201, public["revenue"])
+put("deficit_bn", "billion euros, net borrowing of general government", T3201, {y: -v for y, v in public["balance"].items()})
+ratio = lambda series: {y: series[y] / level["B1GQ"][y] * 100 for y in YEARS}
+put("public_spending_pct_gdp", "% of GDP", T3201 + ", divided by GDP (table 1.101)", ratio(public["spending"]), 2)
+put("public_revenue_pct_gdp", "% of GDP", T3201 + ", divided by GDP (table 1.101)", ratio(public["revenue"]), 2)
+put("deficit_pct_gdp", "% of GDP", T3201 + ", divided by GDP (table 1.101)", ratio({y: -v for y, v in public["balance"].items()}), 2)
+prices_m = prices["P7"]
+put("import_price_growth_pct", "% per year, price index of imports", "Insee, tableau 1.103 en évolution — data/insee/T_1101_1103.xlsx", prices_m, 3)
 S.pop("gdp_bn_deduced", None)
 
 # Contrôle : le PIB est bien la somme de ses emplois moins les importations.
@@ -59,15 +86,15 @@ for y in YEARS:
     total = L["P3"][y] + L["P51G"][y] + L["P53"][y] + L["P52"][y] + L["P6"][y] - L["P7"][y]
     assert abs(total - L["B1GQ"][y]) < 0.2, (y, total, L["B1GQ"][y])
     assert abs(debt["S13"][y] / L["B1GQ"][y] * 100 - debt["S13#2"][y]) < 0.06, y
+    assert abs(public["spending"][y] - public["revenue"][y] + public["balance"][y]) < 0.01, y
 doc["checks"] = [
-    "spending - revenue equals the deficit within rounding (0.1 point) for all 17 years",
+    "public spending - revenue equals net borrowing to the cent, every year (Insee table 3.201)",
     "GDP equals consumption + investment + stocks + exports - imports within 0.2 billion, every year (Insee table 1.101)",
     "debt in billions divided by GDP gives the published debt ratio within 0.06 point, every year",
-    "deficit, spending, revenue and unemployment were read through a page summariser, not from a spreadsheet",
+    "only the unemployment rate is still read through a page summariser rather than from a spreadsheet",
 ]
 doc["missing"] = [
     "10-year bond yield from a real source (currently posited from memory)",
-    "general-government interest by year from Insee table 3.201 (the World Bank series used is lower)",
     "unemployment benefits in 2010 (posited)",
     "share of public debt held abroad and net foreign position in 2010 (posited)",
     "employment in the national-accounts sense (currently the 2025 figure scaled back with the labour-force survey)",
