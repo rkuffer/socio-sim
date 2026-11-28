@@ -30,7 +30,16 @@ const forced = Object.fromEntries((arg("--set") ?? "").split(",").filter(Boolean
 const raw = read(file) as ModelSpec & { calibrated?: unknown; budget_shares?: unknown; data_file?: string };
 const library: Record<string, BlockSpec> = {};
 if (labour) raw.modules!.activite!.use = "blocks/france/activite_emploi";
-Object.assign(raw.modules!.activite!.with!, forced);
+// --capital remplace le bloc « Entreprises » par sa variante à capital réévalué. L'usure du capital est
+// relevée de la hausse des prix attendue, pour que l'investissement de départ reste celui observé.
+const capital = process.argv.includes("--capital");
+if (capital && raw.modules!.entreprises!.use.endsWith("/entreprises")) {
+  const firms = raw.modules!.entreprises!, expected = (raw.modules!.activite!.with as Record<string, number>).expected_inflation_0!;
+  firms.use = "blocks/france/entreprises_capital";
+  firms.inputs = { ...firms.inputs, inflation: "activite.inflation" };
+  Object.assign(firms.with!, { ...Object.fromEntries(Object.entries(forced).filter(([k]) => ["real_rate", "rate_effect", "investment_speed", "price_trend_time"].includes(k))), price_trend_0: expected, depreciation: +((firms.with as Record<string, number>).depreciation! + expected).toFixed(4) });
+}
+Object.assign(raw.modules!.activite!.with!, Object.fromEntries(Object.entries(forced).filter(([k]) => !["real_rate", "rate_effect", "investment_speed", "price_trend_time"].includes(k))));
 for (const { use } of Object.values(raw.modules!)) library[use] = read(`models/${use}.json`);
 const data = read((raw as { data_file?: string }).data_file ?? "data/france_observed.json").series as Record<string, { values: Record<string, number> }>;
 const obs = (name: string, year: number) => data[name]!.values[String(year)]!;
@@ -128,8 +137,10 @@ console.log("écarts moyens 2020-2025 :", JSON.stringify(round(errors(series, 20
 console.log("écarts moyens 2022-2025 :", JSON.stringify(round(errors(series, 2022, 2025))));
 for (const [id, name, kind] of TARGETS)
   console.log(id.padEnd(28), YEARS.map((y) => { const g = gap(series, id, name, kind, y); return g === null ? "  –" : g.toFixed(1); }).join(" "));
+console.log("investissement (pts de PIB)".padEnd(28), YEARS.map((y) => (100 * (series["entreprises.investment"]![y - START]! - (obs("gdp_bn", y) - obs("household_consumption_bn", y) - obs("government_consumption_bn", y) - obs("public_investment_bn", y) - obs("exports_bn", y) + obs("imports_bn", y))) / obs("gdp_bn", y)).toFixed(1)).join(" "));
 console.log("chômage simulé".padEnd(28), Array.from(series["activite.unemployment_rate"]!, (v) => (100 * v).toFixed(1)).join(" "));
 
+if (process.argv.includes("--write") && capital) throw new Error("--capital n'écrit rien : c'est un essai. Le bloc s'adopte dans le générateur.");
 if (process.argv.includes("--write") && labour) throw new Error("--labour n'écrit rien : c'est un essai. Le bloc s'adopte dans le générateur.");
 if (process.argv.includes("--write")) {
   Object.assign(raw.modules!.activite!.with!, { price_tension: best.s.price_tension, inflation_memory: best.s.inflation_memory });

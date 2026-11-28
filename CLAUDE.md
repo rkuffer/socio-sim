@@ -195,7 +195,7 @@ commons credit can be grafted (a "Russian doll" interface: groups you can enter)
    2010–2019 it improves France (0.9 → 0.3 point in sample, 2.6 → 1.5 on 2022–2025 from 2005)
    and worsens Germany (3.1 → 4.5). Also tried: starting price expectations from the two
    previous years instead of the period average — worse GDP everywhere, Germany unchanged.
-   Lead not yet tested: with nominal GDP about right, any error in the model's price level
+   Lead tested below (explains little): with nominal GDP about right, any error in the model's price level
    becomes an employment error one for one; German unemployment may be a price-level problem. Eurostat exports come from Rodolphe
    (the data browser's spreadsheet or TSV download; its SDMX structure file holds no figures). Rodolphe agreed the rule: fit on 2010–2019, judge on 2020–2025, replace nothing
    in `france.json` unless the bar is met.
@@ -212,9 +212,29 @@ unemployment stays 3–5 points too high in 2008–2013. Breaking the GDP gap do
 demand: consumption within 1 point of GDP until 2017, up to 2.6 off later (3 to 5 in 2020–2021), public spending and exports exact
 (given); **the gap is private investment** (computed as the residual GDP − C − G − X + M, so it
 includes housing and inventories): 2 to 7 points of GDP too low in Germany 2006–2013 and 2 to
-5.4 in France 2011–2019, then 3 to 5 too high from 2023. The `entreprises` block (capital
-target from expected output, slow adjustment, nominal capital never revalued) is the next thing
-to test.
+5.4 in France 2011–2019, then 3 to 5 too high from 2023.
+
+Revalued capital, tried and not adopted (2026-11-28), bar written before the run (mean
+investment gap under 2 points of GDP in Germany 2006–2013 and France 2020–2025, no GDP gap worse
+by 0.5): block `entreprises_capital` (capital at replacement cost: it grows with prices;
+investment follows expected growth in volume; depreciation raised by expected inflation so the
+first year is unchanged; `calibrate_supply.ts --capital`, with `--set real_rate=1` etc.).
+Three outcomes, to be kept apart:
+(1) prices and import share observed, original settings, nothing fitted: bar met — investment
+gap 3.6 → 1.4 (Germany 2006–2013), 2.6 → 1.5 and 2.1 → 1.0 (France 2020–2025, the two starts);
+mean GDP gap over the whole run 2.4 → 1.3, 1.8 → 1.5, 1.9 → 1.2 %; German unemployment gap
+2006–2013 3.0 → 1.2. Worse: France 2005–2009 GDP 1.6 → 2.1, French unemployment 2010–2019 from
+2005 0.6 → 1.9.
+(2) same test with speed, rate effect and price memory fitted on France 2010–2019 as the rule
+says: bar missed — in sample 0.7, out of sample worse than the unfitted block (rate effect runs
+to the edge of its range, 8). The fit is what fails, not the mechanism.
+(3) supply variants (model computes its prices): worse everywhere, GDP gap up 0.1 to 1.1.
+Cause: the price equation misses 2022 by 4 to 6 points (fitted tension 0.1, memory 12 make
+prices nearly inert), so nominal demand collapses that year (unemployment 15 % in France, 13 %
+in Germany); the old never-revalued capital happened to cushion it. Reading the rate in real
+terms or removing the rate effect changes little.
+Hence the next thing to test is the price equation of `activite_offre` (pass-through of import
+prices, 2022), then this block again.
 
 Open questions to raise when relevant: back-testing the France model from 2005 or 2010;
 which licence; whether shared scarce resources (time, tax liability, budget) need an arbiter

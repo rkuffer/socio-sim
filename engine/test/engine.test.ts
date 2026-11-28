@@ -588,6 +588,35 @@ test("the gradual-employment block drops in for the production block (tried, not
   assert.ok(gap > 0.03, `mean unemployment gap 2010-2019: ${gap}`);
 });
 
+test("the revalued-capital block drops in for the firms block (tried, not adopted)", () => {
+  const meanGap = (file: string, scenario: string, swap: boolean, from: number, to: number) => {
+    const raw = JSON.parse(readFileSync(new URL(`models/${file}.json`, root), "utf8")) as ModelSpec;
+    const firms = raw.modules!.entreprises!, settings = firms.with as Record<string, number>;
+    if (swap) {
+      const supply = raw.modules!.activite!.use.endsWith("offre");
+      const expected = supply ? (raw.modules!.activite!.with as Record<string, number>).expected_inflation_0! : raw.params.inflation!.value as number;
+      firms.use = "blocks/france/entreprises_capital";
+      if (supply) firms.inputs = { ...firms.inputs, inflation: "activite.inflation" };
+      // Depreciation is raised by expected inflation so that the first year's investment is unchanged.
+      Object.assign(settings, { price_trend_0: expected, depreciation: settings.depreciation! + expected });
+    }
+    const library: Record<string, BlockSpec> = {};
+    for (const { use } of Object.values(raw.modules!)) library[use] = JSON.parse(readFileSync(new URL(`models/${use}.json`, root), "utf8")) as BlockSpec;
+    const spec = flatten(raw, library), start = spec.time!.start!;
+    const output = compileModel(spec).run({ steps: 2026 - start, events: spec.scenarios![scenario]!.events }).series["activite.output"]!;
+    const observed = spec.vars["activite.output"]!.observed!;
+    let sum = 0;
+    for (let y = from; y <= to; y++) sum += Math.abs(output[y - start]! / observed[String(y)]! - 1);
+    return sum / (to - from + 1);
+  };
+  // With observed prices and import share, revaluing capital removes most of the German demand shortfall of 2006-2013...
+  assert.ok(meanGap("allemagne_2005", "reel_commerce", false, 2006, 2013) > 0.02);
+  assert.ok(meanGap("allemagne_2005", "reel_commerce", true, 2006, 2013) < 0.015);
+  // ...but where the model computes its own prices it does worse, because those prices miss 2022.
+  const before = meanGap("france_2010_offre", "reel", false, 2020, 2025), after = meanGap("france_2010_offre", "reel", true, 2020, 2025);
+  assert.ok(after > before + 0.005, `GDP gap 2020-2025: ${before} then ${after}`);
+});
+
 test("modules: a model may retouch a block's notions, but not its formulas", () => {
   const flat = flatten(plumbing((s) => void (s.modules!.tank!.with = { start: 3, level: { observed: { "1": 4 } }, leak: { label: "Fuite" } })), library);
   assert.equal(flat.params["tank.start"]!.value, 3);
