@@ -1,0 +1,344 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { AccountingError, compileModel, ModelError, type ModelSpec } from "../src/engine.ts";
+import { compile, ExprError, parse } from "../src/expr.ts";
+
+const root = new URL("../../", import.meta.url);
+const loadSpec = () => JSON.parse(readFileSync(new URL("models/commons.json", root), "utf8")) as ModelSpec;
+
+const evaluate = (src: string, vars: Record<string, number> = {}) => {
+  const names = Object.keys(vars);
+  const scope = {
+    resolve(name: string) {
+      const slot = names.indexOf(name);
+      if (slot < 0) throw new Error(`unknown ${name}`);
+      return { slot, dim: null };
+    },
+    weights: () => new Float64Array(),
+  };
+  return compile(parse(src), scope).fn({ s: Float64Array.from(Object.values(vars)), v: [] }, 0);
+};
+
+test("expressions: precedence, associativity, functions", () => {
+  assert.equal(evaluate("1 + 2 * 3"), 7);
+  assert.equal(evaluate("(1 + 2) * 3"), 9);
+  assert.equal(evaluate("2 ^ 3 ^ 2"), 512);
+  assert.equal(evaluate("-2 ^ 2"), -4);
+  assert.equal(evaluate("10 - 4 - 3"), 3);
+  assert.equal(evaluate("a / b * 2", { a: 9, b: 3 }), 6);
+  assert.equal(evaluate("max(0, 1 - a * 2)", { a: 0.8 }), 0);
+  assert.equal(evaluate("if(a > 0, 5, 7)", { a: 0 }), 7);
+  assert.equal(evaluate("step(t, 8)", { t: 8 }), 1);
+  assert.equal(evaluate("1.5e2 + .5"), 150.5);
+});
+
+test("expressions: syntax errors are reported, not evaluated", () => {
+  for (const bad of ["1 +", "(1 + 2", "foo(1)", "min(1)", "1 2", "a $ b", "process.exit(1)"])
+    assert.throws(() => parse(bad), ExprError, bad);
+});
+
+test("engine reproduces the step-0 Python model", () => {
+  const reference = JSON.parse(readFileSync(new URL("engine/test/reference.json", root), "utf8")) as Record<
+    string,
+    { overrides: Record<string, number>; series: Record<string, number[]> }
+  >;
+  const spec = loadSpec();
+  const model = compileModel(spec);
+  let worst = 0;
+  let compared = 0;
+  for (const [name, ref] of Object.entries(reference)) {
+    // Sans emprunt, le modèle doit rester identique à la version à budget équilibré de l'étape 0.
+    assert.deepEqual(spec.scenarios![name]!.overrides, ref.overrides, `scenario ${name} overrides`);
+    const { series } = model.run({ steps: 120, overrides: ref.overrides });
+    for (const [key, expected] of Object.entries(ref.series)) {
+      const actual = series[key];
+      assert.ok(actual, `engine has no series "${key}"`);
+      assert.equal(actual.length, expected.length);
+      for (let t = 0; t < expected.length; t++) {
+        const err = Math.abs(actual[t]! - expected[t]!) / Math.max(1, Math.abs(expected[t]!));
+        worst = Math.max(worst, err);
+        compared++;
+      }
+    }
+  }
+  console.log(`  compared ${compared} values, worst relative error ${worst.toExponential(2)}`);
+  assert.ok(compared > 6000);
+  assert.ok(worst < 1e-10, `worst relative error ${worst}`);
+});
+
+test("a broken equation trips the accounting check", () => {
+  const spec = loadSpec();
+  // Les ménages « oublient » de payer les biens qu'ils donnent.
+  spec.vars.consumption!.expr = "disposable_income - household_saving";
+  assert.throws(
+    () => compileModel(spec).run(),
+    (e: unknown) => e instanceof AccountingError && e.step === 0 && ["households", "production"].includes(e.sector),
+  );
+});
+
+test("circular definitions are rejected with the loop spelled out", () => {
+  const spec = loadSpec();
+  spec.vars.output!.expr = "wage * hours_work + 0 * consumption";
+  assert.throws(() => compileModel(spec), (e: unknown) => e instanceof ModelError && /output -> .*-> output/.test(e.message));
+});
+
+test("unknown names, duplicate names and bad overrides are rejected", () => {
+  const typo = loadSpec();
+  typo.vars.tax!.expr = "tax_rat * output";
+  assert.throws(() => compileModel(typo), /vars\.tax : nom inconnu "tax_rat"/);
+
+  const dup = loadSpec();
+  dup.vars.wage = { expr: "1" };
+  assert.throws(() => compileModel(dup), /déclaré plusieurs fois/);
+
+  const init = loadSpec();
+  init.stocks.motivation!.init = "social_capital";
+  assert.throws(() => compileModel(init), /ne peut lire que des paramètres/);
+
+  assert.throws(() => compileModel(loadSpec()).run({ overrides: { output: 1 } }), /pas un paramètre/);
+});
+
+test("public debt: borrowing bridges the transition and the books still balance", () => {
+  const spec = loadSpec();
+  const model = compileModel(spec);
+  const last = 119;
+  const good = model.run({ overrides: spec.scenarios!.low_crowding_debt!.overrides }).series;
+  const bad = model.run({ overrides: spec.scenarios!.high_crowding_debt!.overrides }).series;
+  const target = good.services_target![0]!;
+
+  // While the State borrows the whole gap, public services never fall below the target.
+  for (let t = 0; t <= last; t++) assert.ok(bad.public_services![t]! >= target - 1e-6, `services at step ${t}`);
+  // The stock moves by exactly borrowing - repayment.
+  for (let t = 0; t < last; t++)
+    assert.ok(Math.abs(good.public_debt![t + 1]! - good.public_debt![t]! - (good.borrowing![t]! - good.repayment![t]!)) < 1e-9);
+  // Debt never goes negative, and what households lend they do not consume.
+  assert.ok(Math.min(...good.public_debt!) >= 0);
+  assert.ok(Math.max(...good.public_debt!) > 0);
+  const noDebt = model.run({ overrides: spec.scenarios!.high_crowding!.overrides }).series;
+  assert.ok(bad.consumption![40]! < noDebt.consumption![40]!);
+  // When the policy backfires the debt snowballs; when it works it is being paid down.
+  assert.ok(bad.public_debt![last]! > 10 * good.public_debt![last]!);
+  assert.ok(good.public_debt![last]! < Math.max(...good.public_debt!));
+  console.log(`  debt/GDP after 30 years: works ${(100 * good.debt_ratio![last]!).toFixed(1)} %, backfires ${(100 * bad.debt_ratio![last]!).toFixed(1)} %`);
+});
+
+test("a stock change that no flow pays for trips the accounting check", () => {
+  const spec = loadSpec();
+  // The debt grows, but nobody lends: households keep consuming as before.
+  spec.vars.household_saving!.expr = "0";
+  assert.throws(
+    () => compileModel(spec).run({ overrides: spec.scenarios!.high_crowding_debt!.overrides }),
+    (e: unknown) => e instanceof AccountingError && e.step > 0,
+  );
+  // Forgetting to declare the interest payment is caught too.
+  const noInterest = loadSpec();
+  noInterest.flows = noInterest.flows!.filter((f) => f.value !== "interest");
+  assert.throws(() => compileModel(noInterest).run({ overrides: noInterest.scenarios!.high_crowding_debt!.overrides }), AccountingError);
+});
+
+test("every model in models/ compiles, balances and runs under each of its scenarios", () => {
+  const dir = new URL("models/", root);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+  assert.ok(files.length >= 3);
+  for (const file of files) {
+    const spec = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as ModelSpec;
+    const model = compileModel(spec);
+    const names = [...Object.keys(spec.params), ...Object.keys(spec.stocks), ...Object.keys(spec.vars)];
+    for (const [id, item] of Object.entries({ ...spec.params, ...spec.stocks, ...spec.vars }))
+      assert.ok(item.label && item.doc, `${file}: ${id} needs a label and an explanation`);
+    for (const id of [...(spec.view?.pinned ?? []), ...Object.values(spec.view?.sweep ?? {})])
+      assert.ok(names.includes(id), `${file}: view refers to unknown "${id}"`);
+    assert.ok(!spec.view?.start || spec.scenarios?.[spec.view.start], `${file}: unknown start scenario`);
+    for (const [name, scenario] of Object.entries(spec.scenarios ?? {})) {
+      const { series } = model.run({ steps: spec.view?.steps ?? 120, overrides: scenario.overrides });
+      for (const [key, values] of Object.entries(series))
+        assert.ok(values.every(Number.isFinite), `${file} / ${name}: ${key} is not finite`);
+    }
+  }
+});
+
+test("open sectors may create or absorb, closed ones still have to balance", () => {
+  const village = JSON.parse(readFileSync(new URL("models/village.json", root), "utf8")) as ModelSpec;
+  compileModel(village).run({ steps: 150 });
+  // Once the land is no longer declared open, the harvest comes from nowhere.
+  const closed = { ...village, open_sectors: ["mouths"] };
+  assert.throws(() => compileModel(closed).run({ steps: 150 }), (e: unknown) => e instanceof AccountingError && e.sector === "land");
+  // A peasant sector that eats grain it never received is still caught.
+  const cheat = JSON.parse(JSON.stringify(village)) as ModelSpec;
+  cheat.flows = cheat.flows!.filter((f) => f.value !== "levy");
+  assert.throws(() => compileModel(cheat).run({ steps: 150 }), AccountingError);
+});
+
+test("aggregations over a dimension", () => {
+  const spec: ModelSpec = {
+    name: "agg",
+    dimensions: { g: { labels: ["a", "b", "c", "d"], weights: [1, 1, 1, 1] } },
+    params: { x: { over: "g", values: [1, 2, 3, 6] }, k: { value: 10 } },
+    stocks: { pile: { over: "g", init: "x", delta: "x / 2" } },
+    vars: {
+      double: { over: "g", expr: "2 * x + 0 * k" },
+      avg: { expr: "mean(x)" },
+      sum: { expr: "total(x)" },
+      third: { expr: "at(x, 3)" },
+      top: { expr: "top_share(x, 1)" },
+      bottom: { expr: "bottom_share(x, 2)" },
+      equal: { expr: "gini(0 * x + 5)" },
+      unequal: { expr: "gini(x)" },
+    },
+  };
+  const { series, groups } = compileModel(spec).run({ steps: 3 });
+  assert.deepEqual(groups.double!.map((g) => g[0]), [2, 4, 6, 12]);
+  assert.equal(series.double![0], 6); // a detailed series is recorded as its weighted mean
+  assert.deepEqual(groups.pile!.map((g) => g[2]), [2, 4, 6, 12]); // init + 2 * x/2
+  assert.equal(series.avg![0], 3);
+  assert.equal(series.sum![0], 12);
+  assert.equal(series.third![0], 3);
+  assert.equal(series.top![0], 0.5);
+  assert.equal(series.bottom![0], 0.25);
+  assert.equal(series.equal![0], 0);
+  assert.ok(Math.abs(series.unequal![0]! - 1 / 3) < 1e-12); // Gini of 1, 2, 3, 6
+});
+
+test("mixing detail levels is rejected with a way out", () => {
+  const base = (): ModelSpec => ({
+    name: "shapes",
+    dimensions: { g: { labels: ["a", "b"] }, h: { labels: ["x", "y", "z"] } },
+    params: { x: { over: "g", values: [1, 2] }, y: { over: "h", values: [1, 2, 3] } },
+    stocks: {},
+    vars: {},
+  });
+  const withVar = (v: ModelSpec["vars"][string]) => ({ ...base(), vars: { out: v } });
+  assert.throws(() => compileModel(withVar({ expr: "x * 2" })), /valeur par tranche de "g".*mean\(\) ou total\(\)/);
+  assert.throws(() => compileModel(withVar({ expr: "x + y", over: "g" })), /détaillée par "g" avec une autre détaillée par "h"/);
+  assert.throws(() => compileModel(withVar({ expr: "y", over: "g" })), /détaillée par "h" alors que la grandeur l'est par "g"/);
+  assert.throws(() => compileModel(withVar({ expr: "mean(3)" })), /attend une grandeur détaillée/);
+  assert.throws(() => compileModel(withVar({ expr: "1", over: "nope" })), /dimension inconnue "nope"/);
+  assert.throws(() => compileModel({ ...base(), params: { x: { over: "g", values: [1, 2, 3] } } }).run(), /3 valeurs pour 2 tranches/);
+  compileModel(withVar({ expr: "mean(x) + 1" })); // aggregating first is fine
+  compileModel(withVar({ expr: "2", over: "g" })); // a single number fills every group
+});
+
+test("ten identical income groups reproduce the one-adult commons model", () => {
+  const commons = loadSpec();
+  const deciles = JSON.parse(readFileSync(new URL("models/commons_deciles.json", root), "utf8")) as ModelSpec;
+  // Flatten every difference between groups, and make the credit refundable so nobody is capped.
+  // The groups keep their unequal sizes, so this also checks the weighting.
+  const flat = (v: number) => new Array<number>(deciles.dimensions!.income!.labels.length).fill(v);
+  deciles.params.wage!.values = flat(30);
+  deciles.params.work_hours_0!.values = flat(400);
+  deciles.params.contrib_hours_0!.values = flat(6);
+  deciles.params.income_tax_rate!.values = flat(0.105);
+  deciles.params.other_tax_rate!.value = 0.345;
+  deciles.params.gift_rate_0!.values = flat(0.002);
+  deciles.params.substitution!.value = 0; // nobody trades time for money
+  const flatModel = compileModel(deciles);
+  const one = compileModel(commons);
+  let worst = 0;
+  for (const name of ["low_crowding", "high_crowding_debt"]) {
+    const overrides = commons.scenarios![name]!.overrides;
+    const a = one.run({ overrides }).series;
+    const b = flatModel.run({ overrides: { ...overrides, goods_credit_rate: overrides.credit_rate ?? 0, refundable: 1 } });
+    for (const key of ["hours_contrib", "social_capital", "motivation", "commons_stock", "public_debt", "public_services", "consumption", "extended_income", "tax", "credit_paid", "deadweight"])
+      for (let t = 0; t < 120; t++)
+        worst = Math.max(worst, Math.abs(a[key]![t]! - b.series[key]![t]!) / Math.max(1, Math.abs(a[key]![t]!)));
+    // And with no difference between groups there is no inequality.
+    assert.ok(Math.max(...b.series.inequality!) < 1e-12);
+    assert.ok(b.groups.living_standard!.every((g) => Math.abs(g[119]! - b.groups.living_standard![0]![119]!) < 1e-6));
+  }
+  console.log(`  worst relative gap between the two models: ${worst.toExponential(2)}`);
+  assert.ok(worst < 1e-10, `worst gap ${worst}`);
+});
+
+test("the income groups model lands on its real-world anchors", () => {
+  const spec = JSON.parse(readFileSync(new URL("models/commons_deciles.json", root), "utf8")) as ModelSpec;
+  const { series, groups } = compileModel(spec).run({ steps: 4 });
+  const near = (value: number, target: number, tolerance: number, what: string) =>
+    assert.ok(Math.abs(value - target) <= tolerance, `${what}: ${value} instead of about ${target}`);
+  near(series.income_bottom50_share![0]!, 0.204, 0.005, "bottom 50 % income share");
+  near(series.income_top10_share![0]!, 0.343, 0.005, "top 10 % income share");
+  near((4 * series.output![0]!) / 1000, 43.2, 0.5, "income per adult, in thousand euros a year");
+  // Income tax: about 3.6 % of income, three quarters of it paid by the top 10 %.
+  const w = spec.dimensions!.income!.weights!;
+  const paid = groups.income_tax!.map((g, i) => w[i]! * g[0]!);
+  const total = paid.reduce((a, b) => a + b, 0);
+  near(total / series.output![0]! / series.compliance![0]!, 0.036, 0.003, "income tax as a share of income");
+  near((paid[9]! + paid[10]!) / total, 0.74, 0.03, "share of income tax paid by the top 10 %");
+  near(series.tax![0]! / series.output![0]! / series.compliance![0]!, 0.45, 0.005, "all taxes as a share of income");
+  near(series.work_hours_0 ? 0 : groups.hours_work!.reduce((a, g, i) => a + w[i]! * g[0]!, 0), 211, 3, "hours worked per adult and quarter");
+});
+
+test("time or money: what each credit encourages", () => {
+  const spec = JSON.parse(readFileSync(new URL("models/commons_deciles.json", root), "utf8")) as ModelSpec;
+  const model = compileModel(spec);
+  const last = 119;
+  const run = (name: string, extra: Record<string, number> = {}) => model.run({ overrides: { ...spec.scenarios![name]!.overrides, ...extra } });
+  const none = run("baseline"), time = run("temps_seul"), goods = run("biens_seuls"), both = run("remboursable");
+  // Without a credit on goods nobody swaps; with one, the swap grows with income.
+  assert.ok(time.groups.swap_share!.every((g) => g[last] === 0));
+  const swap = goods.groups.swap_share!.map((g) => g[last]!);
+  // (The two lowest groups have a slightly higher hourly wage than the third, so start there.)
+  for (let i = 3; i < swap.length; i++) assert.ok(swap[i]! >= swap[i - 1]! - 1e-12, `swap share should rise with income (group ${i})`);
+  assert.ok(swap[10]! > 5 * swap[2]!);
+  // A credit on time builds cohesion; a credit on goods alone feeds the commons but erodes cohesion.
+  assert.ok(time.series.social_capital![last]! > none.series.social_capital![last]!);
+  assert.ok(goods.series.social_capital![last]! < none.series.social_capital![last]!);
+  assert.ok(goods.series.commons_stock![last]! > none.series.commons_stock![last]!);
+  // With no propensity to swap, a goods credit leaves hours untouched.
+  const noSwap = run("biens_seuls", { substitution: 0 });
+  assert.ok(Math.abs(noSwap.series.hours_contrib![last]! - none.series.hours_contrib![last]!) < 1e-9);
+  assert.ok(both.series.hours_top10_share![last]! < none.series.hours_top10_share![last]!);
+});
+
+test("the France model starts on the 2025 national accounts", () => {
+  const spec = JSON.parse(readFileSync(new URL("models/france.json", root), "utf8")) as ModelSpec;
+  const model = compileModel(spec);
+  const base = model.run({ steps: 26 }).series;
+  const near = (key: string, target: number, tolerance: number) =>
+    assert.ok(Math.abs(base[key]![0]! - target) <= tolerance, `${key} in 2025: ${base[key]![0]} instead of about ${target}`);
+  near("output", 2991.1, 1);            // GDP, billion euros
+  near("consumption", 1615.4, 1);       // households and non-profits
+  near("exports", 1009.4, 0.1);
+  near("imports", 1023.8, 1);
+  near("deficit", 152.5, 1);
+  near("deficit_ratio", 0.051, 0.0005);
+  near("debt_ratio", 1.156, 0.001);
+  near("interest", 64.7, 0.2);
+  near("taxes", 0.521 * 2991.1, 2);     // public revenue, 52.1 % of GDP
+  near("employment", 30.5, 0.02);
+  near("unemployment_rate", 0.077, 0.0005);
+  near("saving_rate", 0.183, 0.002);
+  near("growth", 0.01, 0.001);
+  // 2025 is observed: no scenario may change it, and every scenario changes something later.
+  for (const [name, scenario] of Object.entries(spec.scenarios!)) {
+    const run = model.run({ steps: 26, overrides: scenario.overrides }).series;
+    for (const key of ["output", "deficit", "public_debt", "unemployment_rate", "investment"])
+      assert.ok(Math.abs(run[key]![0]! - base[key]![0]!) < 1e-9, `${name} changes ${key} in 2025`);
+    if (Object.keys(scenario.overrides).length) assert.ok(Math.abs(run.debt_ratio![25]! - base.debt_ratio![25]!) > 0.01, `${name} changes nothing by 2050`);
+  }
+  // Unchanged policy: the interest bill rises by itself as old debt is refinanced.
+  assert.ok(base.interest_ratio![5]! > 0.03 && base.interest_ratio![5]! < 0.04);
+  assert.ok(base.debt_ratio![25]! > base.debt_ratio![0]!);
+});
+
+test("record limits the recorded series without changing the values", () => {
+  const model = compileModel(loadSpec());
+  const overrides = { credit_rate: 0.5 };
+  const full = model.run({ overrides });
+  const partial = model.run({ overrides, record: ["social_capital"] });
+  assert.deepEqual(Object.keys(partial.series), ["social_capital"]);
+  assert.deepEqual([...partial.series.social_capital!], [...full.series.social_capital!]);
+  assert.throws(() => model.run({ record: ["nope"] }), /Série inconnue/);
+});
+
+test("graph export lists every node and the stock feedback loops", () => {
+  const model = compileModel(loadSpec());
+  const { nodes, edges } = model.graph();
+  const spec = model.spec;
+  assert.equal(nodes.length, Object.keys(spec.params).length + Object.keys(spec.stocks).length + Object.keys(spec.vars).length);
+  const has = (from: string, to: string, kind: string) => edges.some((e) => e.from === from && e.to === to && e.kind === kind);
+  assert.ok(has("motivation", "hours_intrinsic", "reads"));
+  assert.ok(has("social_target", "social_capital", "changes"));
+  assert.ok(has("social_capital", "motivation_target", "reads"));
+  assert.ok(nodes.every((n) => n.kind !== "param" || n.status), "every parameter carries a status");
+});

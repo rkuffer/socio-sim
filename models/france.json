@@ -1,0 +1,882 @@
+{
+  "name": "france",
+  "title": "France, à grands traits",
+  "version": 1,
+  "description": "L'économie française réduite à quatre acteurs : ménages, entreprises, administrations publiques, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants.",
+  "time_unit": "an",
+  "guide": [
+    "Ce modèle réduit l'économie française à quatre acteurs qui s'échangent de l'argent : les ménages, les entreprises, les administrations publiques (État, collectivités, Sécurité sociale) et le reste du monde. Il part des comptes de 2025 et avance année par année jusqu'en 2050.",
+    "Le circuit : les entreprises produisent ce qu'on leur achète et versent des revenus aux ménages. Les ménages consomment, paient des impôts, reçoivent des prestations et épargnent le reste. L'État dépense, prélève, et emprunte la différence. Une partie de toute dépense part en importations, et l'étranger achète des exportations.",
+    "Rien ne se perd : ce qu'un acteur dépense en plus de ce qu'il gagne, un autre doit le lui prêter. Le déficit de l'État est l'épargne de ceux qui lui prêtent, en France ou à l'étranger. Le moteur vérifie cette égalité chaque année pour les quatre acteurs.",
+    "Trois leviers budgétaires sont proposés : les dépenses de fonctionnement et d'investissement, les prestations, les recettes. Les hypothèses à discuter sont en orange : les gains de productivité, le comportement de consommation, la réaction des prêteurs quand la dette monte.",
+    "L'année 2025 est observée : elle est la même dans tous les scénarios, et les leviers n'agissent qu'à partir de 2026. Le scénario de départ prolonge la politique de 2025 sans rien changer. La charge d'intérêts y monte d'elle-même, parce que la dette ancienne, empruntée à taux très bas, est peu à peu remplacée par de la dette au taux d'aujourd'hui.",
+    "D'où viennent les chiffres : le point de départ reprend les comptes nationaux de l'Insee pour 2025 (PIB, consommation, échanges extérieurs, dépenses et recettes publiques, déficit, dette, intérêts, emploi, chômage, taux d'épargne). L'investissement public, le patrimoine des ménages, les avoirs à l'étranger, les indemnités de chômage, le capital et le taux de marché sont des ordres de grandeur posés ou déduits, pas des mesures.",
+    "Ce que le modèle ne sait pas faire : il n'a ni prix qui s'ajustent, ni salaires, ni taux de change, ni limite de capacité. La production suit toujours la demande. Une relance y fait donc toujours baisser le chômage, sans inflation, ce qui cesse d'être crédible quand le chômage devient très bas. C'est un outil pour comprendre des enchaînements comptables, pas pour prévoir."
+  ],
+  "units": {
+    "Md€": "des milliards d'euros courants.",
+    "Md€/an": "des milliards d'euros courants par an.",
+    "Md€ de 2025": "des milliards d'euros, hausse des prix retirée.",
+    "M": "des millions de personnes.",
+    "k€/an": "des milliers d'euros par personne et par an.",
+    "/an": "une proportion par an : 0,02 veut dire 2 % par an.",
+    "part": "une proportion entre 0 et 1 : 0,05 veut dire 5 %.",
+    "part du PIB": "une proportion du PIB de l'année : 0,05 veut dire 5 % du PIB.",
+    "part du PIB potentiel": "une proportion du PIB potentiel.",
+    "ans": "une durée en années.",
+    "indice": "un indice sans unité, 1 en 2025."
+  },
+  "sectors": {
+    "households": "Ménages",
+    "firms": "Entreprises",
+    "state": "Administrations publiques",
+    "world": "Reste du monde"
+  },
+  "params": {
+    "output_0": {
+      "value": 2991.1,
+      "status": "calibrated",
+      "label": "PIB de 2025",
+      "doc": "La richesse produite en France en 2025, en milliards d'euros. C'est le point de départ de la simulation : tous les autres montants de départ en découlent.",
+      "unit": "Md€",
+      "min": 2500,
+      "max": 3500
+    },
+    "income_0": {
+      "value": 1977.2,
+      "status": "calibrated",
+      "label": "Revenu disponible des ménages en 2025",
+      "doc": "Ce que les ménages avaient à dépenser ou à épargner en 2025, une fois payés les impôts et reçues les prestations. Il est choisi pour que le taux d'épargne de départ soit d'environ 18 %, le niveau observé.",
+      "unit": "Md€",
+      "min": 1500,
+      "max": 2500
+    },
+    "employment_0": {
+      "value": 30.5,
+      "status": "calibrated",
+      "label": "Emploi en 2025",
+      "doc": "Le nombre de personnes en emploi en France fin 2025, en millions.",
+      "unit": "M",
+      "min": 25,
+      "max": 35
+    },
+    "exports_0": {
+      "value": 1009.4,
+      "status": "calibrated",
+      "label": "Exportations de 2025",
+      "doc": "Ce que la France a vendu au reste du monde en 2025.",
+      "unit": "Md€",
+      "min": 700,
+      "max": 1300
+    },
+    "debt_0": {
+      "value": 3457.7,
+      "status": "calibrated",
+      "label": "Dette publique fin 2025",
+      "doc": "Ce que les administrations publiques devaient fin 2025 : environ 116 % du PIB.",
+      "unit": "Md€",
+      "min": 2500,
+      "max": 4500
+    },
+    "firm_debt_0": {
+      "value": 10793.3,
+      "status": "calibrated",
+      "label": "Créances des ménages sur les entreprises fin 2025",
+      "doc": "Tout ce que les ménages possèdent à travers les entreprises : actions, parts, prêts faits par leurs banques, et la valeur de leurs logements, que le modèle range avec le capital productif. Le montant est déduit, pas mesuré : il est choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu quand tout croît au même rythme.",
+      "unit": "Md€",
+      "min": 5000,
+      "max": 16000
+    },
+    "foreign_assets_0": {
+      "value": 878.8499999999999,
+      "status": "calibrated",
+      "label": "Avoirs à l'étranger fin 2025",
+      "doc": "Ce que les résidents français possèdent à l'étranger, net de ce que les étrangers possèdent en France hors dette publique. Ordre de grandeur posé pour que la position extérieure totale de la France soit négative d'environ 850 milliards.",
+      "unit": "Md€",
+      "min": 0,
+      "max": 2000
+    },
+    "apparent_rate_0": {
+      "value": 0.0187,
+      "status": "calibrated",
+      "label": "Taux payé sur la dette en 2025",
+      "doc": "Les intérêts versés en 2025 rapportés à la dette. Il est bas parce qu'une grande partie de la dette a été empruntée quand les taux étaient presque nuls.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.06
+    },
+    "labor_growth": {
+      "value": 0.002,
+      "status": "hypothesis",
+      "label": "Croissance de la population active",
+      "doc": "De combien le nombre de personnes qui travaillent ou cherchent un emploi augmente chaque année. 0,002 fait 0,2 % par an.",
+      "unit": "/an",
+      "min": -0.005,
+      "max": 0.01
+    },
+    "productivity_growth": {
+      "value": 0.008,
+      "status": "hypothesis",
+      "label": "Gains de productivité",
+      "doc": "De combien augmente chaque année ce que produit un travailleur, hors hausse des prix. 0,008 fait 0,8 % par an, proche du rythme récent. Attention : dans ce modèle, c'est la demande qui décide de la production. Des gains de productivité plus forts permettent de produire autant avec moins de monde, mais ne créent pas d'eux-mêmes les achats supplémentaires : ils y font donc monter le chômage, ce qui est une limite du modèle plus qu'un résultat.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.025
+    },
+    "inflation": {
+      "value": 0.017,
+      "status": "hypothesis",
+      "label": "Inflation",
+      "doc": "La hausse annuelle des prix. Tous les montants du modèle sont en euros courants : ils gonflent avec les prix. L'inflation allège le poids de la dette, puisque la dette, elle, ne gonfle pas.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.05
+    },
+    "world_growth": {
+      "value": 0.01,
+      "status": "hypothesis",
+      "label": "Croissance de la demande étrangère",
+      "doc": "De combien augmente chaque année, hors prix, ce que le reste du monde achète à la France. Le modèle ne connaît ni compétitivité ni taux de change : les exportations suivent simplement cette tendance.",
+      "unit": "/an",
+      "min": -0.01,
+      "max": 0.04
+    },
+    "unemployment_ref": {
+      "value": 0.077,
+      "status": "calibrated",
+      "label": "Chômage de référence",
+      "doc": "Le taux de chômage de 2025. Il sert à définir le PIB potentiel : ce que l'économie produit quand le chômage est à ce niveau.",
+      "unit": "part",
+      "min": 0.04,
+      "max": 0.12
+    },
+    "consumption_income": {
+      "value": 0.6137,
+      "status": "hypothesis",
+      "label": "Part du revenu consommée",
+      "doc": "Sur un euro de revenu attendu, combien les ménages dépensent. Le reste est épargné. La valeur est réglée pour retrouver la consommation de 2025.",
+      "unit": "part",
+      "min": 0.5,
+      "max": 0.95
+    },
+    "consumption_wealth": {
+      "value": 0.03,
+      "status": "hypothesis",
+      "label": "Part du patrimoine financier consommée",
+      "doc": "Chaque année, les ménages dépensent aussi une petite part de leur épargne accumulée. À 0,03, c'est 3 %. Conséquence importante : comme la dette publique est une épargne pour ceux qui la détiennent, plus elle grossit, plus elle soutient la consommation.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    },
+    "retained_share": {
+      "value": 0.09675,
+      "status": "calibrated",
+      "label": "Part du PIB gardée par les entreprises",
+      "doc": "La part de la production que les entreprises conservent pour financer leurs investissements au lieu de la distribuer en salaires et dividendes.",
+      "unit": "part",
+      "min": 0.03,
+      "max": 0.2
+    },
+    "capital_ratio": {
+      "value": 3.608,
+      "status": "calibrated",
+      "label": "Capital nécessaire par euro produit",
+      "doc": "Combien d'euros d'équipements, de bâtiments, de logements et de logiciels il faut pour produire un euro par an. À 3,6, produire 100 demande 360 de capital. Ordre de grandeur déduit du patrimoine des ménages.",
+      "unit": "ans",
+      "min": 2,
+      "max": 5
+    },
+    "depreciation": {
+      "value": 0.0235,
+      "status": "calibrated",
+      "label": "Usure du capital",
+      "doc": "La part du capital qui s'use ou se périme chaque année et qu'il faut remplacer. Elle est faible parce que le capital compte ici beaucoup de logements, qui durent longtemps.",
+      "unit": "/an",
+      "min": 0.005,
+      "max": 0.08
+    },
+    "investment_speed": {
+      "value": 0.06,
+      "status": "hypothesis",
+      "label": "Vitesse d'ajustement de l'investissement",
+      "doc": "Quand les entreprises ont moins de capital qu'il n'en faut pour la production attendue, quelle part de l'écart elles comblent dans l'année. Plus elle est haute, plus l'investissement amplifie les à-coups de l'activité.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.3
+    },
+    "import_share": {
+      "value": 0.255,
+      "status": "calibrated",
+      "label": "Part importée de la demande",
+      "doc": "Sur un euro dépensé en France ou exporté, combien est importé. À 0,255, un quart de toute dépense part à l'étranger. C'est une fuite : elle réduit l'effet d'une relance sur l'activité intérieure.",
+      "unit": "part",
+      "min": 0.1,
+      "max": 0.4
+    },
+    "spending_share_0": {
+      "value": 0.2824,
+      "status": "calibrated",
+      "label": "Dépenses de fonctionnement et d'investissement en 2025",
+      "doc": "Le niveau observé en 2025, en part du PIB. Il sert de point de départ ; pour tester une politique, c'est le levier du même nom qu'il faut régler.",
+      "unit": "part du PIB potentiel",
+      "min": 0.2,
+      "max": 0.36
+    },
+    "transfer_share_0": {
+      "value": 0.2547,
+      "status": "calibrated",
+      "label": "Prestations et transferts en 2025",
+      "doc": "Le niveau observé en 2025, hors indemnités de chômage.",
+      "unit": "part du PIB potentiel",
+      "min": 0.15,
+      "max": 0.35
+    },
+    "tax_share_0": {
+      "value": 0.521,
+      "status": "calibrated",
+      "label": "Recettes publiques en 2025",
+      "doc": "Le niveau observé en 2025, en part du PIB.",
+      "unit": "part du PIB",
+      "min": 0.4,
+      "max": 0.62
+    },
+    "base_rate_0": {
+      "value": 0.035,
+      "status": "calibrated",
+      "label": "Taux d'intérêt de marché en 2025",
+      "doc": "Le taux auquel l'État empruntait à dix ans fin 2025, arrondi. Ordre de grandeur posé.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    },
+    "expected_growth_0": {
+      "value": 0.027,
+      "status": "calibrated",
+      "label": "Croissance attendue en 2025",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient en 2025.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.06
+    },
+    "expectation_time": {
+      "value": 3,
+      "status": "hypothesis",
+      "label": "Temps d'ajustement des attentes",
+      "doc": "En combien d'années ménages et entreprises révisent la croissance qu'ils attendent quand la tendance change.",
+      "unit": "ans",
+      "min": 1,
+      "max": 10,
+      "step": 1
+    },
+    "rate_effect": {
+      "value": 2,
+      "status": "hypothesis",
+      "label": "Effet des taux sur l'investissement",
+      "doc": "De combien le capital que les entreprises souhaitent détenir baisse quand le taux d'intérêt monte. À 2, un point de taux en plus réduit le capital souhaité de 2 %. À 0, les taux n'ont aucun effet sur l'investissement.",
+      "unit": "par point de taux",
+      "min": 0,
+      "max": 8
+    },
+    "spending_share": {
+      "value": 0.2824,
+      "status": "policy",
+      "label": "Dépenses publiques de fonctionnement et d'investissement",
+      "doc": "Ce que les administrations dépensent pour fonctionner et investir : salaires des agents, achats, équipements. Exprimé en part du PIB potentiel, soit environ 28 %. C'est le premier levier budgétaire. Il s'applique à partir de 2026.",
+      "unit": "part du PIB potentiel",
+      "min": 0.2,
+      "max": 0.36
+    },
+    "transfer_share": {
+      "value": 0.2547,
+      "status": "policy",
+      "label": "Prestations et transferts",
+      "doc": "Ce que les administrations reversent aux ménages : retraites, remboursements de santé, allocations, hors indemnités de chômage. Exprimé en part du PIB potentiel, soit environ 25 %. C'est le deuxième levier. Il s'applique à partir de 2026.",
+      "unit": "part du PIB potentiel",
+      "min": 0.15,
+      "max": 0.35
+    },
+    "tax_share": {
+      "value": 0.521,
+      "status": "policy",
+      "label": "Recettes publiques",
+      "doc": "Tout ce que les administrations prélèvent, impôts et cotisations, en part du PIB : environ 52 %. C'est le troisième levier. Il s'applique à partir de 2026.",
+      "unit": "part du PIB",
+      "min": 0.4,
+      "max": 0.62
+    },
+    "benefit_0": {
+      "value": 15.72,
+      "status": "calibrated",
+      "label": "Indemnité moyenne par chômeur en 2025",
+      "doc": "Ce que coûte un chômeur en indemnités par an, en milliers d'euros, tous chômeurs confondus. Ordre de grandeur posé. Il fait monter automatiquement les dépenses quand le chômage monte.",
+      "unit": "k€/an",
+      "min": 0,
+      "max": 40
+    },
+    "base_rate": {
+      "value": 0.035,
+      "status": "hypothesis",
+      "label": "Taux d'intérêt de marché",
+      "doc": "Le taux auquel l'État emprunte à partir de 2026, hors prime de risque. Il est nettement plus élevé que le taux moyen payé sur la dette existante : c'est pourquoi la charge d'intérêts va monter même si rien ne change.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    },
+    "debt_maturity": {
+      "value": 8,
+      "status": "calibrated",
+      "label": "Durée moyenne de la dette",
+      "doc": "En combien d'années la dette est renouvelée. Avec 8 ans, il faut environ une décennie pour que le taux moyen payé rattrape le taux de marché.",
+      "unit": "ans",
+      "min": 2,
+      "max": 15,
+      "step": 1
+    },
+    "risk_threshold": {
+      "value": 1.2,
+      "status": "hypothesis",
+      "label": "Seuil de défiance des prêteurs",
+      "doc": "Le niveau de dette, en proportion du PIB, à partir duquel les prêteurs demandent une prime. À 1,2, c'est 120 % du PIB.",
+      "unit": "part du PIB",
+      "min": 0.6,
+      "max": 2.5
+    },
+    "risk_sensitivity": {
+      "value": 0.02,
+      "status": "hypothesis",
+      "label": "Prime de risque par point de dette",
+      "doc": "De combien le taux monte pour chaque fois que la dette dépasse le seuil de 100 % du PIB supplémentaires. À 0,02, une dette à 170 % avec un seuil à 120 % ajoute un point de taux. À 0, les prêteurs ne réagissent jamais.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.1
+    },
+    "foreign_share": {
+      "value": 0.5,
+      "status": "calibrated",
+      "label": "Part de la dette publique détenue à l'étranger",
+      "doc": "Environ la moitié de la dette publique française est détenue par des non-résidents. Les intérêts correspondants sortent du pays au lieu de revenir aux ménages.",
+      "unit": "part",
+      "min": 0,
+      "max": 1
+    }
+  },
+  "stocks": {
+    "growth_expectation": {
+      "init": "expected_growth_0",
+      "delta": "(trend_growth - growth_expectation) / expectation_time",
+      "status": "hypothesis",
+      "label": "Croissance attendue",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptent. Il se rapproche peu à peu de la tendance réelle quand celle-ci change.",
+      "unit": "/an"
+    },
+    "last_output": {
+      "init": "output_0 / (1 + expected_growth_0)",
+      "delta": "output - last_output",
+      "status": "accounting",
+      "label": "PIB de l'année précédente",
+      "doc": "Le PIB de l'an dernier. Les entreprises et les prêteurs s'en servent pour former leurs attentes. C'est par lui que l'économie réagit avec un an de retard, et c'est ce retard qui permet au modèle de se calculer sans tourner en rond.",
+      "unit": "Md€"
+    },
+    "last_income": {
+      "init": "income_0 / (1 + expected_growth_0)",
+      "delta": "disposable_income - last_income",
+      "status": "accounting",
+      "label": "Revenu des ménages de l'année précédente",
+      "doc": "Le revenu disponible de l'an dernier. Les ménages règlent leurs dépenses sur lui plutôt que sur le revenu de l'année, qu'ils ne connaissent pas encore.",
+      "unit": "Md€"
+    },
+    "capital": {
+      "init": "capital_ratio * output_0",
+      "delta": "investment - depreciation * capital",
+      "status": "accounting",
+      "label": "Capital productif",
+      "doc": "La valeur des équipements, bâtiments et logiciels des entreprises et des logements. Il grossit de l'investissement et s'use chaque année.",
+      "unit": "Md€"
+    },
+    "debt_home": {
+      "init": "debt_0 * (1 - foreign_share)",
+      "delta": "deficit * (1 - foreign_share)",
+      "status": "accounting",
+      "label": "Dette publique détenue en France",
+      "doc": "La part de la dette publique détenue par les résidents, directement ou à travers leurs banques et assurances-vie. C'est une dette pour l'État et une épargne pour les ménages.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "state"
+    },
+    "debt_abroad": {
+      "init": "debt_0 * foreign_share",
+      "delta": "deficit * foreign_share",
+      "status": "accounting",
+      "label": "Dette publique détenue à l'étranger",
+      "doc": "La part de la dette publique détenue par le reste du monde.",
+      "unit": "Md€",
+      "holder": "world",
+      "issuer": "state"
+    },
+    "firm_debt": {
+      "init": "firm_debt_0",
+      "delta": "investment - retained",
+      "status": "accounting",
+      "label": "Créances des ménages sur les entreprises",
+      "doc": "Ce que les ménages possèdent à travers les entreprises et leurs logements. Elles augmentent chaque année de la part de l'investissement que les entreprises ne financent pas elles-mêmes.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "firms"
+    },
+    "foreign_assets": {
+      "init": "foreign_assets_0",
+      "delta": "exports - imports - interest_abroad + deficit * foreign_share",
+      "status": "accounting",
+      "label": "Avoirs nets à l'étranger",
+      "doc": "Ce que les résidents possèdent à l'étranger, hors dette publique. Il bouge avec le solde des échanges, les intérêts versés aux étrangers, et la part du déficit que l'étranger finance.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "world"
+    },
+    "apparent_rate": {
+      "init": "apparent_rate_0",
+      "delta": "(market_rate - apparent_rate) / debt_maturity",
+      "status": "calibrated",
+      "label": "Taux moyen payé sur la dette",
+      "doc": "Le taux d'intérêt moyen de toute la dette publique. Il se rapproche lentement du taux de marché, au rythme où les anciens emprunts sont remplacés par des nouveaux.",
+      "unit": "/an",
+      "better": "lower"
+    }
+  },
+  "vars": {
+    "trend_growth": {
+      "expr": "labor_growth + productivity_growth + inflation",
+      "status": "accounting",
+      "label": "Croissance tendancielle",
+      "doc": "Le rythme auquel l'économie grossit en euros courants quand tout va normalement : population active, productivité et prix additionnés.",
+      "unit": "/an"
+    },
+    "price_level": {
+      "expr": "(1 + inflation) ^ t",
+      "status": "accounting",
+      "label": "Niveau des prix",
+      "doc": "L'indice des prix, 1 en 2025. Il sert à passer des euros courants aux euros de 2025.",
+      "unit": "indice"
+    },
+    "labor_force": {
+      "expr": "employment_0 / (1 - unemployment_ref) * (1 + labor_growth) ^ t",
+      "status": "calibrated",
+      "label": "Population active",
+      "doc": "Le nombre de personnes qui travaillent ou cherchent un emploi, en millions.",
+      "unit": "M"
+    },
+    "productivity": {
+      "expr": "output_0 / employment_0 * (1 + productivity_growth + inflation) ^ t",
+      "status": "calibrated",
+      "label": "Production par travailleur",
+      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix.",
+      "unit": "k€/an"
+    },
+    "potential": {
+      "expr": "productivity * labor_force * (1 - unemployment_ref)",
+      "status": "accounting",
+      "label": "PIB potentiel",
+      "doc": "Ce que l'économie produirait si le chômage restait à son niveau de référence. C'est le repère sur lequel l'État règle ses dépenses, pour qu'elles ne baissent pas quand l'activité ralentit.",
+      "unit": "Md€"
+    },
+    "public_debt": {
+      "expr": "debt_home + debt_abroad",
+      "status": "accounting",
+      "label": "Dette publique",
+      "doc": "Toute la dette des administrations, qu'elle soit détenue en France ou à l'étranger.",
+      "unit": "Md€",
+      "better": "lower"
+    },
+    "debt_ratio_expected": {
+      "expr": "public_debt / (last_output * (1 + growth_expectation))",
+      "status": "accounting",
+      "label": "Dette rapportée au PIB attendu",
+      "doc": "La dette comparée au PIB que les prêteurs attendent pour l'année. C'est ce qu'ils regardent pour fixer la prime de risque.",
+      "unit": "part du PIB"
+    },
+    "risk_premium": {
+      "expr": "risk_sensitivity * max(0, debt_ratio_expected - risk_threshold)",
+      "status": "hypothesis",
+      "label": "Prime de risque",
+      "doc": "Le supplément de taux que demandent les prêteurs quand la dette dépasse le seuil de défiance. Nulle en dessous.",
+      "unit": "/an",
+      "better": "lower"
+    },
+    "reform": {
+      "expr": "step(t, 1)",
+      "status": "policy",
+      "label": "Réformes en vigueur",
+      "doc": "Vaut 0 en 2025, année observée, puis 1 à partir de 2026. C'est l'interrupteur qui fait entrer en vigueur les leviers et les hypothèses de taux.",
+      "unit": "0 ou 1"
+    },
+    "market_rate": {
+      "expr": "base_rate_0 + (base_rate - base_rate_0) * reform + risk_premium",
+      "status": "accounting",
+      "label": "Taux des nouveaux emprunts",
+      "doc": "Le taux auquel l'État emprunte cette année : le taux de marché plus la prime de risque.",
+      "unit": "/an",
+      "better": "lower"
+    },
+    "interest": {
+      "expr": "apparent_rate * public_debt",
+      "status": "accounting",
+      "label": "Intérêts de la dette publique",
+      "doc": "Ce que l'État verse en intérêts dans l'année : le taux moyen appliqué à toute la dette.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "interest_home": {
+      "expr": "apparent_rate * debt_home",
+      "status": "accounting",
+      "label": "Intérêts versés aux résidents",
+      "doc": "La part des intérêts qui revient aux ménages français et soutient leur revenu.",
+      "unit": "Md€/an"
+    },
+    "interest_abroad": {
+      "expr": "apparent_rate * debt_abroad",
+      "status": "accounting",
+      "label": "Intérêts versés à l'étranger",
+      "doc": "La part des intérêts qui quitte le pays.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "wealth": {
+      "expr": "debt_home + firm_debt + foreign_assets",
+      "status": "accounting",
+      "label": "Patrimoine financier des ménages",
+      "doc": "Tout ce que les ménages possèdent en créances : sur l'État, sur les entreprises et sur l'étranger. Le logement n'est pas compté.",
+      "unit": "Md€"
+    },
+    "expected_income": {
+      "expr": "last_income * (1 + growth_expectation)",
+      "status": "hypothesis",
+      "label": "Revenu attendu par les ménages",
+      "doc": "Le revenu sur lequel les ménages comptent cette année : celui de l'an dernier, augmenté de la croissance habituelle.",
+      "unit": "Md€/an"
+    },
+    "consumption": {
+      "expr": "consumption_income * expected_income + consumption_wealth * wealth",
+      "status": "hypothesis",
+      "label": "Consommation des ménages",
+      "doc": "Ce que les ménages dépensent : une part de leur revenu attendu, plus une petite part de leur patrimoine financier. C'est plus de la moitié du PIB.",
+      "unit": "Md€/an"
+    },
+    "expected_output": {
+      "expr": "last_output * (1 + growth_expectation)",
+      "status": "hypothesis",
+      "label": "Production attendue par les entreprises",
+      "doc": "Ce que les entreprises pensent vendre cette année : la production de l'an dernier, augmentée de la croissance habituelle.",
+      "unit": "Md€/an"
+    },
+    "capital_target": {
+      "expr": "capital_ratio * expected_output * (1 - rate_effect * (market_rate - base_rate_0))",
+      "status": "hypothesis",
+      "label": "Capital souhaité",
+      "doc": "Le capital que les entreprises voudraient détenir : de quoi produire ce qu'elles pensent vendre, un peu moins quand emprunter coûte plus cher qu'en 2025.",
+      "unit": "Md€"
+    },
+    "investment": {
+      "expr": "(depreciation + growth_expectation) * capital + investment_speed * (capital_target - capital)",
+      "status": "hypothesis",
+      "label": "Investissement privé",
+      "doc": "Ce que les entreprises et les ménages investissent : de quoi remplacer le capital usé et suivre la croissance attendue, plus ou moins un ajustement selon que le capital est en dessous ou au-dessus du niveau souhaité.",
+      "unit": "Md€/an"
+    },
+    "public_spending": {
+      "expr": "(spending_share_0 + (spending_share - spending_share_0) * reform) * potential",
+      "status": "policy",
+      "label": "Dépenses publiques de fonctionnement et d'investissement",
+      "doc": "Ce que les administrations dépensent dans l'année pour fonctionner et investir. Réglé sur le PIB potentiel, donc insensible aux à-coups de l'activité.",
+      "unit": "Md€/an"
+    },
+    "exports": {
+      "expr": "exports_0 * (1 + world_growth + inflation) ^ t",
+      "status": "hypothesis",
+      "label": "Exportations",
+      "doc": "Ce que le reste du monde achète à la France.",
+      "unit": "Md€/an"
+    },
+    "final_demand": {
+      "expr": "consumption + investment + public_spending + exports",
+      "status": "accounting",
+      "label": "Demande totale",
+      "doc": "Tout ce qui est acheté dans l'année : par les ménages, les entreprises, l'État et l'étranger. Une partie est produite en France, l'autre importée.",
+      "unit": "Md€/an"
+    },
+    "imports": {
+      "expr": "import_share * final_demand",
+      "status": "calibrated",
+      "label": "Importations",
+      "doc": "La part de la demande totale servie par l'étranger.",
+      "unit": "Md€/an"
+    },
+    "output": {
+      "expr": "final_demand - imports",
+      "status": "accounting",
+      "label": "PIB",
+      "doc": "La richesse produite en France dans l'année, en euros courants : tout ce qui est acheté, moins ce qui est importé. Dans ce modèle, c'est la demande qui décide de la production : les entreprises produisent ce qu'on leur achète.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "growth": {
+      "expr": "output / last_output - 1 - inflation",
+      "status": "accounting",
+      "label": "Croissance du PIB, hors prix",
+      "doc": "De combien le PIB augmente par rapport à l'an dernier, une fois retirée la hausse des prix. 0,01 fait 1 %.",
+      "unit": "/an",
+      "better": "higher"
+    },
+    "output_gap": {
+      "expr": "output / potential - 1",
+      "status": "accounting",
+      "label": "Écart au PIB potentiel",
+      "doc": "De combien l'activité dépasse ou manque le niveau normal. Positif, l'économie est en surchauffe ; négatif, elle tourne au ralenti.",
+      "unit": "part"
+    },
+    "employment": {
+      "expr": "output / productivity",
+      "status": "accounting",
+      "label": "Emploi",
+      "doc": "Le nombre de personnes nécessaires pour produire le PIB de l'année, en millions.",
+      "unit": "M",
+      "better": "higher"
+    },
+    "unemployed": {
+      "expr": "max(0, labor_force - employment)",
+      "status": "accounting",
+      "label": "Chômeurs",
+      "doc": "Les personnes de la population active qui n'ont pas d'emploi, en millions.",
+      "unit": "M",
+      "better": "lower"
+    },
+    "unemployment_rate": {
+      "expr": "unemployed / labor_force",
+      "status": "accounting",
+      "label": "Taux de chômage",
+      "doc": "La part de la population active sans emploi. En dessous de 5 % environ, le modèle sort de son domaine de validité : une vraie économie buterait sur ses capacités et les prix s'emballeraient, ce qu'il ne sait pas représenter.",
+      "unit": "part",
+      "better": "lower"
+    },
+    "benefits": {
+      "expr": "benefit_0 * (1 + productivity_growth + inflation) ^ t * unemployed",
+      "status": "accounting",
+      "label": "Indemnités de chômage",
+      "doc": "Ce que l'État verse aux chômeurs. Elles montent toutes seules quand le chômage monte : c'est un amortisseur automatique.",
+      "unit": "Md€/an"
+    },
+    "transfers": {
+      "expr": "(transfer_share_0 + (transfer_share - transfer_share_0) * reform) * potential + benefits",
+      "status": "policy",
+      "label": "Prestations versées aux ménages",
+      "doc": "Retraites, santé, allocations et indemnités de chômage.",
+      "unit": "Md€/an"
+    },
+    "taxes": {
+      "expr": "(tax_share_0 + (tax_share - tax_share_0) * reform) * output",
+      "status": "policy",
+      "label": "Recettes publiques",
+      "doc": "Tout ce que les administrations prélèvent dans l'année. Proportionnelles au PIB, elles baissent d'elles-mêmes quand l'activité ralentit.",
+      "unit": "Md€/an"
+    },
+    "retained": {
+      "expr": "retained_share * output",
+      "status": "accounting",
+      "label": "Revenus gardés par les entreprises",
+      "doc": "Ce que les entreprises conservent pour financer une partie de leurs investissements.",
+      "unit": "Md€/an"
+    },
+    "household_income": {
+      "expr": "output - retained",
+      "status": "accounting",
+      "label": "Revenus versés aux ménages",
+      "doc": "Tout ce que la production distribue aux ménages : salaires, revenus des indépendants, dividendes, loyers.",
+      "unit": "Md€/an"
+    },
+    "disposable_income": {
+      "expr": "household_income + transfers + interest_home - taxes",
+      "status": "accounting",
+      "label": "Revenu disponible des ménages",
+      "doc": "Ce que les ménages ont à dépenser ou à épargner : leurs revenus, plus les prestations et les intérêts reçus, moins les prélèvements.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "saving_rate": {
+      "expr": "(disposable_income - consumption) / disposable_income",
+      "status": "accounting",
+      "label": "Taux d'épargne des ménages",
+      "doc": "La part de leur revenu disponible que les ménages ne dépensent pas.",
+      "unit": "part"
+    },
+    "deficit": {
+      "expr": "public_spending + transfers + interest - taxes",
+      "status": "accounting",
+      "label": "Déficit public",
+      "doc": "Ce que les administrations dépensent en plus de ce qu'elles encaissent. Il s'ajoute chaque année à la dette.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "deficit_ratio": {
+      "expr": "deficit / output",
+      "status": "accounting",
+      "label": "Déficit public en part du PIB",
+      "doc": "Le déficit comparé à la richesse produite. Les règles européennes fixent le repère à 0,03, soit 3 %.",
+      "unit": "part du PIB",
+      "better": "lower",
+      "threshold": 0.03
+    },
+    "primary_ratio": {
+      "expr": "(deficit - interest) / output",
+      "status": "accounting",
+      "label": "Déficit hors intérêts",
+      "doc": "Le déficit qu'il resterait si la dette ne coûtait rien. C'est la partie sur laquelle la politique budgétaire a prise directement.",
+      "unit": "part du PIB",
+      "better": "lower"
+    },
+    "interest_ratio": {
+      "expr": "interest / output",
+      "status": "accounting",
+      "label": "Charge d'intérêts en part du PIB",
+      "doc": "Ce que coûte la dette chaque année, comparé à la richesse produite.",
+      "unit": "part du PIB",
+      "better": "lower"
+    },
+    "debt_ratio": {
+      "expr": "public_debt / output",
+      "status": "accounting",
+      "label": "Dette publique en part du PIB",
+      "doc": "La dette comparée à la richesse produite dans l'année. À 1,16, elle vaut 116 % du PIB.",
+      "unit": "part du PIB",
+      "better": "lower"
+    },
+    "trade_ratio": {
+      "expr": "(exports - imports) / output",
+      "status": "accounting",
+      "label": "Solde des échanges en part du PIB",
+      "doc": "Ce que la France vend à l'étranger moins ce qu'elle lui achète, comparé au PIB. Négatif, elle achète plus qu'elle ne vend.",
+      "unit": "part du PIB",
+      "better": "higher"
+    },
+    "real_output": {
+      "expr": "output / price_level",
+      "status": "accounting",
+      "label": "PIB en euros de 2025",
+      "doc": "Le PIB une fois retirée la hausse des prix, pour comparer les années entre elles.",
+      "unit": "Md€ de 2025",
+      "better": "higher"
+    }
+  },
+  "flows": [
+    {
+      "from": "firms",
+      "to": "households",
+      "value": "household_income",
+      "label": "Revenus versés aux ménages"
+    },
+    {
+      "from": "households",
+      "to": "firms",
+      "value": "consumption",
+      "label": "Consommation des ménages"
+    },
+    {
+      "from": "state",
+      "to": "firms",
+      "value": "public_spending",
+      "label": "Dépenses publiques"
+    },
+    {
+      "from": "world",
+      "to": "firms",
+      "value": "exports",
+      "label": "Exportations"
+    },
+    {
+      "from": "firms",
+      "to": "world",
+      "value": "imports",
+      "label": "Importations"
+    },
+    {
+      "from": "households",
+      "to": "state",
+      "value": "taxes",
+      "label": "Impôts et cotisations"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "transfers",
+      "label": "Prestations"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "interest_home",
+      "label": "Intérêts versés aux résidents"
+    },
+    {
+      "from": "state",
+      "to": "world",
+      "value": "interest_abroad",
+      "label": "Intérêts versés à l'étranger"
+    }
+  ],
+  "scenarios": {
+    "inchange": {
+      "label": "Politique inchangée",
+      "overrides": {}
+    },
+    "recettes": {
+      "label": "Recettes +2 points",
+      "overrides": {
+        "tax_share": 0.541
+      }
+    },
+    "depenses": {
+      "label": "Dépenses −2 points",
+      "overrides": {
+        "spending_share": 0.2624
+      }
+    },
+    "effort": {
+      "label": "Les deux à la fois",
+      "overrides": {
+        "tax_share": 0.541,
+        "spending_share": 0.2624
+      }
+    },
+    "taux": {
+      "label": "Taux de marché à 5,5 %",
+      "overrides": {
+        "base_rate": 0.055
+      }
+    },
+    "monde": {
+      "label": "Demande étrangère en panne",
+      "overrides": {
+        "world_growth": 0.0
+      }
+    }
+  },
+  "view": {
+    "steps": 26,
+    "steps_per_year": 1,
+    "start_year": 2025,
+    "pinned": [
+      "growth",
+      "unemployment_rate",
+      "deficit_ratio",
+      "debt_ratio",
+      "interest_ratio"
+    ],
+    "sweep": {
+      "x": "tax_share",
+      "y": "spending_share",
+      "z": "debt_ratio"
+    },
+    "start": "inchange",
+    "reference_label": "politique inchangée",
+    "money_unit": "Md€",
+    "flow_note": "en milliards d'euros par an"
+  }
+}

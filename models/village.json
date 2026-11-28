@@ -1,0 +1,490 @@
+{
+  "name": "village",
+  "title": "Village médiéval",
+  "description": "Un village de paysans, sa terre et son seigneur. Tout se compte en grain : pas de monnaie, pas de crédit. Un pas par an.",
+  "time_unit": "an",
+  "guide": [
+    "Un village vit de sa terre. Chaque année les paysans sèment, récoltent, mettent de côté la semence de l'an prochain, versent sa part au seigneur, et mangent le reste. Ce qu'ils ne mangent pas va au grenier, où une partie se perd.",
+    "Deux choses limitent la récolte : la terre et les bras. Quand le village est petit, il manque de bras pour tout cultiver et chaque naissance ajoute de la récolte. Quand il a grandi, toute la terre est cultivée et chaque naissance n'ajoute plus qu'une bouche.",
+    "C'est le mécanisme central du modèle. Tant que le grain suffit, la population croît. Quand la terre est pleine, la ration par personne baisse, la mortalité monte, et la population plafonne juste au niveau où l'on mange un peu moins qu'à sa faim. Ce plafond s'appelle le piège malthusien.",
+    "Vous pouvez tester ce qui déplace ce plafond ou ce qui le rend plus dur à vivre : la part que prend le seigneur, la part de terre laissée en jachère, le rendement des semences, deux années de mauvaise récolte, et la générosité du seigneur en cas de disette.",
+    "Ici la comptabilité se fait en quintaux de grain. Elle vérifie que rien n'est mangé qui n'ait été récolté ou sorti d'un grenier. La terre et les bouches sont ouvertes sur l'extérieur : l'une fait apparaître le grain, les autres le font disparaître.",
+    "C'est un modèle d'école, pas une reconstitution. Les ordres de grandeur sont ceux qu'on trouve dans les manuels d'histoire rurale, mais il n'y a ni bétail, ni monnaie, ni commerce, ni guerre, ni différences entre paysans."
+  ],
+  "units": {
+    "pers.": "des personnes.",
+    "pers./an": "des personnes par an.",
+    "ha": "des hectares de terre.",
+    "ha/pers.": "des hectares par travailleur.",
+    "q": "des quintaux de grain : un quintal fait 100 kg.",
+    "q/an": "des quintaux de grain par an.",
+    "q/ha": "des quintaux de grain par hectare.",
+    "q/pers.": "des quintaux de grain par personne et par an.",
+    "grains pour un": "le nombre de grains récoltés pour un grain semé.",
+    "/an": "une proportion par an : 0,04 veut dire 4 % par an.",
+    "mois": "des mois de nourriture en réserve.",
+    "an": "une année de la simulation.",
+    "ans": "une durée en années."
+  },
+  "sectors": {
+    "peasants": "Paysans",
+    "lord": "Seigneur",
+    "land": "Terre",
+    "mouths": "Bouches et pertes"
+  },
+  "open_sectors": [
+    "land",
+    "mouths"
+  ],
+  "params": {
+    "land": {
+      "value": 400,
+      "min": 150,
+      "max": 800,
+      "step": 10,
+      "unit": "ha",
+      "status": "calibrated",
+      "label": "Terres labourables",
+      "doc": "Toute la terre que le village peut labourer, en hectares. Elle ne change pas : défricher davantage n'est pas possible ici. C'est elle qui fixe, en dernier ressort, combien de monde le village peut nourrir."
+    },
+    "fallow_share": {
+      "value": 0.33,
+      "min": 0,
+      "max": 0.6,
+      "unit": "part",
+      "status": "policy",
+      "label": "Part des terres en jachère",
+      "doc": "La part des terres qu'on laisse reposer chaque année pour qu'elles ne s'épuisent pas. À 0,33, c'est l'assolement triennal : un champ sur trois se repose. À 0,5, c'est l'assolement biennal, plus ancien, où un champ sur deux se repose. Le modèle ne pénalise pas une jachère trop courte, ce qui est une simplification."
+    },
+    "ha_per_worker": {
+      "value": 1.5,
+      "min": 0.5,
+      "max": 4,
+      "unit": "ha/pers.",
+      "status": "calibrated",
+      "label": "Hectares cultivés par travailleur",
+      "doc": "La surface qu'une personne peut labourer, semer et moissonner dans l'année avec les outils de l'époque. Quand le village manque de bras, c'est ce chiffre qui limite la récolte, et non la terre."
+    },
+    "worker_share": {
+      "value": 0.5,
+      "min": 0.3,
+      "max": 0.7,
+      "unit": "part",
+      "status": "calibrated",
+      "label": "Part de la population aux champs",
+      "doc": "La part des habitants en état de travailler la terre. Le reste, ce sont les jeunes enfants, les vieillards et les infirmes. À 0,5, une personne sur deux travaille aux champs."
+    },
+    "seed_per_ha": {
+      "value": 2,
+      "min": 1,
+      "max": 3,
+      "unit": "q/ha",
+      "status": "calibrated",
+      "label": "Semence par hectare",
+      "doc": "La quantité de grain qu'il faut semer sur un hectare. Ce grain est pris sur la récolte et retourne à la terre."
+    },
+    "yield_ratio": {
+      "value": 4,
+      "min": 2,
+      "max": 8,
+      "step": 0.25,
+      "unit": "grains pour un",
+      "status": "calibrated",
+      "label": "Rendement à la semence",
+      "doc": "Le nombre de grains récoltés pour un grain semé. À 4, il faut remettre en terre un quart de la récolte pour ressemer : c'est l'ordre de grandeur du Moyen Âge. Aujourd'hui, ce rapport dépasse souvent 40. Un meilleur outillage ou de meilleures semences le font monter."
+    },
+    "need_per_person": {
+      "value": 2.5,
+      "min": 1.5,
+      "max": 3.5,
+      "unit": "q/pers.",
+      "status": "calibrated",
+      "label": "Besoin en grain par personne",
+      "doc": "Ce qu'il faut à une personne pour manger à sa faim pendant un an, en quintaux de grain. 2,5 quintaux font environ 700 grammes de grain par jour, pour une alimentation presque uniquement faite de pain et de bouillie."
+    },
+    "levy_share": {
+      "value": 0.25,
+      "min": 0,
+      "max": 0.5,
+      "unit": "part",
+      "status": "policy",
+      "label": "Part de la récolte due au seigneur",
+      "doc": "La part de la récolte que les paysans doivent verser, en regroupant ici les redevances au seigneur et la dîme due à l'Église. À 0,25, un quart de la récolte quitte le village avant que quiconque ait mangé."
+    },
+    "lord_need": {
+      "value": 300,
+      "min": 50,
+      "max": 800,
+      "step": 10,
+      "unit": "q/an",
+      "status": "calibrated",
+      "label": "Train de vie du seigneur",
+      "doc": "Le grain que consomme chaque année la maison du seigneur : sa famille, ses serviteurs, ses hommes d'armes, ses chevaux. Ce qu'il reçoit au-delà s'accumule dans ses greniers."
+    },
+    "relief_share": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Secours du seigneur en cas de disette",
+      "doc": "Quand les paysans n'ont plus de quoi manger à leur faim, le seigneur peut ouvrir ses greniers. Ce levier fixe la part de ses réserves qu'il accepte d'y consacrer dans l'année. À 0, il ne donne rien. À 1, il donne tout ce qu'il faut tant qu'il lui en reste."
+    },
+    "spoil_rate": {
+      "value": 0.15,
+      "min": 0,
+      "max": 0.4,
+      "unit": "/an",
+      "status": "calibrated",
+      "label": "Pertes dans les greniers",
+      "doc": "La part du grain stocké qui se perd chaque année : rats, charançons, moisissure. À 0,15, un grenier laissé à lui-même perd 15 % par an. C'est ce qui empêche d'accumuler des réserves pour très longtemps."
+    },
+    "birth_rate": {
+      "value": 0.04,
+      "min": 0.02,
+      "max": 0.06,
+      "unit": "/an",
+      "status": "calibrated",
+      "label": "Natalité",
+      "doc": "Le nombre de naissances par habitant et par an. À 0,04, un village de 300 personnes voit naître 12 enfants dans l'année."
+    },
+    "death_rate": {
+      "value": 0.03,
+      "min": 0.015,
+      "max": 0.05,
+      "unit": "/an",
+      "status": "calibrated",
+      "label": "Mortalité ordinaire",
+      "doc": "La part des habitants qui meurent chaque année quand on mange à sa faim : maladies, accidents, vieillesse. À 0,03, c'est un peu moins que la natalité, donc la population croît d'environ 1 % par an tant que le grain suffit."
+    },
+    "famine_mortality": {
+      "value": 0.3,
+      "min": 0,
+      "max": 1,
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Surmortalité de la faim",
+      "doc": "De combien la mortalité monte quand on ne mange pas à sa faim. À 0,3, une année où il ne reste que la moitié du nécessaire ajoute 15 % de morts. C'est une hypothèse : la faim tue surtout par les maladies qu'elle favorise, et ce lien est difficile à chiffrer."
+    },
+    "shock_loss": {
+      "value": 0,
+      "min": 0,
+      "max": 0.8,
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Ampleur des mauvaises récoltes",
+      "doc": "La part de la récolte perdue pendant les mauvaises années : gel, pluies d'été, sécheresse. À 0, il n'y a pas de mauvaise année. À 0,3, la récolte baisse de 30 %. L'effet sur les assiettes est bien plus fort que ce chiffre, parce que la semence à garder et une bonne part de ce qui est dû ne baissent pas autant : avec 30 % de récolte en moins, il reste à peu près moitié moins à manger."
+    },
+    "shock_year": {
+      "value": 80,
+      "min": 0,
+      "max": 140,
+      "step": 1,
+      "unit": "an",
+      "status": "hypothesis",
+      "label": "Année de la première mauvaise récolte",
+      "doc": "L'année de la simulation où commencent les mauvaises récoltes. Avant, les années sont ordinaires."
+    },
+    "shock_length": {
+      "value": 2,
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "unit": "ans",
+      "status": "hypothesis",
+      "label": "Nombre de mauvaises années de suite",
+      "doc": "Combien d'années de suite la récolte est mauvaise. Une seule mauvaise année se traverse avec les réserves ; deux de suite vident le grenier."
+    }
+  },
+  "stocks": {
+    "population": {
+      "unit": "pers.",
+      "status": "accounting",
+      "label": "Habitants",
+      "init": "250",
+      "delta": "births - deaths",
+      "doc": "Le nombre de personnes qui vivent au village. Il augmente des naissances et diminue des décès. Il fournit les bras qui cultivent, et les bouches qu'il faut nourrir."
+    },
+    "granary": {
+      "unit": "q",
+      "status": "accounting",
+      "label": "Grenier des paysans",
+      "holder": "peasants",
+      "better": "higher",
+      "init": "300",
+      "delta": "harvest + relief - seed - levy - eaten - spoilage",
+      "doc": "Le grain que les paysans ont en réserve en début d'année. On y ajoute la récolte et les secours, on en retire la semence, la part du seigneur, ce qui est mangé et ce qui se perd. C'est l'assurance du village contre une mauvaise année."
+    },
+    "lord_reserve": {
+      "unit": "q",
+      "status": "accounting",
+      "label": "Greniers du seigneur",
+      "holder": "lord",
+      "init": "200",
+      "delta": "levy - relief - lord_consumption - lord_spoilage",
+      "doc": "Le grain que le seigneur a en réserve. Il y entre sa part de la récolte ; il en sort ce que consomme sa maison, ce qu'il donne en secours et ce qui se perd."
+    }
+  },
+  "vars": {
+    "workers": {
+      "expr": "worker_share * population",
+      "unit": "pers.",
+      "status": "accounting",
+      "label": "Travailleurs aux champs",
+      "doc": "Le nombre d'habitants qui travaillent la terre."
+    },
+    "cultivable": {
+      "expr": "land * (1 - fallow_share)",
+      "unit": "ha",
+      "status": "accounting",
+      "label": "Terres ensemencables",
+      "doc": "La surface qu'on peut semer cette année : toutes les terres labourables, moins celles laissées en jachère."
+    },
+    "cultivated": {
+      "expr": "min(cultivable, workers * ha_per_worker)",
+      "unit": "ha",
+      "status": "accounting",
+      "label": "Terres réellement cultivées",
+      "doc": "La surface effectivement semée. C'est la plus petite de deux limites : la terre disponible, et ce que les bras du village arrivent à cultiver. Savoir laquelle des deux joue dit dans quelle situation se trouve le village."
+    },
+    "idle_land": {
+      "expr": "cultivable - cultivated",
+      "unit": "ha",
+      "status": "accounting",
+      "label": "Terres en friche faute de bras",
+      "doc": "La terre qu'on pourrait semer mais que personne n'a le temps de cultiver. Tant qu'il en reste, le village peut grandir sans se priver. À zéro, la terre est pleine."
+    },
+    "harvest_factor": {
+      "expr": "1 - shock_loss * (step(t, shock_year) - step(t, shock_year + shock_length))",
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Qualité de l'année",
+      "doc": "Vaut 1 une année ordinaire, et moins pendant les mauvaises années. À 0,5, la récolte est divisée par deux."
+    },
+    "harvest": {
+      "expr": "cultivated * seed_per_ha * yield_ratio * harvest_factor",
+      "unit": "q/an",
+      "status": "calibrated",
+      "label": "Récolte",
+      "doc": "Le grain moissonné dans l'année : la surface cultivée, multipliée par ce qu'on y a semé et par le rendement à la semence, puis réduite si l'année est mauvaise."
+    },
+    "seed": {
+      "expr": "cultivated * seed_per_ha",
+      "unit": "q/an",
+      "status": "accounting",
+      "label": "Semence mise de côté",
+      "doc": "Le grain qu'il faut garder pour ressemer. On le prélève avant de manger : un village qui mange sa semence n'a plus de récolte l'année suivante. Le modèle suppose qu'on ne le fait jamais."
+    },
+    "levy": {
+      "expr": "levy_share * harvest",
+      "unit": "q/an",
+      "status": "accounting",
+      "label": "Grain versé au seigneur",
+      "doc": "La part de la récolte qui part chez le seigneur. Elle est calculée sur la récolte entière, avant semence : une mauvaise année, elle pèse donc proportionnellement plus lourd sur ce qui reste à manger."
+    },
+    "own_food": {
+      "expr": "granary + harvest - seed - levy",
+      "unit": "q/an",
+      "status": "accounting",
+      "label": "Grain dont disposent les paysans",
+      "doc": "Ce que les paysans ont pour l'année sans aide extérieure : le grenier, plus la récolte, moins la semence et la part du seigneur."
+    },
+    "need": {
+      "expr": "need_per_person * population",
+      "unit": "q/an",
+      "status": "accounting",
+      "label": "Grain nécessaire au village",
+      "doc": "Ce qu'il faudrait pour que chaque habitant mange à sa faim toute l'année."
+    },
+    "shortage": {
+      "expr": "max(0, need - own_food)",
+      "unit": "q/an",
+      "status": "accounting",
+      "label": "Grain manquant",
+      "better": "lower",
+      "doc": "Ce qui manque aux paysans pour manger à leur faim, avant tout secours. Zéro la plupart des années."
+    },
+    "relief": {
+      "expr": "min(shortage, relief_share * lord_reserve)",
+      "unit": "q/an",
+      "status": "policy",
+      "label": "Secours donnés par le seigneur",
+      "doc": "Le grain que le seigneur sort de ses greniers pour les paysans. Il ne donne que s'il manque quelque chose, pas plus que ce qui manque, et pas plus que la part de ses réserves qu'il a décidé d'y consacrer."
+    },
+    "eaten": {
+      "expr": "min(need, max(0, own_food + relief))",
+      "unit": "q/an",
+      "status": "accounting",
+      "label": "Grain mangé par les paysans",
+      "doc": "Ce que le village mange dans l'année. On mange à sa faim quand il y a assez, et tout ce qu'il y a quand il n'y a pas assez."
+    },
+    "ration": {
+      "expr": "eaten / need",
+      "unit": "part",
+      "status": "accounting",
+      "label": "Ration",
+      "better": "higher",
+      "doc": "La part des besoins qui est couverte. À 1, chacun mange à sa faim. À 0,8, il manque un cinquième du nécessaire : c'est la disette. En dessous de 0,7, c'est la famine."
+    },
+    "spoilage": {
+      "expr": "spoil_rate * (own_food + relief - eaten)",
+      "unit": "q/an",
+      "status": "calibrated",
+      "label": "Grain perdu au grenier",
+      "doc": "La part de ce qui reste au grenier après avoir mangé, et qui se perd avant l'année suivante."
+    },
+    "reserve_months": {
+      "expr": "12 * granary / need",
+      "unit": "mois",
+      "status": "accounting",
+      "label": "Mois de réserve au grenier",
+      "better": "higher",
+      "doc": "Combien de mois le village pourrait tenir sur son seul grenier. C'est la mesure de sa sécurité : avec six mois de réserve, une mauvaise récolte se traverse ; avec un mois, c'est la disette."
+    },
+    "births": {
+      "expr": "birth_rate * population",
+      "unit": "pers./an",
+      "status": "calibrated",
+      "label": "Naissances",
+      "doc": "Le nombre d'enfants nés dans l'année. Le modèle suppose que la natalité ne change pas avec la faim, ce qui est une simplification."
+    },
+    "famine_deaths": {
+      "expr": "famine_mortality * (1 - ration) * population",
+      "unit": "pers./an",
+      "status": "hypothesis",
+      "label": "Morts dues à la faim",
+      "better": "lower",
+      "doc": "Les décès en plus de la mortalité ordinaire, quand la ration est insuffisante. C'est par eux que la population cesse de croître une fois la terre pleine."
+    },
+    "deaths": {
+      "expr": "death_rate * population + famine_deaths",
+      "unit": "pers./an",
+      "status": "accounting",
+      "label": "Décès",
+      "doc": "Tous les décès de l'année : la mortalité ordinaire, plus les morts dues à la faim."
+    },
+    "lord_consumption": {
+      "expr": "min(lord_need, lord_reserve + levy - relief)",
+      "unit": "q/an",
+      "status": "accounting",
+      "label": "Grain consommé par le seigneur",
+      "doc": "Ce que mange la maison du seigneur dans l'année : son train de vie habituel, ou moins s'il n'a pas assez."
+    },
+    "lord_spoilage": {
+      "expr": "spoil_rate * (lord_reserve + levy - relief - lord_consumption)",
+      "unit": "q/an",
+      "status": "calibrated",
+      "label": "Grain perdu chez le seigneur",
+      "doc": "La part des réserves du seigneur qui se perd dans l'année. Plus il accumule, plus il perd : c'est ce qui borne ses greniers."
+    },
+    "levy_weight": {
+      "expr": "levy / max(1, harvest - seed)",
+      "unit": "part",
+      "status": "accounting",
+      "label": "Poids du prélèvement sur le grain disponible",
+      "better": "lower",
+      "doc": "La part du seigneur comparée à ce qui reste une fois la semence mise de côté. Avec un rendement de 4 pour 1 et une redevance d'un quart, le seigneur prend en réalité un tiers de ce qui pourrait se manger."
+    }
+  },
+  "flows": [
+    {
+      "from": "land",
+      "to": "peasants",
+      "value": "harvest",
+      "label": "Récolte"
+    },
+    {
+      "from": "peasants",
+      "to": "land",
+      "value": "seed",
+      "label": "Semence remise en terre"
+    },
+    {
+      "from": "peasants",
+      "to": "lord",
+      "value": "levy",
+      "label": "Part du seigneur"
+    },
+    {
+      "from": "lord",
+      "to": "peasants",
+      "value": "relief",
+      "label": "Secours en cas de disette"
+    },
+    {
+      "from": "peasants",
+      "to": "mouths",
+      "value": "eaten",
+      "label": "Grain mangé par les paysans"
+    },
+    {
+      "from": "peasants",
+      "to": "mouths",
+      "value": "spoilage",
+      "label": "Grain perdu au grenier"
+    },
+    {
+      "from": "lord",
+      "to": "mouths",
+      "value": "lord_consumption",
+      "label": "Grain consommé par le seigneur"
+    },
+    {
+      "from": "lord",
+      "to": "mouths",
+      "value": "lord_spoilage",
+      "label": "Grain perdu chez le seigneur"
+    }
+  ],
+  "scenarios": {
+    "ordinaire": {
+      "label": "Années ordinaires",
+      "overrides": {}
+    },
+    "disette": {
+      "label": "Deux mauvaises récoltes",
+      "overrides": {
+        "shock_loss": 0.3
+      }
+    },
+    "secours": {
+      "label": "Mauvaises récoltes, seigneur secourable",
+      "overrides": {
+        "shock_loss": 0.3,
+        "relief_share": 0.6
+      }
+    },
+    "exigeant": {
+      "label": "Seigneur exigeant",
+      "overrides": {
+        "levy_share": 0.35
+      }
+    },
+    "progres": {
+      "label": "Meilleur rendement",
+      "overrides": {
+        "yield_ratio": 5
+      }
+    }
+  },
+  "view": {
+    "steps": 150,
+    "steps_per_year": 1,
+    "pinned": [
+      "population",
+      "ration",
+      "idle_land",
+      "reserve_months",
+      "lord_reserve"
+    ],
+    "sweep": {
+      "x": "levy_share",
+      "y": "yield_ratio",
+      "z": "population"
+    },
+    "start": "disette",
+    "reference_label": "années ordinaires",
+    "money_unit": "q",
+    "flow_note": "en quintaux de grain par an"
+  }
+}

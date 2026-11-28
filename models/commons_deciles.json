@@ -1,0 +1,932 @@
+{
+  "name": "commons-deciles",
+  "title": "Communs, par tranches de revenu",
+  "description": "Le crédit d'impôt pour les communs, vu tranche de revenu par tranche de revenu : qui le reçoit, qui le finance, et ce que change le fait de le rendre remboursable.",
+  "time_unit": "trimestre",
+  "sectors": {
+    "households": "Ménages",
+    "state": "État",
+    "production": "Production"
+  },
+  "params": {
+    "wage": {
+      "min": 5,
+      "max": 500,
+      "unit": "€/h",
+      "status": "calibrated",
+      "label": "Production par heure travaillée",
+      "doc": "Ce que produit, et donc ce que rapporte, une heure de travail dans chaque tranche. Les valeurs sont choisies pour que la répartition des revenus ressemble à celle de la France : la moitié du bas reçoit environ 20 % du revenu total, les 10 % du haut environ 34 %, et le 1 % du haut environ 10 %. La moyenne correspond à un revenu d'environ 43 000 € par adulte et par an.",
+      "over": "income",
+      "values": [
+        27.8,
+        26.6,
+        26.5,
+        27.4,
+        28.3,
+        33.3,
+        39.4,
+        48.9,
+        66.4,
+        106.0,
+        385.7
+      ]
+    },
+    "work_hours_0": {
+      "over": "income",
+      "values": [
+        70,
+        130,
+        175,
+        205,
+        225,
+        240,
+        255,
+        265,
+        270,
+        275,
+        280
+      ],
+      "min": 0,
+      "max": 550,
+      "unit": "h/trim.",
+      "status": "calibrated",
+      "label": "Heures de travail de départ",
+      "doc": "Le nombre d'heures travaillées par trimestre avant la réforme, en moyenne sur tous les adultes de la tranche, y compris ceux qui ne travaillent pas. C'est ce qui distingue le plus le bas de l'échelle : on y trouve surtout des retraités modestes, des chômeurs et des temps partiels, donc peu d'heures. La moyenne nationale, environ 210 heures par trimestre, correspond à 850 heures par an et par adulte."
+    },
+    "compliance_0": {
+      "value": 0.95,
+      "min": 0.5,
+      "max": 1,
+      "unit": "part",
+      "status": "calibrated",
+      "label": "Consentement à l'impôt de départ",
+      "doc": "La part de l'impôt dû qui est réellement payée au départ, le reste étant perdu en fraude, évitement ou erreurs. À 0,95, l'État encaisse 95 % de ce qu'il devrait. Ce niveau évolue ensuite avec le capital social."
+    },
+    "gift_rate_0": {
+      "min": 0,
+      "max": 0.03,
+      "unit": "part",
+      "status": "calibrated",
+      "label": "Dons en biens, part du revenu",
+      "doc": "La part de son revenu que chaque tranche donne déjà aux communs en biens ou en argent, avant toute incitation. Le profil retenu monte avec le revenu : six fois plus au sommet qu'en bas, en part du revenu. C'est une hypothèse posée à la main, à régler selon ce que vous croyez de la générosité des uns et des autres.",
+      "over": "income",
+      "values": [
+        0.001,
+        0.001,
+        0.0012,
+        0.0014,
+        0.0016,
+        0.0018,
+        0.002,
+        0.0023,
+        0.0027,
+        0.0035,
+        0.006
+      ]
+    },
+    "contrib_hours_0": {
+      "min": 1,
+      "max": 30,
+      "unit": "h/trim.",
+      "status": "calibrated",
+      "label": "Heures bénévoles de départ",
+      "doc": "Le temps que chaque tranche donne déjà aux communs avant la réforme. Environ un Français sur quatre est bénévole dans une association, et cette proportion monte avec le niveau de diplôme ; en revanche les bénévoles modestes, une fois engagés, donnent souvent plus de temps. Le profil retenu monte donc doucement avec le revenu. Il repose sur des enquêtes par diplôme et non par revenu : c'est le paramètre le moins bien étayé du modèle.",
+      "over": "income",
+      "values": [
+        4,
+        5,
+        5.5,
+        5.5,
+        6,
+        6,
+        6.5,
+        7,
+        7.5,
+        7.5,
+        6
+      ]
+    },
+    "hour_value": {
+      "value": 15,
+      "min": 0,
+      "max": 40,
+      "unit": "€/h",
+      "status": "policy",
+      "label": "Valeur de référence d'une heure donnée",
+      "doc": "Le montant auquel l'État évalue une heure donnée au commun pour calculer le crédit d'impôt. Avec 15 € et un crédit de 50 %, chaque heure donnée réduit l'impôt de 7,50 €. Il sert aussi à compter ce que les heures ajoutent au stock du commun."
+    },
+    "depreciation": {
+      "value": 0.03,
+      "min": 0.005,
+      "max": 0.1,
+      "unit": "/trim.",
+      "status": "calibrated",
+      "label": "Usure du commun",
+      "doc": "La part du commun qui se dégrade chaque trimestre s'il n'est pas entretenu : un jardin partagé s'enfriche, un logiciel libre vieillit. À 0,03, il perd 3 % par trimestre, soit environ 11 % par an."
+    },
+    "service_rate": {
+      "value": 0.05,
+      "min": 0,
+      "max": 0.15,
+      "unit": "/trim.",
+      "status": "calibrated",
+      "label": "Services rendus par € de commun",
+      "doc": "Ce que le commun rend à la collectivité chaque trimestre, pour chaque euro de sa valeur. À 0,05, un commun de 1 000 € rend l'équivalent de 50 € de services par trimestre. Ces services ne sont pas vendus : ils n'apparaissent pas dans la production."
+    },
+    "credit_rate": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Taux du crédit sur le temps donné",
+      "doc": "La part de la valeur du temps donné au commun que l'État rembourse sous forme de réduction d'impôt. À 0,5, une heure évaluée à 15 € réduit l'impôt de 7,50 €. Ce taux ne concerne que les heures ; les biens ont le leur."
+    },
+    "policy_start": {
+      "value": 8,
+      "min": 0,
+      "max": 60,
+      "unit": "trim.",
+      "status": "policy",
+      "label": "Trimestre de début du crédit",
+      "doc": "Le moment où la réforme entre en vigueur, compté en trimestres depuis le début de la simulation. À 8, le crédit d'impôt démarre au bout de deux ans. Avant cette date, le modèle tourne sans politique, ce qui laisse voir l'état de départ sur les courbes. Le déplacer décale tous les effets dans le temps sans les changer.",
+      "step": 1
+    },
+    "debt_financing": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Part du manque financée par emprunt",
+      "doc": "Quand le crédit d'impôt coûte plus qu'il ne rapporte, il manque de l'argent pour maintenir les services publics à leur niveau d'avant. Ce levier règle comment combler ce manque. À 0, l'État n'emprunte pas et les services publics baissent. À 1, il emprunte tout ce qui manque : les services sont maintenus, au prix d'une dette."
+    },
+    "repayment_share": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Part de l'excédent qui rembourse",
+      "doc": "Quand le budget dépasse ce qu'il faut pour maintenir les services publics, cet excédent peut soit rembourser la dette, soit améliorer les services. À 0,5, la moitié de l'excédent rembourse. Tant qu'il n'y a pas de dette, ce levier n'a aucun effet."
+    },
+    "interest_rate": {
+      "value": 0.005,
+      "min": 0,
+      "max": 0.03,
+      "unit": "/trim.",
+      "status": "calibrated",
+      "label": "Taux d'intérêt de la dette",
+      "doc": "Ce que l'État paie chaque trimestre aux ménages qui lui ont prêté, pour chaque euro de dette. 0,005 par trimestre font environ 2 % par an. Le taux est fixe : il ne monte pas quand la dette gonfle, ce qui est une simplification."
+    },
+    "incentive_response": {
+      "value": 3,
+      "min": 0,
+      "max": 8,
+      "status": "hypothesis",
+      "label": "Réponse des heures à l'incitation",
+      "doc": "À quel point les gens donnent plus de temps quand le don est récompensé. On compare la récompense d'une heure donnée au salaire net d'une heure travaillée. À 3, une récompense égale à la moitié du salaire net ajoute une fois et demie les heures de départ. À 0, l'argent ne motive personne."
+    },
+    "crowding_out": {
+      "value": 0.6,
+      "min": 0,
+      "max": 2,
+      "status": "hypothesis",
+      "label": "Éviction de la motivation",
+      "doc": "L'effet pervers redouté : payer un geste civique peut le transformer en transaction et décourager ceux qui le faisaient par conviction. À 0, la récompense n'abîme rien. À 1, un crédit de 50 % divise par deux la motivation spontanée ; à 2, il la fait disparaître. C'est l'hypothèse dont le succès de la politique dépend le plus."
+    },
+    "extrinsic_cohesion": {
+      "value": 0.6,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "label": "Cohésion d'une heure incitée",
+      "doc": "Une heure donnée pour obtenir le crédit crée-t-elle autant de lien social qu'une heure donnée par conviction ? À 1, autant. À 0, pas du tout : les gens viennent, pointent et repartent. Entre les deux, une heure incitée compte pour une fraction d'heure."
+    },
+    "from_work_share": {
+      "value": 0.3,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "label": "Part des heures prises au travail",
+      "doc": "Quand quelqu'un donne une heure de plus au commun, d'où vient-elle ? À 0, entièrement de ses loisirs, et la production ne bouge pas. À 1, entièrement de son travail : la production et l'impôt baissent d'autant. À 0,3, 30 % de ces heures sont prises sur le travail."
+    },
+    "gift_response": {
+      "value": 1.5,
+      "min": 0,
+      "max": 5,
+      "status": "hypothesis",
+      "label": "Réponse des dons au crédit",
+      "doc": "À quel point les dons en biens augmentent quand ils ouvrent droit au crédit. À 1,5, un crédit de 50 % augmente les dons de 75 %. À 0, le crédit ne change rien aux dons."
+    },
+    "cohesion_elasticity": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1.5,
+      "status": "hypothesis",
+      "label": "Élasticité du capital social",
+      "doc": "Comment le capital social réagit quand les heures passées ensemble augmentent. À 1, doubler les heures double le capital social. À 0,5, il faut les quadrupler pour le doubler : les premières heures comptent plus que les suivantes. À 0, il ne réagit pas."
+    },
+    "motivation_elasticity": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1.5,
+      "status": "hypothesis",
+      "label": "Élasticité de la motivation",
+      "doc": "À quel point vivre dans une société plus soudée donne envie de s'engager. C'est ce qui peut créer un cercle vertueux : plus de lien, plus d'envie de donner, donc encore plus de lien. À 0, la boucle est coupée. Plus la valeur est haute, plus la boucle s'emballe, dans un sens comme dans l'autre."
+    },
+    "compliance_elasticity": {
+      "value": 0.1,
+      "min": 0,
+      "max": 0.5,
+      "status": "hypothesis",
+      "label": "Élasticité du consentement",
+      "doc": "À quel point la cohésion sociale améliore le paiement de l'impôt. L'idée : on fraude moins quand on a confiance dans les autres et dans les institutions. À 0, aucun lien. À 0,1, un capital social en hausse de 50 % améliore le consentement d'environ 4 %."
+    },
+    "tau_motivation": {
+      "value": 12,
+      "min": 1,
+      "max": 60,
+      "unit": "trim.",
+      "status": "hypothesis",
+      "label": "Inertie de la motivation",
+      "doc": "Le temps que met la motivation à s'ajuster à une situation nouvelle, en trimestres. À 12, elle parcourt en trois ans environ les deux tiers du chemin vers sa nouvelle valeur. Plus ce temps est long, plus les effets de l'éviction ou du cercle vertueux tardent à apparaître.",
+      "step": 1
+    },
+    "tau_cohesion": {
+      "value": 20,
+      "min": 1,
+      "max": 80,
+      "unit": "trim.",
+      "status": "hypothesis",
+      "label": "Inertie du capital social",
+      "doc": "Le temps que met le capital social à se construire ou à se défaire, en trimestres. À 20, il parcourt en cinq ans environ les deux tiers du chemin. La confiance se bâtit lentement : c'est ce qui explique que la réforme coûte tout de suite et ne rapporte que plus tard.",
+      "step": 1
+    },
+    "other_tax_rate": {
+      "value": 0.414,
+      "min": 0,
+      "max": 0.6,
+      "unit": "part",
+      "status": "policy",
+      "label": "Autres prélèvements",
+      "doc": "Tout ce que l'État prélève en dehors de l'impôt sur le revenu : TVA, cotisations sociales, CSG, taxes diverses. C'est de très loin l'essentiel des prélèvements. Le même taux s'applique ici à toutes les tranches, ce qui est proche de ce qu'on observe. Le crédit d'impôt ne peut pas venir en déduction de ces prélèvements."
+    },
+    "income_tax_rate": {
+      "over": "income",
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0.006,
+        0.01,
+        0.015,
+        0.021,
+        0.026,
+        0.065,
+        0.108
+      ],
+      "min": 0,
+      "max": 0.3,
+      "unit": "part",
+      "status": "policy",
+      "label": "Taux d'impôt sur le revenu",
+      "doc": "La part de son revenu que chaque tranche paie en impôt sur le revenu. Les valeurs reproduisent trois faits : moins de la moitié des foyers paient cet impôt, les 10 % les plus aisés en acquittent environ les trois quarts, et il ne représente au total que 3 à 4 % du revenu national. C'est sur cet impôt, et sur lui seul, que s'impute le crédit."
+    },
+    "refundable": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "0 ou 1",
+      "status": "policy",
+      "label": "Crédit remboursable",
+      "doc": "À 0, le crédit ne peut que réduire l'impôt sur le revenu : qui n'en paie pas ne reçoit rien, et qui en paie peu ne reçoit que jusqu'à hauteur de son impôt. À 1, l'État verse la différence : chacun reçoit la totalité du crédit auquel ses dons ouvrent droit."
+    },
+    "tau_access": {
+      "value": 4,
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "unit": "trim.",
+      "status": "hypothesis",
+      "label": "Temps pour savoir si le crédit profite",
+      "doc": "Le temps qu'il faut à un ménage pour constater, sur sa feuille d'impôt, si le crédit lui rapporte vraiment quelque chose. À 4, il lui faut environ un an. Passé ce délai, ceux qui ne reçoivent rien cessent de répondre à l'incitation."
+    },
+    "goods_credit_rate": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Taux du crédit sur les biens donnés",
+      "doc": "La part de la valeur des biens ou de l'argent donnés au commun que l'État rembourse. À 0,5, donner 100 € réduit l'impôt de 50 €. Le distinguer du taux sur le temps permet de choisir ce qu'on veut encourager : des mains, ou des moyens. À titre de repère, la réduction d'impôt française pour les dons aux associations est de 66 %."
+    },
+    "substitution": {
+      "value": 1,
+      "min": 0,
+      "max": 2,
+      "status": "hypothesis",
+      "label": "Propension à remplacer le temps par de l'argent",
+      "doc": "Quand les dons en biens ouvrent droit au crédit, celui dont l'heure vaut cher peut préférer faire un chèque plutôt que venir. À 0, personne ne fait ce calcul et temps et biens restent indépendants. À 1, une tranche dont l'heure vaut dix fois la valeur de référence remplace, avec un crédit de 50 % sur les biens, près de la moitié de ses heures par un don. C'est l'hypothèse qui porte l'idée que les modestes donnent des heures et les aisés de l'argent."
+    }
+  },
+  "stocks": {
+    "commons_stock": {
+      "unit": "€",
+      "status": "accounting",
+      "label": "Stock du commun",
+      "init": "(hour_value * mean(contrib_hours_0) + mean(gift_rate_0 * wage * work_hours_0)) / depreciation",
+      "delta": "hour_value * mean(hours_contrib) + gifts_total - depreciation * commons_stock",
+      "doc": "La valeur accumulée des biens communs : équipements, lieux, savoirs, logiciels, tout ce que les contributions ont construit. Il grossit des heures et des biens donnés, et s'use avec le temps. Sa valeur d'aujourd'hui dépend de tout ce qui s'est passé avant, ce qui explique qu'il mette des années à se constituer.",
+      "better": "higher"
+    },
+    "social_capital": {
+      "unit": "indice",
+      "status": "hypothesis",
+      "label": "Capital social",
+      "init": "1",
+      "delta": "(social_target - social_capital) / tau_cohesion",
+      "doc": "Une mesure de la cohésion : confiance entre les gens, habitude de coopérer, densité des liens. C'est un indice sans unité, où 1 représente le niveau d'avant la réforme. Il se rapproche lentement du niveau que justifient les heures passées ensemble. C'est la notion la plus fragile du modèle, parce qu'elle ne se mesure pas directement dans la réalité.",
+      "better": "higher"
+    },
+    "public_debt": {
+      "unit": "€",
+      "status": "accounting",
+      "label": "Dette publique",
+      "holder": "households",
+      "issuer": "state",
+      "init": "0",
+      "delta": "borrowing - repayment",
+      "doc": "Ce que l'État doit aux ménages qui lui ont prêté. Elle augmente des emprunts et diminue des remboursements. C'est à la fois une dette pour l'État et une épargne pour les ménages : le moteur vérifie à chaque trimestre que les deux côtés concordent.",
+      "better": "lower"
+    },
+    "motivation": {
+      "unit": "indice",
+      "status": "hypothesis",
+      "label": "Motivation intrinsèque",
+      "init": "1",
+      "delta": "(motivation_target - motivation) / tau_motivation",
+      "doc": "L'envie de donner de son temps sans rien attendre en retour, suivie pour chaque tranche. Indice où 1 représente le niveau de départ. Elle n'est abîmée par le crédit que dans les tranches qui le touchent réellement.",
+      "better": "higher",
+      "over": "income"
+    },
+    "access": {
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Accès effectif au crédit",
+      "over": "income",
+      "better": "higher",
+      "init": "1",
+      "delta": "(access_target - access) / tau_access",
+      "doc": "La part du crédit théorique que chaque tranche touche réellement, telle qu'elle a fini par le constater. À 1, elle reçoit tout. À 0, elle ne reçoit rien, parce qu'elle ne paie pas d'impôt sur le revenu et que le crédit n'est pas remboursable. C'est ce chiffre, et non le taux affiché, qui motive ou non à donner."
+    }
+  },
+  "vars": {
+    "credit": {
+      "expr": "credit_rate * step(t, policy_start)",
+      "unit": "part",
+      "status": "policy",
+      "label": "Crédit sur le temps en vigueur",
+      "doc": "Le taux de crédit réellement appliqué à un instant donné : zéro avant la date de début, puis le taux choisi. C'est l'interrupteur qui déclenche la réforme en cours de simulation."
+    },
+    "credit_goods": {
+      "expr": "goods_credit_rate * step(t, policy_start)",
+      "status": "policy",
+      "label": "Crédit sur les biens en vigueur",
+      "doc": "Le taux de crédit sur les biens réellement appliqué à un instant donné : zéro avant la date de début, puis le taux choisi.",
+      "unit": "part"
+    },
+    "net_wage": {
+      "expr": "wage * (1 - other_tax_rate - income_tax_rate)",
+      "status": "accounting",
+      "label": "Salaire net horaire",
+      "doc": "Ce qu'il reste d'une heure de travail après tous les prélèvements, dans chaque tranche. Il sert de point de comparaison : la même récompense par heure donnée pèse beaucoup plus lourd pour qui gagne peu.",
+      "unit": "€/h",
+      "over": "income"
+    },
+    "hours_intrinsic": {
+      "expr": "contrib_hours_0 * motivation",
+      "status": "hypothesis",
+      "label": "Heures données par conviction",
+      "doc": "Les heures que les gens donnent sans considération pour le crédit d'impôt. Elles suivent la motivation intrinsèque : si celle-ci baisse de 20 %, ces heures baissent de 20 %.",
+      "unit": "h/trim.",
+      "over": "income",
+      "better": "higher"
+    },
+    "hours_extrinsic": {
+      "expr": "incentive_response * contrib_hours_0 * credit * access * hour_value / net_wage",
+      "status": "hypothesis",
+      "label": "Heures données pour le crédit",
+      "doc": "Les heures supplémentaires que le crédit fait apparaître dans chaque tranche. Elles dépendent de la récompense réellement touchée (le taux du crédit multiplié par l'accès effectif) comparée au salaire net. Une tranche modeste y est très sensible si elle touche le crédit, et pas du tout si elle n'y a pas accès.",
+      "unit": "h/trim.",
+      "over": "income"
+    },
+    "hours_wanted": {
+      "expr": "hours_intrinsic + hours_extrinsic",
+      "status": "accounting",
+      "label": "Heures qu'on donnerait sans arbitrage",
+      "doc": "Les heures que chaque tranche donnerait si elle ne pouvait pas remplacer son temps par de l'argent : celles données par conviction, plus celles que le crédit sur le temps fait apparaître.",
+      "unit": "h/trim.",
+      "over": "income"
+    },
+    "swap_share": {
+      "expr": "min(1, substitution * credit_goods * access * max(0, 1 - hour_value / net_wage))",
+      "status": "hypothesis",
+      "label": "Part du temps remplacée par un don",
+      "doc": "La part de ses heures que chaque tranche préfère remplacer par un don en argent. Elle est nulle sans crédit sur les biens, nulle pour qui n'y a pas accès, et d'autant plus forte que l'heure de travail de la tranche vaut plus que la valeur de référence d'une heure donnée.",
+      "unit": "part",
+      "over": "income",
+      "better": "lower"
+    },
+    "hours_swapped": {
+      "expr": "swap_share * hours_wanted",
+      "status": "hypothesis",
+      "label": "Heures remplacées par un don",
+      "doc": "Les heures que chaque tranche ne donne pas parce qu'elle a préféré donner de l'argent à la place.",
+      "unit": "h/trim.",
+      "over": "income"
+    },
+    "hours_contrib": {
+      "expr": "hours_wanted - hours_swapped",
+      "status": "accounting",
+      "label": "Heures données au commun",
+      "doc": "Les heures réellement données : celles qu'on donnerait sans arbitrage, moins celles remplacées par un don en argent. C'est ce que l'administration verrait dans les déclarations.",
+      "unit": "h/trim.",
+      "over": "income",
+      "better": "higher"
+    },
+    "hours_work": {
+      "expr": "work_hours_0 - from_work_share * (hours_contrib - contrib_hours_0)",
+      "status": "hypothesis",
+      "label": "Heures travaillées",
+      "doc": "Les heures de travail rémunéré. Elles baissent quand une partie du temps donné au commun est prise sur le travail.",
+      "unit": "h/trim.",
+      "over": "income"
+    },
+    "income": {
+      "expr": "wage * hours_work",
+      "status": "calibrated",
+      "label": "Revenu avant impôt",
+      "doc": "Ce que gagne un adulte de chaque tranche en un trimestre : son salaire horaire multiplié par ses heures de travail.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "output": {
+      "expr": "mean(income)",
+      "status": "accounting",
+      "label": "Production",
+      "doc": "La richesse marchande produite en un trimestre, en moyenne par adulte : c'est la moyenne des revenus de toutes les tranches. C'est ici que le modèle passe du détail par tranche au total.",
+      "unit": "€/trim.",
+      "better": "higher"
+    },
+    "income_share": {
+      "expr": "income / output",
+      "status": "accounting",
+      "label": "Revenu relatif à la moyenne",
+      "doc": "Le revenu de chaque tranche comparé au revenu moyen. À 2, la tranche gagne le double de la moyenne. Il sert à répartir ce qui suit les revenus, comme l'épargne.",
+      "unit": "rapport",
+      "over": "income"
+    },
+    "compliance": {
+      "expr": "min(1, compliance_0 * social_capital ^ compliance_elasticity)",
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Consentement à l'impôt",
+      "doc": "La part de l'impôt dû qui est effectivement payée. Elle part de son niveau initial et s'améliore quand le capital social monte, sans pouvoir dépasser 100 %.",
+      "better": "higher"
+    },
+    "income_tax": {
+      "expr": "income_tax_rate * compliance * income",
+      "status": "accounting",
+      "label": "Impôt sur le revenu dû",
+      "doc": "L'impôt sur le revenu de chaque tranche, avant crédit. C'est le plafond de ce qu'un crédit non remboursable peut lui rapporter.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "other_tax": {
+      "expr": "other_tax_rate * compliance * income",
+      "status": "accounting",
+      "label": "Autres prélèvements payés",
+      "doc": "Ce que chaque tranche paie en TVA, cotisations et autres taxes.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "tax": {
+      "expr": "mean(income_tax + other_tax)",
+      "status": "accounting",
+      "label": "Impôt perçu",
+      "doc": "Ce que l'État encaisse en moyenne par adulte, toutes tranches et tous prélèvements confondus, avant de verser le crédit.",
+      "unit": "€/trim."
+    },
+    "gifts": {
+      "expr": "gift_rate_0 * income * (1 + gift_response * credit_goods * access) + hours_swapped * net_wage",
+      "status": "hypothesis",
+      "label": "Biens et argent donnés au commun",
+      "doc": "Ce que chaque tranche donne autrement qu'en temps. Deux parts : sa générosité habituelle, proportionnelle à son revenu et stimulée par le crédit sur les biens ; et ce qu'elle donne à la place des heures qu'elle a choisi de ne pas faire. Hypothèse : pour chaque heure remplacée, elle donne ce que cette heure lui rapporte en salaire net.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "gifts_total": {
+      "expr": "mean(gifts)",
+      "status": "accounting",
+      "label": "Biens donnés, en moyenne",
+      "doc": "La moyenne des biens donnés au commun sur toutes les tranches. C'est ce chiffre qui entre dans les comptes et dans le stock du commun.",
+      "unit": "€/trim."
+    },
+    "credit_wanted": {
+      "expr": "credit * hour_value * hours_contrib + credit_goods * gifts",
+      "status": "accounting",
+      "label": "Crédit auquel les dons ouvrent droit",
+      "doc": "Ce que chaque tranche pourrait déduire de son impôt d'après ses dons : le taux sur le temps appliqué à la valeur des heures données, plus le taux sur les biens appliqué aux biens donnés.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "credit_received": {
+      "expr": "refundable * credit_wanted + (1 - refundable) * min(credit_wanted, income_tax)",
+      "status": "policy",
+      "label": "Crédit réellement reçu",
+      "doc": "Ce que chaque tranche touche vraiment. Si le crédit est remboursable, c'est tout ce à quoi elle a droit. Sinon, c'est plafonné par son impôt sur le revenu : zéro pour qui n'en paie pas.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "credit_paid": {
+      "expr": "mean(credit_received)",
+      "status": "accounting",
+      "label": "Crédit d'impôt versé",
+      "doc": "Ce que la réforme coûte à l'État chaque trimestre, en moyenne par adulte : la moyenne de ce que reçoivent les dix tranches.",
+      "unit": "€/trim."
+    },
+    "access_target": {
+      "expr": "refundable + (1 - refundable) * if(credit_wanted > 0, min(1, income_tax / credit_wanted), 1)",
+      "status": "hypothesis",
+      "label": "Accès au crédit constaté",
+      "doc": "La part du crédit théorique que chaque tranche touche ce trimestre : 1 si le crédit est remboursable, sinon le rapport entre son impôt et le crédit auquel elle aurait droit, plafonné à 1.",
+      "unit": "part",
+      "over": "income"
+    },
+    "interest": {
+      "expr": "interest_rate * public_debt",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Intérêts de la dette",
+      "doc": "Ce que l'État verse chaque trimestre aux ménages qui lui ont prêté. Plus la dette est lourde, plus les intérêts pèsent sur le budget, ce qui peut obliger à emprunter encore : c'est l'effet boule de neige.",
+      "better": "lower"
+    },
+    "budget": {
+      "expr": "tax - credit_paid - interest",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Budget avant emprunt",
+      "doc": "Ce dont l'État dispose pour les services publics une fois payés le crédit d'impôt et les intérêts de la dette, avant tout emprunt ou remboursement."
+    },
+    "services_target": {
+      "expr": "compliance_0 * mean((other_tax_rate + income_tax_rate) * wage * work_hours_0)",
+      "unit": "€/trim.",
+      "status": "policy",
+      "label": "Services publics à maintenir",
+      "doc": "Le niveau de services publics que l'État s'efforce de maintenir : celui d'avant la réforme. Il sert de repère pour décider s'il faut emprunter (budget en dessous) ou si l'on peut rembourser (budget au-dessus)."
+    },
+    "borrowing": {
+      "expr": "debt_financing * max(0, services_target - budget)",
+      "unit": "€/trim.",
+      "status": "policy",
+      "label": "Emprunt du trimestre",
+      "doc": "Ce que l'État emprunte ce trimestre pour combler l'écart entre son budget et les services à maintenir, selon la part fixée par le levier d'emprunt. Nul quand le budget suffit.",
+      "better": "lower"
+    },
+    "repayment": {
+      "expr": "min(public_debt, repayment_share * max(0, budget - services_target))",
+      "unit": "€/trim.",
+      "status": "policy",
+      "label": "Remboursement du trimestre",
+      "doc": "Ce que l'État rembourse ce trimestre quand son budget dépasse les services à maintenir. Il ne peut pas rembourser plus que ce qu'il doit."
+    },
+    "public_services": {
+      "expr": "budget + borrowing - repayment",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Services publics financés",
+      "doc": "Ce que l'État dépense réellement en écoles, soins, routes et autres services : son budget, plus ce qu'il emprunte, moins ce qu'il rembourse.",
+      "better": "higher"
+    },
+    "debt_ratio": {
+      "expr": "public_debt / (4 * output)",
+      "unit": "part du PIB annuel",
+      "status": "accounting",
+      "label": "Dette publique rapportée au PIB",
+      "doc": "La dette comparée à la production d'une année, façon habituelle de juger si elle est lourde. 0,6 signifie une dette égale à 60 % du PIB annuel.",
+      "better": "lower"
+    },
+    "disposable_income": {
+      "expr": "income - income_tax - other_tax + credit_received + interest * income_share",
+      "status": "accounting",
+      "label": "Revenu disponible",
+      "doc": "Ce que chaque tranche a en poche : son revenu, moins tous les prélèvements, plus le crédit reçu et sa part des intérêts de la dette publique. Les intérêts sont répartis comme les revenus, ce qui est une simplification.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "household_saving": {
+      "expr": "(borrowing - repayment) * income_share",
+      "status": "hypothesis",
+      "label": "Épargne prêtée à l'État",
+      "doc": "Ce que chaque tranche prête à l'État quand il emprunte. Hypothèse simplificatrice : l'effort est réparti comme les revenus.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "consumption": {
+      "expr": "disposable_income - gifts - household_saving",
+      "status": "accounting",
+      "label": "Consommation",
+      "doc": "Ce que chaque tranche dépense pour elle-même : son revenu disponible, moins les biens donnés au commun, moins ce qu'elle prête à l'État.",
+      "unit": "€/trim.",
+      "over": "income"
+    },
+    "consumption_total": {
+      "expr": "mean(consumption)",
+      "status": "accounting",
+      "label": "Consommation moyenne",
+      "doc": "La moyenne de la consommation sur toutes les tranches, pour les comptes.",
+      "unit": "€/trim.",
+      "better": "higher"
+    },
+    "commons_services": {
+      "expr": "service_rate * commons_stock",
+      "unit": "€/trim.",
+      "status": "calibrated",
+      "label": "Services rendus par le commun",
+      "doc": "La valeur de ce que le commun apporte chaque trimestre : un atelier partagé qui évite d'acheter des outils, une crèche parentale, une encyclopédie libre. Ce n'est pas de l'argent échangé, c'est une estimation de l'utilité rendue.",
+      "better": "higher"
+    },
+    "living_standard": {
+      "expr": "consumption + public_services + commons_services",
+      "status": "accounting",
+      "label": "Niveau de vie élargi",
+      "doc": "Ce dont dispose chaque tranche : sa consommation, plus les services publics et les services du commun. Ces deux derniers sont supposés profiter également à tous, ce qui pèse proportionnellement plus pour les tranches modestes.",
+      "unit": "€/trim.",
+      "over": "income",
+      "better": "higher"
+    },
+    "extended_income": {
+      "expr": "mean(living_standard)",
+      "status": "accounting",
+      "label": "Revenu élargi",
+      "doc": "Un indicateur de niveau de vie plus large que le PIB : la consommation, plus les services publics, plus les services rendus par le commun. Il ne compte pas le temps de loisir perdu, ce qui le rend un peu trop favorable à la réforme.",
+      "unit": "€/trim.",
+      "better": "higher"
+    },
+    "deadweight": {
+      "expr": "if(credit > 0, mean(hours_intrinsic * (1 - swap_share)) / mean(hours_contrib), 0)",
+      "status": "accounting",
+      "label": "Effet d'aubaine",
+      "doc": "La part du crédit d'impôt qui récompense des heures qui auraient été données de toute façon. À 0,44, 44 % de ce que verse l'État ne change aucun comportement. C'est le coût inévitable d'une incitation qui ne sait pas distinguer les convaincus des autres.",
+      "unit": "part",
+      "better": "lower"
+    },
+    "effective_hours": {
+      "expr": "mean((hours_intrinsic + extrinsic_cohesion * hours_extrinsic) * (1 - swap_share))",
+      "status": "hypothesis",
+      "label": "Heures qui créent du lien",
+      "doc": "Les heures comptées selon le lien social qu'elles produisent : une heure donnée par conviction compte pleinement, une heure incitée pour une fraction, et une heure remplacée par un chèque ne compte pas du tout. C'est par là qu'un don en argent, utile au commun, ne fait rien pour la cohésion.",
+      "unit": "h/trim."
+    },
+    "social_target": {
+      "expr": "(effective_hours / mean(contrib_hours_0)) ^ cohesion_elasticity",
+      "status": "hypothesis",
+      "label": "Capital social visé",
+      "doc": "Le niveau de capital social que justifierait le volume actuel d'heures qui créent du lien, si on lui laissait le temps de s'installer. Le capital social réel s'en rapproche progressivement.",
+      "unit": "indice"
+    },
+    "motivation_target": {
+      "expr": "social_capital ^ motivation_elasticity * max(0, 1 - crowding_out * credit * access)",
+      "status": "hypothesis",
+      "label": "Motivation visée",
+      "doc": "Le niveau vers lequel tend la motivation de chaque tranche : tiré vers le haut par le capital social, vers le bas par l'éviction, qui ne joue que là où le crédit est réellement touché.",
+      "unit": "indice",
+      "over": "income"
+    },
+    "credit_top_share": {
+      "expr": "top_share(credit_received, 2)",
+      "status": "accounting",
+      "label": "Part du crédit reçue par les 10 % du haut",
+      "doc": "Sur 100 € de crédit versés par l'État, combien vont aux 10 % les plus aisés (les deux dernières tranches). À 0,1, le crédit est réparti comme la population. Au-dessus, il profite surtout au haut de l'échelle.",
+      "unit": "part du total",
+      "better": "lower"
+    },
+    "credit_bottom_share": {
+      "expr": "bottom_share(credit_received, 5)",
+      "status": "accounting",
+      "label": "Part du crédit reçue par la moitié du bas",
+      "doc": "Sur 100 € de crédit versés par l'État, combien vont aux 50 % les plus modestes (les cinq premières tranches). À 0,5, le crédit est réparti comme la population.",
+      "unit": "part du total",
+      "better": "higher"
+    },
+    "inequality": {
+      "expr": "gini(living_standard)",
+      "status": "accounting",
+      "label": "Inégalité des niveaux de vie",
+      "doc": "L'indice de Gini des niveaux de vie élargis : 0 si toutes les tranches vivent pareil, plus il monte, plus l'écart se creuse. C'est l'indicateur à regarder pour savoir si la réforme resserre ou étire la société.",
+      "unit": "indice de Gini",
+      "better": "lower"
+    },
+    "top_bottom_ratio": {
+      "expr": "at(living_standard, 10) / at(living_standard, 1)",
+      "status": "accounting",
+      "label": "Niveau de vie de la tranche 90-99 rapporté à D1",
+      "doc": "Combien de fois le niveau de vie de la tranche 90-99 (les 10 % du haut sans le 1 % du sommet) contient celui de la tranche la plus modeste.",
+      "unit": "rapport",
+      "better": "lower"
+    },
+    "hours_gap": {
+      "expr": "at(hours_contrib, 1) / at(hours_contrib, 10)",
+      "status": "accounting",
+      "label": "Heures données par D1 rapportées à la tranche 90-99",
+      "doc": "Le temps donné aux communs par la tranche la plus modeste, comparé à la plus aisée. En dessous de 1, les communs sont surtout l'affaire du haut de l'échelle, ce qui limite le brassage social.",
+      "unit": "rapport",
+      "better": "higher"
+    },
+    "income_top10_share": {
+      "expr": "top_share(income, 2)",
+      "unit": "part du total",
+      "status": "calibrated",
+      "label": "Part des revenus des 10 % du haut",
+      "doc": "La part du revenu total que reçoivent les 10 % les plus aisés. Elle sert de point de contrôle : le modèle doit retomber sur environ 0,34, l'ordre de grandeur mesuré en France avant impôts."
+    },
+    "income_bottom50_share": {
+      "expr": "bottom_share(income, 5)",
+      "unit": "part du total",
+      "status": "calibrated",
+      "label": "Part des revenus de la moitié du bas",
+      "doc": "La part du revenu total que reçoit la moitié la plus modeste de la population. Point de contrôle : environ 0,20 en France avant impôts."
+    },
+    "gift_mix": {
+      "expr": "gifts / (gifts + hour_value * hours_contrib)",
+      "status": "accounting",
+      "label": "Part du don faite en biens",
+      "doc": "Dans tout ce que donne une tranche, la part qui passe par des biens ou de l'argent plutôt que par du temps, les heures étant comptées à leur valeur de référence. Proche de 0, la tranche donne des mains ; proche de 1, elle donne des moyens.",
+      "unit": "part",
+      "over": "income"
+    },
+    "goods_top10_share": {
+      "expr": "top_share(gifts, 2)",
+      "status": "accounting",
+      "label": "Part des biens donnés venant des 10 % du haut",
+      "doc": "Sur 100 € de biens et d'argent donnés aux communs, combien viennent des 10 % les plus aisés.",
+      "unit": "part du total"
+    },
+    "hours_top10_share": {
+      "expr": "top_share(hours_contrib, 2)",
+      "status": "accounting",
+      "label": "Part des heures données venant des 10 % du haut",
+      "doc": "Sur 100 heures données aux communs, combien viennent des 10 % les plus aisés. À 0,1, ils donnent autant de temps que les autres. En dessous, les communs se font sans eux.",
+      "unit": "part du total"
+    }
+  },
+  "flows": [
+    {
+      "from": "production",
+      "to": "households",
+      "value": "output",
+      "label": "Revenus de la production"
+    },
+    {
+      "from": "households",
+      "to": "state",
+      "value": "tax",
+      "label": "Impôts et prélèvements"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "credit_paid",
+      "label": "Crédit d'impôt communs"
+    },
+    {
+      "from": "households",
+      "to": "production",
+      "value": "consumption_total",
+      "label": "Consommation des ménages"
+    },
+    {
+      "from": "households",
+      "to": "production",
+      "value": "gifts_total",
+      "label": "Biens achetés puis donnés au commun"
+    },
+    {
+      "from": "state",
+      "to": "production",
+      "value": "public_services",
+      "label": "Dépense publique"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "interest",
+      "label": "Intérêts de la dette publique"
+    }
+  ],
+  "scenarios": {
+    "baseline": {
+      "label": "Sans politique",
+      "overrides": {}
+    },
+    "non_remboursable": {
+      "label": "Crédit 50 %, non remboursable",
+      "overrides": {
+        "credit_rate": 0.5,
+        "goods_credit_rate": 0.5
+      }
+    },
+    "remboursable": {
+      "label": "Crédit 50 %, remboursable",
+      "overrides": {
+        "credit_rate": 0.5,
+        "goods_credit_rate": 0.5,
+        "refundable": 1
+      }
+    },
+    "temps_seul": {
+      "label": "Remboursable, sur le temps seul",
+      "overrides": {
+        "credit_rate": 0.5,
+        "refundable": 1
+      }
+    },
+    "biens_seuls": {
+      "label": "Remboursable, sur les biens seuls",
+      "overrides": {
+        "goods_credit_rate": 0.5,
+        "refundable": 1
+      }
+    }
+  },
+  "guide": [
+    "C'est le modèle du crédit d'impôt pour les communs, mais la population n'y est plus un adulte moyen. Elle est découpée en onze tranches de revenu : neuf dixièmes de D1 (les 10 % les plus modestes) à D9, puis le dixième du haut coupé en deux, la tranche 90-99 (9 % de la population) et le 1 % du sommet.",
+    "Le découpage isole le sommet parce que c'est là que se concentrent les revenus et l'impôt sur le revenu. Les tranches n'ont donc pas toutes le même poids, et les moyennes en tiennent compte.",
+    "Quatre choses distinguent les tranches : ce que rapporte une heure de travail, le nombre d'heures travaillées, le temps déjà donné aux communs, et l'impôt sur le revenu. Les autres prélèvements (TVA, cotisations, CSG) pèsent au même taux sur tout le monde.",
+    "La question centrale : un crédit d'impôt réduit l'impôt sur le revenu, et celui qui n'en paie pas n'a rien à réduire. Or les quatre premières tranches n'en paient pas et les deux suivantes très peu. Le levier « Crédit remboursable » décide si l'État verse quand même la différence. Sans cela, le modèle suppose que ceux qui ne reçoivent rien finissent par le savoir et cessent de répondre à l'incitation.",
+    "Temps ou argent : le crédit a deux taux, un pour les heures et un pour les biens. Les tranches modestes répondent surtout en heures, parce que la récompense pèse lourd face à leur salaire. Les tranches aisées peuvent préférer remplacer leurs heures par un don, et seules les heures créent du lien social. Les scénarios « sur le temps seul » et « sur les biens seuls » permettent de comparer ce que chaque taux encourage.",
+    "Les nœuds dessinés en pile sont détaillés par tranche : leur valeur est une colonne de onze nombres, et leur formule s'applique à chaque tranche. Les fonctions mean(), top_share() ou gini() ramènent une colonne à un seul nombre, pour les comptes de l'État ou pour mesurer les inégalités.",
+    "D'où viennent les chiffres : la répartition des revenus suit les ordres de grandeur de la World Inequality Database pour 2023 (moitié du bas 20 %, 10 % du haut 34 %, 1 % du haut environ 10 %) ; l'impôt sur le revenu suit ceux de la DGFiP (environ 44 % de foyers imposés, trois quarts de l'impôt payés par les 10 % les plus aisés) ; le bénévolat s'inspire des enquêtes Recherches et Solidarités. C'est une approximation grossière, ajustée à la main sur quelques repères, pas un calibrage.",
+    "Ce que le modèle ignore : la composition des ménages, les prestations sociales, le patrimoine, et le fait qu'en bas de l'échelle une grande part du revenu vient de pensions et d'allocations et non du travail."
+  ],
+  "view": {
+    "steps": 120,
+    "steps_per_year": 4,
+    "pinned": [
+      "hours_contrib",
+      "social_capital",
+      "commons_stock",
+      "goods_top10_share",
+      "hours_top10_share"
+    ],
+    "sweep": {
+      "x": "credit_rate",
+      "y": "goods_credit_rate",
+      "z": "social_capital"
+    },
+    "start": "remboursable",
+    "reference_label": "modèle d'origine, sans politique",
+    "money_unit": "€",
+    "flow_note": "par adulte et par trimestre"
+  },
+  "dimensions": {
+    "income": {
+      "label": "Tranche de revenu",
+      "labels": [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8",
+        "D9",
+        "90-99",
+        "Top 1"
+      ],
+      "weights": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.09,
+        0.01
+      ]
+    }
+  },
+  "units": {
+    "part du total": "une proportion du total, entre 0 et 1.",
+    "indice de Gini": "un indice d'inégalité : 0 si tout le monde a autant, proche de 1 si une seule tranche a tout.",
+    "rapport": "combien de fois une valeur en contient une autre."
+  },
+  "version": 3
+}

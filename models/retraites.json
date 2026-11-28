@@ -1,0 +1,334 @@
+{
+  "name": "retraites-repartition",
+  "title": "Retraites par répartition",
+  "description": "Un régime de retraite par répartition face à l'allongement de la vie. Effectifs en millions, montants en milliards d'euros, un pas par an.",
+  "time_unit": "an",
+  "guide": [
+    "Dans un régime par répartition, les cotisations prélevées sur les salaires d'une année paient les pensions de la même année. Il n'y a pas de cagnotte individuelle : tout repose sur le rapport entre le nombre d'actifs et le nombre de retraités.",
+    "Le modèle suit deux populations pendant 40 ans. Chaque année, des jeunes entrent dans la vie active, des actifs partent à la retraite, des retraités meurent. L'espérance de vie augmente lentement, donc les retraites durent plus longtemps et les retraités deviennent plus nombreux.",
+    "La caisse encaisse les cotisations et verse les pensions. L'écart s'accumule dans ses réserves, qui deviennent une dette quand elles passent sous zéro. Une dette coûte des intérêts, ce qui creuse encore l'écart.",
+    "Trois leviers permettent de rééquilibrer : l'âge de départ, le taux de cotisation et le niveau des pensions. Chacun fait porter l'effort sur un groupe différent. L'onglet Sensibilité montre comment deux d'entre eux se combinent.",
+    "C'est une ébauche pour montrer que le moteur traite un autre sujet, pas une étude du système français. Les ordres de grandeur sont plausibles, mais le modèle ignore le chômage, la croissance des salaires, les carrières incomplètes et le fait qu'un changement d'âge s'applique génération par génération."
+  ],
+  "units": {
+    "M": "des millions de personnes.",
+    "M/an": "des millions de personnes par an.",
+    "ans": "un âge ou une durée en années.",
+    "an/an": "des années gagnées par année écoulée.",
+    "k€/an": "des milliers d'euros par personne et par an.",
+    "Md€": "des milliards d'euros.",
+    "Md€/an": "des milliards d'euros par an.",
+    "/an": "une proportion par an : 0,02 veut dire 2 % par an.",
+    "années de pensions": "un nombre d'années de pensions que les réserves pourraient payer."
+  },
+  "sectors": {
+    "workers": "Actifs",
+    "fund": "Caisse de retraite",
+    "retirees": "Retraités",
+    "production": "Reste de l'économie"
+  },
+  "params": {
+    "entrants": {
+      "value": 0.72,
+      "min": 0.4,
+      "max": 1,
+      "unit": "M/an",
+      "status": "calibrated",
+      "label": "Entrées dans la vie active",
+      "doc": "Le nombre de personnes qui commencent à travailler chaque année, en millions. Il dépend des naissances vingt ans plus tôt et de l'immigration. Ici il reste constant, ce qui isole l'effet de l'allongement de la vie."
+    },
+    "entry_age": {
+      "value": 22,
+      "min": 16,
+      "max": 28,
+      "step": 1,
+      "unit": "ans",
+      "status": "calibrated",
+      "label": "Âge d'entrée dans la vie active",
+      "doc": "L'âge moyen auquel on commence à cotiser. Avec l'âge de départ, il fixe la durée d'une carrière."
+    },
+    "retirement_age_0": {
+      "value": 64,
+      "min": 58,
+      "max": 70,
+      "step": 1,
+      "unit": "ans",
+      "status": "calibrated",
+      "label": "Âge de départ avant la simulation",
+      "doc": "L'âge de départ en vigueur jusqu'ici. Il ne sert qu'à calculer combien d'actifs et de retraités il y a au départ. Pour tester une réforme, c'est l'autre âge de départ qu'il faut régler."
+    },
+    "retirement_age": {
+      "value": 64,
+      "min": 58,
+      "max": 70,
+      "step": 0.5,
+      "unit": "ans",
+      "status": "policy",
+      "label": "Âge de départ à la retraite",
+      "doc": "Le premier levier. Le repousser allonge les carrières et raccourcit les retraites : il y a plus de cotisants et, peu à peu, moins de pensionnés. L'effort est porté par les actifs proches de la retraite. Le modèle applique le changement dès la première année, de façon lissée."
+    },
+    "life_expectancy_0": {
+      "value": 86,
+      "min": 78,
+      "max": 92,
+      "step": 1,
+      "unit": "ans",
+      "status": "calibrated",
+      "label": "Âge moyen au décès, au départ",
+      "doc": "L'âge moyen jusqu'auquel vivent les retraités au début de la simulation. Avec un départ à 64 ans, une retraite dure alors 22 ans en moyenne."
+    },
+    "longevity_gain": {
+      "value": 0.1,
+      "min": 0,
+      "max": 0.25,
+      "unit": "an/an",
+      "status": "hypothesis",
+      "label": "Gain annuel d'espérance de vie",
+      "doc": "De combien l'âge moyen au décès recule chaque année. À 0,1, on gagne un an de vie tous les dix ans, soit quatre ans sur la durée de la simulation. C'est le moteur du déséquilibre : à 0, le régime reste stable indéfiniment."
+    },
+    "wage": {
+      "value": 40,
+      "min": 20,
+      "max": 70,
+      "unit": "k€/an",
+      "status": "calibrated",
+      "label": "Salaire annuel moyen",
+      "doc": "Le salaire brut moyen d'un actif, en milliers d'euros par an. Il reste constant : le modèle raisonne en euros d'aujourd'hui et ignore les gains de productivité."
+    },
+    "contribution": {
+      "value": 0.262,
+      "min": 0.15,
+      "max": 0.4,
+      "unit": "part",
+      "status": "policy",
+      "label": "Taux de cotisation",
+      "doc": "Le deuxième levier : la part du salaire prélevée pour financer les pensions. À 0,262, c'est 26,2 %. L'augmenter fait porter l'effort sur les actifs, qui consomment moins."
+    },
+    "replacement": {
+      "value": 0.5,
+      "min": 0.3,
+      "max": 0.75,
+      "unit": "part",
+      "status": "policy",
+      "label": "Pension en part du salaire",
+      "doc": "Le troisième levier : ce que touche un retraité, comparé au salaire moyen des actifs. À 0,5, la pension moyenne vaut la moitié du salaire moyen. La baisser fait porter l'effort sur les retraités."
+    },
+    "interest_rate": {
+      "value": 0.02,
+      "min": 0,
+      "max": 0.06,
+      "unit": "/an",
+      "status": "calibrated",
+      "label": "Taux d'intérêt",
+      "doc": "Ce que rapportent les réserves quand la caisse en a, et ce que coûte sa dette quand elle n'en a plus. Le même taux sert dans les deux sens, ce qui est une simplification."
+    }
+  },
+  "stocks": {
+    "workers": {
+      "unit": "M",
+      "status": "accounting",
+      "label": "Actifs",
+      "init": "entrants * (retirement_age_0 - entry_age)",
+      "delta": "entrants - departures",
+      "doc": "Le nombre de personnes qui travaillent et cotisent, en millions. Il augmente des entrées dans la vie active et diminue des départs à la retraite."
+    },
+    "retirees": {
+      "unit": "M",
+      "status": "accounting",
+      "label": "Retraités",
+      "init": "entrants * (life_expectancy_0 - retirement_age_0)",
+      "delta": "departures - deaths",
+      "doc": "Le nombre de personnes qui touchent une pension, en millions. Il augmente des départs à la retraite et diminue des décès. Quand la vie s'allonge, on y reste plus longtemps, donc il grossit."
+    },
+    "reserve": {
+      "unit": "Md€",
+      "status": "accounting",
+      "label": "Réserves de la caisse",
+      "holder": "fund",
+      "issuer": "production",
+      "init": "0",
+      "delta": "fund_balance",
+      "doc": "Ce que la caisse a mis de côté, en milliards d'euros. Chaque année on lui ajoute le solde. Une valeur négative est une dette : la caisse a emprunté au reste de l'économie pour payer les pensions.",
+      "better": "higher",
+      "threshold": 0
+    }
+  },
+  "vars": {
+    "career_length": {
+      "expr": "retirement_age - entry_age",
+      "unit": "ans",
+      "status": "accounting",
+      "label": "Durée de carrière",
+      "doc": "Le nombre d'années pendant lesquelles on cotise : de l'entrée dans la vie active au départ à la retraite."
+    },
+    "life_expectancy": {
+      "expr": "life_expectancy_0 + longevity_gain * t",
+      "unit": "ans",
+      "status": "hypothesis",
+      "label": "Âge moyen au décès",
+      "doc": "L'âge moyen jusqu'auquel vivent les retraités, qui recule un peu chaque année."
+    },
+    "retirement_length": {
+      "expr": "max(1, life_expectancy - retirement_age)",
+      "unit": "ans",
+      "status": "accounting",
+      "label": "Durée de la retraite",
+      "doc": "Le nombre d'années pendant lesquelles on touche une pension : de l'âge de départ au décès. Elle s'allonge avec l'espérance de vie et raccourcit quand on recule l'âge de départ."
+    },
+    "departures": {
+      "expr": "workers / career_length",
+      "unit": "M/an",
+      "status": "calibrated",
+      "label": "Départs à la retraite",
+      "doc": "Le nombre d'actifs qui partent à la retraite dans l'année. Approximation : si une carrière dure 42 ans, un actif sur 42 part chaque année. Un vrai modèle suivrait chaque génération séparément."
+    },
+    "deaths": {
+      "expr": "retirees / retirement_length",
+      "unit": "M/an",
+      "status": "calibrated",
+      "label": "Décès de retraités",
+      "doc": "Le nombre de retraités qui meurent dans l'année. Même approximation que pour les départs : si une retraite dure 22 ans, un retraité sur 22 disparaît chaque année."
+    },
+    "ratio": {
+      "expr": "workers / retirees",
+      "unit": "actifs par retraité",
+      "status": "accounting",
+      "label": "Actifs par retraité",
+      "doc": "Le chiffre clé d'un régime par répartition : combien de cotisants financent chaque pension. À 2, deux actifs paient une retraite. Quand il baisse, il faut cotiser plus, verser moins ou partir plus tard.",
+      "better": "higher"
+    },
+    "wages": {
+      "expr": "wage * workers",
+      "unit": "Md€/an",
+      "status": "accounting",
+      "label": "Masse salariale",
+      "doc": "Le total des salaires versés dans l'année : le salaire moyen multiplié par le nombre d'actifs. C'est l'assiette sur laquelle on prélève les cotisations."
+    },
+    "contributions": {
+      "expr": "contribution * wages",
+      "unit": "Md€/an",
+      "status": "accounting",
+      "label": "Cotisations",
+      "doc": "Ce que la caisse encaisse dans l'année : le taux de cotisation appliqué à la masse salariale."
+    },
+    "pensions": {
+      "expr": "replacement * wage * retirees",
+      "unit": "Md€/an",
+      "status": "accounting",
+      "label": "Pensions versées",
+      "doc": "Ce que la caisse paie dans l'année : la pension moyenne multipliée par le nombre de retraités."
+    },
+    "interest": {
+      "expr": "interest_rate * reserve",
+      "unit": "Md€/an",
+      "status": "accounting",
+      "label": "Intérêts sur les réserves",
+      "doc": "Ce que rapportent les réserves dans l'année. Quand les réserves sont négatives, ce montant l'est aussi : ce sont alors les intérêts que la caisse paie sur sa dette."
+    },
+    "fund_balance": {
+      "expr": "contributions + interest - pensions",
+      "unit": "Md€/an",
+      "status": "accounting",
+      "label": "Solde de la caisse",
+      "doc": "Ce qui reste à la caisse en fin d'année : cotisations et intérêts encaissés, moins pensions versées. Positif, il gonfle les réserves ; négatif, il les entame ou creuse la dette.",
+      "better": "higher",
+      "threshold": 0
+    },
+    "reserve_years": {
+      "expr": "reserve / pensions",
+      "unit": "années de pensions",
+      "status": "accounting",
+      "label": "Réserves en années de pensions",
+      "doc": "Les réserves comparées à ce que la caisse verse en un an. À 1, elle pourrait payer une année de pensions sans rien encaisser. À -1, sa dette vaut une année de pensions.",
+      "better": "higher",
+      "threshold": 0
+    },
+    "workers_consumption": {
+      "expr": "wages - contributions",
+      "unit": "Md€/an",
+      "status": "accounting",
+      "label": "Salaires nets dépensés",
+      "doc": "Ce que les actifs gardent après cotisation, et qu'ils dépensent. Le modèle suppose qu'ils n'épargnent pas."
+    }
+  },
+  "flows": [
+    {
+      "from": "production",
+      "to": "workers",
+      "value": "wages",
+      "label": "Salaires"
+    },
+    {
+      "from": "workers",
+      "to": "fund",
+      "value": "contributions",
+      "label": "Cotisations retraite"
+    },
+    {
+      "from": "fund",
+      "to": "retirees",
+      "value": "pensions",
+      "label": "Pensions"
+    },
+    {
+      "from": "production",
+      "to": "fund",
+      "value": "interest",
+      "label": "Intérêts sur les réserves"
+    },
+    {
+      "from": "workers",
+      "to": "production",
+      "value": "workers_consumption",
+      "label": "Dépenses des actifs"
+    },
+    {
+      "from": "retirees",
+      "to": "production",
+      "value": "pensions",
+      "label": "Dépenses des retraités"
+    }
+  ],
+  "scenarios": {
+    "status_quo": {
+      "label": "Rien ne change",
+      "overrides": {}
+    },
+    "age_66": {
+      "label": "Départ à 66 ans",
+      "overrides": {
+        "retirement_age": 66
+      }
+    },
+    "cotisation_29": {
+      "label": "Cotisation à 29 %",
+      "overrides": {
+        "contribution": 0.29
+      }
+    },
+    "pension_45": {
+      "label": "Pension à 45 % du salaire",
+      "overrides": {
+        "replacement": 0.45
+      }
+    }
+  },
+  "view": {
+    "steps": 40,
+    "steps_per_year": 1,
+    "pinned": [
+      "ratio",
+      "fund_balance",
+      "reserve_years"
+    ],
+    "sweep": {
+      "x": "retirement_age",
+      "y": "contribution",
+      "z": "reserve"
+    },
+    "start": "status_quo",
+    "reference_label": "réglages d'origine, rien ne change",
+    "money_unit": "Md€",
+    "flow_note": "par an"
+  }
+}

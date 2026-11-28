@@ -1,0 +1,102 @@
+{
+  "name": "epargne",
+  "title": "Livret d'épargne (le cas le plus simple)",
+  "description": "Un livret qui rapporte des intérêts : un stock, une formule qui le lit, et la boucle qui les relie.",
+  "time_unit": "an",
+  "guide": [
+    "C'est le plus petit modèle utile que l'atelier sait afficher : une somme placée sur un livret, des intérêts versés chaque année, et un versement régulier.",
+    "Il contient la brique élémentaire de tous les autres modèles. Un stock (l'épargne) garde la mémoire du passé. Une variable (les intérêts) se calcule à partir de lui. Et cette variable revient alimenter le stock : c'est une boucle.",
+    "Cette boucle suffit à produire une croissance qui s'accélère : plus l'épargne est grosse, plus elle rapporte, plus elle grossit. À 3 % la somme double en 23 ans environ, à 6 % en 12 ans.",
+    "Il n'y a ici aucun flux monétaire déclaré entre secteurs, donc aucun contrôle comptable. Le moteur s'en passe très bien : la comptabilité est un garde-fou qu'on ajoute quand plusieurs acteurs s'échangent de l'argent."
+  ],
+  "units": {
+    "€": "des euros.",
+    "€/an": "des euros par an.",
+    "/an": "une proportion par an : 0,03 veut dire 3 % par an."
+  },
+  "params": {
+    "initial_deposit": {
+      "value": 1000,
+      "min": 0,
+      "max": 10000,
+      "step": 100,
+      "unit": "€",
+      "status": "policy",
+      "label": "Dépôt de départ",
+      "doc": "La somme posée sur le livret au début de la simulation. C'est la valeur de départ du stock d'épargne."
+    },
+    "yearly_deposit": {
+      "value": 500,
+      "min": 0,
+      "max": 5000,
+      "step": 50,
+      "unit": "€/an",
+      "status": "policy",
+      "label": "Versement annuel",
+      "doc": "Ce qu'on ajoute au livret chaque année, en plus des intérêts. À 0, l'épargne ne grandit que par ses intérêts."
+    },
+    "rate": {
+      "value": 0.03,
+      "min": 0,
+      "max": 0.1,
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Taux d'intérêt",
+      "doc": "Ce que rapporte chaque euro placé, par an. À 0,03, 100 € rapportent 3 € dans l'année. C'est une hypothèse, parce que personne ne connaît le taux des quarante prochaines années."
+    }
+  },
+  "stocks": {
+    "savings": {
+      "unit": "€",
+      "status": "accounting",
+      "label": "Épargne",
+      "init": "initial_deposit",
+      "delta": "interest + yearly_deposit",
+      "doc": "L'argent présent sur le livret. Chaque année on lui ajoute les intérêts et le versement. Comme les intérêts dépendent de l'épargne elle-même, la courbe se redresse avec le temps au lieu de monter en ligne droite.",
+      "better": "higher"
+    }
+  },
+  "vars": {
+    "interest": {
+      "expr": "rate * savings",
+      "unit": "€/an",
+      "status": "accounting",
+      "label": "Intérêts de l'année",
+      "doc": "Ce que le livret rapporte cette année : le taux appliqué à l'épargne du moment. C'est le maillon qui ferme la boucle, puisqu'il lit le stock et l'alimente en retour.",
+      "better": "higher"
+    }
+  },
+  "scenarios": {
+    "base": {
+      "label": "Taux à 3 %",
+      "overrides": {}
+    },
+    "taux_6": {
+      "label": "Taux à 6 %",
+      "overrides": {
+        "rate": 0.06
+      }
+    },
+    "sans_versement": {
+      "label": "Sans versement annuel",
+      "overrides": {
+        "yearly_deposit": 0
+      }
+    }
+  },
+  "view": {
+    "steps": 40,
+    "steps_per_year": 1,
+    "pinned": [
+      "savings",
+      "interest"
+    ],
+    "sweep": {
+      "x": "rate",
+      "y": "yearly_deposit",
+      "z": "savings"
+    },
+    "start": "taux_6",
+    "reference_label": "réglages d'origine (taux à 3 %)"
+  }
+}

@@ -1,0 +1,578 @@
+{
+  "name": "commons-tax-credit",
+  "title": "Crédit d'impôt pour les communs",
+  "description": "Modèle jouet agrégé : un crédit d'impôt récompense le temps et les biens donnés aux communs. Un adulte représentatif. L'État peut emprunter aux ménages pour maintenir les services publics ; l'économie tourne à pleine capacité, donc ce que les ménages prêtent, ils ne le consomment pas.",
+  "time_unit": "trimestre",
+  "sectors": {
+    "households": "Ménages",
+    "state": "État",
+    "production": "Production"
+  },
+  "params": {
+    "wage": {
+      "value": 30,
+      "min": 10,
+      "max": 60,
+      "unit": "€/h",
+      "status": "calibrated",
+      "label": "Production par heure travaillée",
+      "doc": "Ce que produit une heure de travail, en euros. Dans ce modèle simplifié, toute la production revient aux ménages sous forme de revenu : c'est donc aussi le salaire brut horaire. Multiplié par les heures travaillées, il donne la production."
+    },
+    "work_hours_0": {
+      "value": 400,
+      "min": 200,
+      "max": 550,
+      "unit": "h/trim.",
+      "status": "calibrated",
+      "label": "Heures de travail de départ",
+      "doc": "Le nombre d'heures qu'un adulte travaille par trimestre avant la réforme. 400 heures font environ 31 heures par semaine, en moyenne sur tous les adultes. Quand les gens donnent plus de temps au commun, une partie est prise sur ces heures."
+    },
+    "tax_rate": {
+      "value": 0.45,
+      "min": 0,
+      "max": 0.8,
+      "unit": "part",
+      "status": "policy",
+      "label": "Taux d'imposition",
+      "doc": "La part du revenu que l'État prélève. À 0,45, il prend 45 % de la production. C'est un taux global qui résume tous les prélèvements, pas le barème d'un impôt précis."
+    },
+    "compliance_0": {
+      "value": 0.95,
+      "min": 0.5,
+      "max": 1,
+      "unit": "part",
+      "status": "calibrated",
+      "label": "Consentement à l'impôt de départ",
+      "doc": "La part de l'impôt dû qui est réellement payée au départ, le reste étant perdu en fraude, évitement ou erreurs. À 0,95, l'État encaisse 95 % de ce qu'il devrait. Ce niveau évolue ensuite avec le capital social."
+    },
+    "gift_rate_0": {
+      "value": 0.002,
+      "min": 0,
+      "max": 0.02,
+      "unit": "part",
+      "status": "calibrated",
+      "label": "Dons en biens, part du revenu",
+      "doc": "La part de leur revenu que les ménages donnent déjà aux communs sous forme de biens ou de matériel, avant toute incitation. À 0,002, c'est 0,2 % du revenu."
+    },
+    "contrib_hours_0": {
+      "value": 6,
+      "min": 1,
+      "max": 30,
+      "unit": "h/trim.",
+      "status": "calibrated",
+      "label": "Heures bénévoles de départ",
+      "doc": "Le temps qu'un adulte donne bénévolement aux communs avant la réforme, par trimestre. 6 heures font environ deux heures par mois. C'est le niveau de départ, qui sert de point de comparaison à tout le reste."
+    },
+    "hour_value": {
+      "value": 15,
+      "min": 0,
+      "max": 40,
+      "unit": "€/h",
+      "status": "policy",
+      "label": "Valeur de référence d'une heure donnée",
+      "doc": "Le montant auquel l'État évalue une heure donnée au commun pour calculer le crédit d'impôt. Avec 15 € et un crédit de 50 %, chaque heure donnée réduit l'impôt de 7,50 €. Il sert aussi à compter ce que les heures ajoutent au stock du commun."
+    },
+    "depreciation": {
+      "value": 0.03,
+      "min": 0.005,
+      "max": 0.1,
+      "unit": "/trim.",
+      "status": "calibrated",
+      "label": "Usure du commun",
+      "doc": "La part du commun qui se dégrade chaque trimestre s'il n'est pas entretenu : un jardin partagé s'enfriche, un logiciel libre vieillit. À 0,03, il perd 3 % par trimestre, soit environ 11 % par an."
+    },
+    "service_rate": {
+      "value": 0.05,
+      "min": 0,
+      "max": 0.15,
+      "unit": "/trim.",
+      "status": "calibrated",
+      "label": "Services rendus par € de commun",
+      "doc": "Ce que le commun rend à la collectivité chaque trimestre, pour chaque euro de sa valeur. À 0,05, un commun de 1 000 € rend l'équivalent de 50 € de services par trimestre. Ces services ne sont pas vendus : ils n'apparaissent pas dans la production."
+    },
+    "credit_rate": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Taux du crédit d'impôt",
+      "doc": "Le levier central de la réforme : la part de la valeur donnée au commun que l'État rembourse sous forme de réduction d'impôt. À 0, il n'y a pas de politique. À 0,5, donner une heure évaluée à 15 € réduit l'impôt de 7,50 €, et donner 100 € de matériel le réduit de 50 €."
+    },
+    "policy_start": {
+      "value": 8,
+      "min": 0,
+      "max": 60,
+      "unit": "trim.",
+      "status": "policy",
+      "label": "Trimestre de début du crédit",
+      "doc": "Le moment où la réforme entre en vigueur, compté en trimestres depuis le début de la simulation. À 8, le crédit d'impôt démarre au bout de deux ans. Avant cette date, le modèle tourne sans politique, ce qui laisse voir l'état de départ sur les courbes. Le déplacer décale tous les effets dans le temps sans les changer.",
+      "step": 1
+    },
+    "debt_financing": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Part du manque financée par emprunt",
+      "doc": "Quand le crédit d'impôt coûte plus qu'il ne rapporte, il manque de l'argent pour maintenir les services publics à leur niveau d'avant. Ce levier règle comment combler ce manque. À 0, l'État n'emprunte pas et les services publics baissent. À 1, il emprunte tout ce qui manque : les services sont maintenus, au prix d'une dette."
+    },
+    "repayment_share": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Part de l'excédent qui rembourse",
+      "doc": "Quand le budget dépasse ce qu'il faut pour maintenir les services publics, cet excédent peut soit rembourser la dette, soit améliorer les services. À 0,5, la moitié de l'excédent rembourse. Tant qu'il n'y a pas de dette, ce levier n'a aucun effet."
+    },
+    "interest_rate": {
+      "value": 0.005,
+      "min": 0,
+      "max": 0.03,
+      "unit": "/trim.",
+      "status": "calibrated",
+      "label": "Taux d'intérêt de la dette",
+      "doc": "Ce que l'État paie chaque trimestre aux ménages qui lui ont prêté, pour chaque euro de dette. 0,005 par trimestre font environ 2 % par an. Le taux est fixe : il ne monte pas quand la dette gonfle, ce qui est une simplification."
+    },
+    "incentive_response": {
+      "value": 3,
+      "min": 0,
+      "max": 8,
+      "status": "hypothesis",
+      "label": "Réponse des heures à l'incitation",
+      "doc": "À quel point les gens donnent plus de temps quand le don est récompensé. On compare la récompense d'une heure donnée au salaire net d'une heure travaillée. À 3, une récompense égale à la moitié du salaire net ajoute une fois et demie les heures de départ. À 0, l'argent ne motive personne."
+    },
+    "crowding_out": {
+      "value": 0.6,
+      "min": 0,
+      "max": 2,
+      "status": "hypothesis",
+      "label": "Éviction de la motivation",
+      "doc": "L'effet pervers redouté : payer un geste civique peut le transformer en transaction et décourager ceux qui le faisaient par conviction. À 0, la récompense n'abîme rien. À 1, un crédit de 50 % divise par deux la motivation spontanée ; à 2, il la fait disparaître. C'est l'hypothèse dont le succès de la politique dépend le plus."
+    },
+    "extrinsic_cohesion": {
+      "value": 0.6,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "label": "Cohésion d'une heure incitée",
+      "doc": "Une heure donnée pour obtenir le crédit crée-t-elle autant de lien social qu'une heure donnée par conviction ? À 1, autant. À 0, pas du tout : les gens viennent, pointent et repartent. Entre les deux, une heure incitée compte pour une fraction d'heure."
+    },
+    "from_work_share": {
+      "value": 0.3,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "label": "Part des heures prises au travail",
+      "doc": "Quand quelqu'un donne une heure de plus au commun, d'où vient-elle ? À 0, entièrement de ses loisirs, et la production ne bouge pas. À 1, entièrement de son travail : la production et l'impôt baissent d'autant. À 0,3, 30 % de ces heures sont prises sur le travail."
+    },
+    "gift_response": {
+      "value": 1.5,
+      "min": 0,
+      "max": 5,
+      "status": "hypothesis",
+      "label": "Réponse des dons au crédit",
+      "doc": "À quel point les dons en biens augmentent quand ils ouvrent droit au crédit. À 1,5, un crédit de 50 % augmente les dons de 75 %. À 0, le crédit ne change rien aux dons."
+    },
+    "cohesion_elasticity": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1.5,
+      "status": "hypothesis",
+      "label": "Élasticité du capital social",
+      "doc": "Comment le capital social réagit quand les heures passées ensemble augmentent. À 1, doubler les heures double le capital social. À 0,5, il faut les quadrupler pour le doubler : les premières heures comptent plus que les suivantes. À 0, il ne réagit pas."
+    },
+    "motivation_elasticity": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1.5,
+      "status": "hypothesis",
+      "label": "Élasticité de la motivation",
+      "doc": "À quel point vivre dans une société plus soudée donne envie de s'engager. C'est ce qui peut créer un cercle vertueux : plus de lien, plus d'envie de donner, donc encore plus de lien. À 0, la boucle est coupée. Plus la valeur est haute, plus la boucle s'emballe, dans un sens comme dans l'autre."
+    },
+    "compliance_elasticity": {
+      "value": 0.1,
+      "min": 0,
+      "max": 0.5,
+      "status": "hypothesis",
+      "label": "Élasticité du consentement",
+      "doc": "À quel point la cohésion sociale améliore le paiement de l'impôt. L'idée : on fraude moins quand on a confiance dans les autres et dans les institutions. À 0, aucun lien. À 0,1, un capital social en hausse de 50 % améliore le consentement d'environ 4 %."
+    },
+    "tau_motivation": {
+      "value": 12,
+      "min": 1,
+      "max": 60,
+      "unit": "trim.",
+      "status": "hypothesis",
+      "label": "Inertie de la motivation",
+      "doc": "Le temps que met la motivation à s'ajuster à une situation nouvelle, en trimestres. À 12, elle parcourt en trois ans environ les deux tiers du chemin vers sa nouvelle valeur. Plus ce temps est long, plus les effets de l'éviction ou du cercle vertueux tardent à apparaître.",
+      "step": 1
+    },
+    "tau_cohesion": {
+      "value": 20,
+      "min": 1,
+      "max": 80,
+      "unit": "trim.",
+      "status": "hypothesis",
+      "label": "Inertie du capital social",
+      "doc": "Le temps que met le capital social à se construire ou à se défaire, en trimestres. À 20, il parcourt en cinq ans environ les deux tiers du chemin. La confiance se bâtit lentement : c'est ce qui explique que la réforme coûte tout de suite et ne rapporte que plus tard.",
+      "step": 1
+    }
+  },
+  "stocks": {
+    "commons_stock": {
+      "unit": "€",
+      "status": "accounting",
+      "label": "Stock du commun",
+      "init": "(hour_value * contrib_hours_0 + gift_rate_0 * wage * work_hours_0) / depreciation",
+      "delta": "hour_value * hours_contrib + gifts - depreciation * commons_stock",
+      "doc": "La valeur accumulée des biens communs : équipements, lieux, savoirs, logiciels, tout ce que les contributions ont construit. Il grossit des heures et des biens donnés, et s'use avec le temps. Sa valeur d'aujourd'hui dépend de tout ce qui s'est passé avant, ce qui explique qu'il mette des années à se constituer.",
+      "better": "higher"
+    },
+    "social_capital": {
+      "unit": "indice",
+      "status": "hypothesis",
+      "label": "Capital social",
+      "init": "1",
+      "delta": "(social_target - social_capital) / tau_cohesion",
+      "doc": "Une mesure de la cohésion : confiance entre les gens, habitude de coopérer, densité des liens. C'est un indice sans unité, où 1 représente le niveau d'avant la réforme. Il se rapproche lentement du niveau que justifient les heures passées ensemble. C'est la notion la plus fragile du modèle, parce qu'elle ne se mesure pas directement dans la réalité.",
+      "better": "higher"
+    },
+    "public_debt": {
+      "unit": "€",
+      "status": "accounting",
+      "label": "Dette publique",
+      "holder": "households",
+      "issuer": "state",
+      "init": "0",
+      "delta": "borrowing - repayment",
+      "doc": "Ce que l'État doit aux ménages qui lui ont prêté. Elle augmente des emprunts et diminue des remboursements. C'est à la fois une dette pour l'État et une épargne pour les ménages : le moteur vérifie à chaque trimestre que les deux côtés concordent.",
+      "better": "lower"
+    },
+    "motivation": {
+      "unit": "indice",
+      "status": "hypothesis",
+      "label": "Motivation intrinsèque",
+      "init": "1",
+      "delta": "(motivation_target - motivation) / tau_motivation",
+      "doc": "L'envie de donner de son temps sans rien attendre en retour. Indice où 1 représente le niveau de départ. Elle monte quand la société est plus soudée et baisse si la récompense financière fait perdre son sens au geste. Elle évolue lentement vers sa valeur visée.",
+      "better": "higher"
+    }
+  },
+  "vars": {
+    "credit": {
+      "expr": "credit_rate * step(t, policy_start)",
+      "unit": "part",
+      "status": "policy",
+      "label": "Crédit en vigueur",
+      "doc": "Le taux de crédit réellement appliqué à un instant donné : zéro avant la date de début, puis le taux choisi. C'est l'interrupteur qui déclenche la réforme en cours de simulation."
+    },
+    "net_wage": {
+      "expr": "wage * (1 - tax_rate)",
+      "unit": "€/h",
+      "status": "accounting",
+      "label": "Salaire net horaire",
+      "doc": "Ce qu'il reste d'une heure de travail après impôt. Il sert de point de comparaison : la récompense d'une heure donnée au commun pèse plus ou moins lourd selon ce que rapporte une heure travaillée."
+    },
+    "hours_intrinsic": {
+      "expr": "contrib_hours_0 * motivation",
+      "unit": "h/trim.",
+      "status": "hypothesis",
+      "label": "Heures données par conviction",
+      "doc": "Les heures que les gens donnent sans considération pour le crédit d'impôt. Elles suivent la motivation intrinsèque : si celle-ci baisse de 20 %, ces heures baissent de 20 %.",
+      "better": "higher"
+    },
+    "hours_extrinsic": {
+      "expr": "incentive_response * contrib_hours_0 * credit * hour_value / net_wage",
+      "unit": "h/trim.",
+      "status": "hypothesis",
+      "label": "Heures données pour le crédit",
+      "doc": "Les heures supplémentaires que le crédit fait apparaître. Elles sont d'autant plus nombreuses que la récompense par heure (taux du crédit multiplié par la valeur de référence) est élevée par rapport au salaire net. Sans crédit, il n'y en a aucune."
+    },
+    "hours_contrib": {
+      "expr": "hours_intrinsic + hours_extrinsic",
+      "unit": "h/trim.",
+      "status": "accounting",
+      "label": "Heures données au commun",
+      "doc": "Le total des heures données, par conviction et pour le crédit. C'est ce que l'administration verrait dans les déclarations, sans pouvoir distinguer les deux.",
+      "better": "higher"
+    },
+    "hours_work": {
+      "expr": "work_hours_0 - from_work_share * (hours_contrib - contrib_hours_0)",
+      "unit": "h/trim.",
+      "status": "hypothesis",
+      "label": "Heures travaillées",
+      "doc": "Les heures de travail rémunéré. Elles baissent quand une partie du temps donné au commun est prise sur le travail."
+    },
+    "output": {
+      "expr": "wage * hours_work",
+      "unit": "€/trim.",
+      "status": "calibrated",
+      "label": "Production",
+      "doc": "La richesse marchande produite en un trimestre : c'est le PIB du modèle, par adulte. Elle ne compte ni le bénévolat ni les services rendus par le commun, ce qui est une limite connue de cet indicateur.",
+      "better": "higher"
+    },
+    "compliance": {
+      "expr": "min(1, compliance_0 * social_capital ^ compliance_elasticity)",
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Consentement à l'impôt",
+      "doc": "La part de l'impôt dû qui est effectivement payée. Elle part de son niveau initial et s'améliore quand le capital social monte, sans pouvoir dépasser 100 %.",
+      "better": "higher"
+    },
+    "tax": {
+      "expr": "tax_rate * compliance * output",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Impôt perçu",
+      "doc": "Ce que l'État encaisse réellement : le taux d'imposition appliqué à la production, corrigé du consentement à l'impôt."
+    },
+    "gifts": {
+      "expr": "gift_rate_0 * output * (1 + gift_response * credit)",
+      "unit": "€/trim.",
+      "status": "hypothesis",
+      "label": "Biens donnés au commun",
+      "doc": "La valeur des biens que les ménages achètent pour les donner au commun. Elle suit le revenu et augmente quand le crédit d'impôt s'applique."
+    },
+    "credit_paid": {
+      "expr": "credit * (hour_value * hours_contrib + gifts)",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Crédit d'impôt versé",
+      "doc": "Ce que la réforme coûte à l'État chaque trimestre : le taux du crédit appliqué à la valeur de toutes les heures et de tous les biens donnés, y compris ceux qui l'auraient été sans incitation."
+    },
+    "interest": {
+      "expr": "interest_rate * public_debt",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Intérêts de la dette",
+      "doc": "Ce que l'État verse chaque trimestre aux ménages qui lui ont prêté. Plus la dette est lourde, plus les intérêts pèsent sur le budget, ce qui peut obliger à emprunter encore : c'est l'effet boule de neige.",
+      "better": "lower"
+    },
+    "budget": {
+      "expr": "tax - credit_paid - interest",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Budget avant emprunt",
+      "doc": "Ce dont l'État dispose pour les services publics une fois payés le crédit d'impôt et les intérêts de la dette, avant tout emprunt ou remboursement."
+    },
+    "services_target": {
+      "expr": "tax_rate * compliance_0 * wage * work_hours_0",
+      "unit": "€/trim.",
+      "status": "policy",
+      "label": "Services publics à maintenir",
+      "doc": "Le niveau de services publics que l'État s'efforce de maintenir : celui d'avant la réforme. Il sert de repère pour décider s'il faut emprunter (budget en dessous) ou si l'on peut rembourser (budget au-dessus)."
+    },
+    "borrowing": {
+      "expr": "debt_financing * max(0, services_target - budget)",
+      "unit": "€/trim.",
+      "status": "policy",
+      "label": "Emprunt du trimestre",
+      "doc": "Ce que l'État emprunte ce trimestre pour combler l'écart entre son budget et les services à maintenir, selon la part fixée par le levier d'emprunt. Nul quand le budget suffit.",
+      "better": "lower"
+    },
+    "repayment": {
+      "expr": "min(public_debt, repayment_share * max(0, budget - services_target))",
+      "unit": "€/trim.",
+      "status": "policy",
+      "label": "Remboursement du trimestre",
+      "doc": "Ce que l'État rembourse ce trimestre quand son budget dépasse les services à maintenir. Il ne peut pas rembourser plus que ce qu'il doit."
+    },
+    "public_services": {
+      "expr": "budget + borrowing - repayment",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Services publics financés",
+      "doc": "Ce que l'État dépense réellement en écoles, soins, routes et autres services : son budget, plus ce qu'il emprunte, moins ce qu'il rembourse.",
+      "better": "higher"
+    },
+    "debt_ratio": {
+      "expr": "public_debt / (4 * output)",
+      "unit": "part du PIB annuel",
+      "status": "accounting",
+      "label": "Dette publique rapportée au PIB",
+      "doc": "La dette comparée à la production d'une année, façon habituelle de juger si elle est lourde. 0,6 signifie une dette égale à 60 % du PIB annuel.",
+      "better": "lower"
+    },
+    "disposable_income": {
+      "expr": "output - tax + credit_paid + interest",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Revenu disponible",
+      "doc": "Ce que les ménages ont en poche : leur revenu, moins l'impôt, plus le crédit d'impôt et les intérêts que l'État leur verse."
+    },
+    "household_saving": {
+      "expr": "borrowing - repayment",
+      "unit": "€/trim.",
+      "status": "hypothesis",
+      "label": "Épargne prêtée à l'État",
+      "doc": "Ce que les ménages mettent de côté en prêtant à l'État. Hypothèse simplificatrice : ils prêtent exactement ce que l'État demande. Comme l'économie tourne à pleine capacité, cet argent prêté est autant de consommation en moins."
+    },
+    "consumption": {
+      "expr": "disposable_income - gifts - household_saving",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Consommation",
+      "doc": "Ce que les ménages dépensent pour eux-mêmes : leur revenu disponible, moins les biens donnés au commun, moins ce qu'ils prêtent à l'État.",
+      "better": "higher"
+    },
+    "commons_services": {
+      "expr": "service_rate * commons_stock",
+      "unit": "€/trim.",
+      "status": "calibrated",
+      "label": "Services rendus par le commun",
+      "doc": "La valeur de ce que le commun apporte chaque trimestre : un atelier partagé qui évite d'acheter des outils, une crèche parentale, une encyclopédie libre. Ce n'est pas de l'argent échangé, c'est une estimation de l'utilité rendue.",
+      "better": "higher"
+    },
+    "extended_income": {
+      "expr": "consumption + public_services + commons_services",
+      "unit": "€/trim.",
+      "status": "accounting",
+      "label": "Revenu élargi",
+      "doc": "Un indicateur de niveau de vie plus large que le PIB : la consommation, plus les services publics, plus les services rendus par le commun. Il ne compte pas le temps de loisir perdu, ce qui le rend un peu trop favorable à la réforme.",
+      "better": "higher"
+    },
+    "deadweight": {
+      "expr": "if(credit > 0, hours_intrinsic / hours_contrib, 0)",
+      "unit": "part",
+      "status": "accounting",
+      "label": "Effet d'aubaine",
+      "doc": "La part du crédit d'impôt qui récompense des heures qui auraient été données de toute façon. À 0,44, 44 % de ce que verse l'État ne change aucun comportement. C'est le coût inévitable d'une incitation qui ne sait pas distinguer les convaincus des autres.",
+      "better": "lower"
+    },
+    "effective_hours": {
+      "expr": "hours_intrinsic + extrinsic_cohesion * hours_extrinsic",
+      "unit": "h/trim.",
+      "status": "hypothesis",
+      "label": "Heures qui créent du lien",
+      "doc": "Les heures comptées selon le lien social qu'elles produisent : une heure donnée par conviction compte pleinement, une heure incitée compte pour une fraction, réglée par l'hypothèse de cohésion d'une heure incitée."
+    },
+    "social_target": {
+      "expr": "(effective_hours / contrib_hours_0) ^ cohesion_elasticity",
+      "unit": "indice",
+      "status": "hypothesis",
+      "label": "Capital social visé",
+      "doc": "Le niveau de capital social que justifierait le volume actuel d'heures qui créent du lien, si on lui laissait le temps de s'installer. Le capital social réel s'en rapproche progressivement."
+    },
+    "motivation_target": {
+      "expr": "social_capital ^ motivation_elasticity * max(0, 1 - crowding_out * credit)",
+      "unit": "indice",
+      "status": "hypothesis",
+      "label": "Motivation visée",
+      "doc": "Le niveau vers lequel tend la motivation intrinsèque : tiré vers le haut par le capital social, vers le bas par l'éviction que provoque le crédit."
+    }
+  },
+  "flows": [
+    {
+      "from": "production",
+      "to": "households",
+      "value": "output",
+      "label": "Revenus de la production"
+    },
+    {
+      "from": "households",
+      "to": "state",
+      "value": "tax",
+      "label": "Impôt sur le revenu"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "credit_paid",
+      "label": "Crédit d'impôt communs"
+    },
+    {
+      "from": "households",
+      "to": "production",
+      "value": "consumption",
+      "label": "Consommation des ménages"
+    },
+    {
+      "from": "households",
+      "to": "production",
+      "value": "gifts",
+      "label": "Biens achetés puis donnés au commun"
+    },
+    {
+      "from": "state",
+      "to": "production",
+      "value": "public_services",
+      "label": "Dépense publique"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "interest",
+      "label": "Intérêts de la dette publique"
+    }
+  ],
+  "scenarios": {
+    "baseline": {
+      "label": "Sans politique",
+      "overrides": {}
+    },
+    "low_crowding": {
+      "label": "Crédit 50 %, éviction faible",
+      "overrides": {
+        "credit_rate": 0.5,
+        "crowding_out": 0.2,
+        "extrinsic_cohesion": 0.8
+      }
+    },
+    "high_crowding": {
+      "label": "Crédit 50 %, éviction forte",
+      "overrides": {
+        "credit_rate": 0.5,
+        "crowding_out": 1.4,
+        "extrinsic_cohesion": 0.2
+      }
+    },
+    "low_crowding_debt": {
+      "label": "Éviction faible, à crédit",
+      "overrides": {
+        "credit_rate": 0.5,
+        "crowding_out": 0.2,
+        "extrinsic_cohesion": 0.8,
+        "debt_financing": 1
+      }
+    },
+    "high_crowding_debt": {
+      "label": "Éviction forte, à crédit",
+      "overrides": {
+        "credit_rate": 0.5,
+        "crowding_out": 1.4,
+        "extrinsic_cohesion": 0.2,
+        "debt_financing": 1
+      }
+    }
+  },
+  "guide": [
+    "Le modèle suit un adulte moyen pendant 30 ans, trimestre par trimestre. Cet adulte partage son temps entre le travail, les loisirs et la contribution à des biens communs : jardin partagé, atelier associatif, logiciel libre, crèche parentale.",
+    "La réforme testée est un crédit d'impôt : l'État rembourse, sous forme de réduction d'impôt, une part de la valeur du temps et des biens donnés aux communs.",
+    "L'effet espéré : le crédit fait donner plus d'heures. Le commun grossit et rend plus de services. Les heures passées ensemble font monter le capital social, c'est-à-dire la confiance et l'habitude de coopérer. Une société plus soudée donne davantage envie de s'engager et paie mieux ses impôts.",
+    "Les contreparties : le crédit coûte de l'argent à l'État, une partie du temps donné est prise sur le travail, et récompenser un geste civique peut décourager ceux qui le faisaient par conviction.",
+    "Le résultat dépend des nœuds orange, les hypothèses. Aucune donnée ne les tranche : le but est de les faire varier pour voir sous quelles croyances la réforme réussit ou se retourne."
+  ],
+  "view": {
+    "steps": 120,
+    "steps_per_year": 4,
+    "pinned": [
+      "hours_contrib",
+      "social_capital",
+      "public_services",
+      "public_debt",
+      "extended_income"
+    ],
+    "sweep": {
+      "x": "crowding_out",
+      "y": "extrinsic_cohesion",
+      "z": "social_capital"
+    },
+    "start": "low_crowding_debt",
+    "reference_label": "modèle d'origine, sans politique",
+    "money_unit": "€",
+    "flow_note": "par adulte et par trimestre"
+  }
+}
