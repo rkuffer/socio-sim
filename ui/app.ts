@@ -28,6 +28,7 @@ import commonsJson from "../models/commons.json";
 import decilesJson from "../models/commons_deciles.json";
 import epargneJson from "../models/epargne.json";
 import franceJson from "../models/france.json";
+import france2010Json from "../models/france_2010.json";
 import retraitesJson from "../models/retraites.json";
 import villageJson from "../models/village.json";
 
@@ -45,6 +46,8 @@ const MODELS: Record<string, ModelSpec> = {
   commons_deciles: decilesJson as unknown as ModelSpec,
   // Un modèle fait de modules est aplati ici : l'atelier travaille sur le modèle complet, chaque module y est un groupe fermé.
   france: flatten(franceJson as unknown as ModelSpec, BLOCKS),
+  // Les mêmes blocs, recalés sur 2010 et comparés à ce qui s'est passé.
+  france_2010: flatten(france2010Json as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;
@@ -1090,7 +1093,9 @@ function eventSteps(): number[] {
       const step = stepOf(spec, date);
       if (step > 0 && step < STEPS) steps.add(step);
     }
-  return [...steps];
+  // Quand un paramètre change presque chaque année (des conditions réelles données au modèle),
+  // les traits ne marquent plus rien : on ne les trace pas.
+  return steps.size > 6 ? [] : [...steps];
 }
 /** Les valeurs mesurées d'un indicateur, placées sur les pas de la simulation. */
 function observedOf(id: string): { step: number; value: number }[] {

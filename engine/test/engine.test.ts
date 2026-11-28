@@ -479,14 +479,48 @@ test("the France model is six blocks whose only contacts are their declared port
   assert.ok(outputs <= 30 && Object.keys(spec.vars).length + Object.keys(spec.stocks).length + Object.keys(spec.params).length > 80, `${outputs} outputs`);
 });
 
+test("the 2010 France model reuses the same blocks, starts on the 2010 accounts and carries observations", () => {
+  const raw = JSON.parse(readFileSync(new URL("models/france_2010.json", root), "utf8")) as ModelSpec;
+  const current = JSON.parse(readFileSync(new URL("models/france.json", root), "utf8")) as ModelSpec;
+  assert.deepEqual(Object.values(raw.modules!).map((m) => m.use), Object.values(current.modules!).map((m) => m.use), "same blocks, same formulas");
+  const spec = loadModel(new URL("models/france_2010.json", root));
+  const model = compileModel(spec);
+  const real = spec.scenarios!.reel!;
+  const run = short(model.run({ steps: 16, events: real.events }).series);
+  const observed = short({ ...spec.vars, ...spec.stocks });
+  // 2010 is the starting point: every observed quantity is matched within 0.2 %, the deficit within 0.2 point.
+  for (const key of ["output", "consumption", "imports", "exports", "public_debt", "interest", "unemployment_rate", "debt_ratio"]) {
+    const target = observed[key]!.observed!["2010"]!;
+    assert.ok(Math.abs(run[key]![0]! / target - 1) < 0.002, `${key} in 2010: ${run[key]![0]} instead of ${target}`);
+  }
+  assert.ok(Math.abs(run.deficit_ratio![0]! - observed.deficit_ratio!.observed!["2010"]!) < 0.002);
+  // Exports are given to the model, year after year: it must follow them exactly.
+  for (let y = 2010; y <= 2025; y++) assert.ok(Math.abs(run.exports![y - 2010]! / observed.exports!.observed![String(y)]! - 1) < 0.001, `exports in ${y}`);
+  // What the test found, kept as a guard: GDP is tracked until 2019, then the model overshoots.
+  const gap = (y: number) => run.output![y - 2010]! / observed.output!.observed![String(y)]! - 1;
+  for (let y = 2010; y <= 2019; y++) assert.ok(Math.abs(gap(y)) < 0.015, `GDP gap in ${y}: ${gap(y)}`);
+  assert.ok(gap(2025) > 0.05, "after 2020 the model produces too much: fixed import share, no supply side");
+});
+
+test("modules: a model may retouch a block's notions, but not its formulas", () => {
+  const flat = flatten(plumbing((s) => void (s.modules!.tank!.with = { start: 3, level: { observed: { "1": 4 } }, leak: { label: "Fuite" } })), library);
+  assert.equal(flat.params["tank.start"]!.value, 3);
+  assert.deepEqual(flat.stocks["tank.level"]!.observed, { "1": 4 });
+  assert.equal(flat.vars["tank.leak"]!.label, "Fuite");
+  assert.equal(compileModel(flat).run({ steps: 2 }).series["tank.level"]![0], 3);
+  assert.throws(() => flatten(plumbing((s) => void (s.modules!.tank!.with = { leak: { expr: "0" } })), library), /ne se retouche pas ici/);
+  assert.throws(() => flatten(plumbing((s) => void (s.modules!.tank!.with = { nope: 1 })), library), /n'a pas de notion "nope"/);
+  assert.throws(() => flatten(plumbing((s) => void (s.modules!.tank!.with = { leak: 1 })), library), /n'est pas un paramètre du bloc/);
+});
+
 test("groups: declared, complete where used, and checked", () => {
-  for (const file of ["france.json", "commons_deciles.json"]) {
+  for (const file of ["france.json", "france_2010.json", "commons_deciles.json"]) {
     const spec = loadModel(new URL(`models/${file}`, root));
     const ids = Object.keys(spec.groups ?? {});
     assert.ok(ids.length >= 5, `${file} declares groups`);
     for (const [name, e] of Object.entries({ ...spec.params, ...spec.stocks, ...spec.vars }))
       assert.ok(e.group && ids.includes(e.group), `${file}: ${name} belongs to a declared group`);
-    for (const g of Object.values(spec.groups!)) assert.ok(g.label && g.doc && (g.headline || !g.module && file === "france.json"));
+    for (const g of Object.values(spec.groups!)) assert.ok(g.label && g.doc && (g.headline || !g.module && file.startsWith("france")));
     const nodes = compileModel(spec).graph().nodes;
     assert.ok(nodes.every((n) => n.group));
   }

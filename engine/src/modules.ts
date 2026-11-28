@@ -43,6 +43,14 @@ export interface ModuleUse {
    * qui porte le même nom (les conditions générales : inflation, démographie).
    */
   inputs?: Record<string, string>;
+  /**
+   * Retouches apportées aux notions du bloc pour cet emploi : une autre valeur
+   * de départ, une série datée, un libellé, des valeurs observées. Un nombre
+   * seul remplace la valeur d'un paramètre. C'est ce qui permet de réutiliser
+   * un même bloc avec un autre calage (la France de 2010, celle de 2025).
+   * Les formules ne se retouchent pas ici : une autre formule, c'est un autre bloc.
+   */
+  with?: Record<string, number | Record<string, unknown>>;
 }
 
 const NAME = /[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/g;
@@ -106,10 +114,25 @@ export function flatten(spec: ModelSpec, library: Record<string, BlockSpec>): Mo
       return formula.replace(NAME, (name) => names.get(name) ?? name);
     };
 
-    for (const [n, p] of Object.entries(block.params ?? {})) out.params[`${m}.${n}`] = { ...p, group: m };
+    // Retouches propres à cet emploi du bloc.
+    const patch = (n: string): Record<string, unknown> => {
+      const change = use.with?.[n];
+      if (change === undefined) return {};
+      if (typeof change === "number") {
+        if (!block.params?.[n]) throw new ModelError(`modules.${m}.with : "${n}" n'est pas un paramètre du bloc, un nombre seul ne peut pas le retoucher`);
+        return { value: change };
+      }
+      for (const field of ["expr", "init", "delta", "over", "group"])
+        if (field in change) throw new ModelError(`modules.${m}.with : "${n}.${field}" ne se retouche pas ici (une autre formule, c'est un autre bloc)`);
+      return change;
+    };
+    for (const n of Object.keys(use.with ?? {}))
+      if (!locals.includes(n)) throw new ModelError(`modules.${m}.with : le bloc "${block.name}" n'a pas de notion "${n}"`);
+
+    for (const [n, p] of Object.entries(block.params ?? {})) out.params[`${m}.${n}`] = { ...p, ...patch(n), group: m };
     for (const [n, s] of Object.entries(block.stocks ?? {}))
-      out.stocks[`${m}.${n}`] = { ...s, group: m, init: rewrite(`stocks.${n}.init`, s.init), delta: rewrite(`stocks.${n}.delta`, s.delta) };
-    for (const [n, v] of Object.entries(block.vars ?? {})) out.vars[`${m}.${n}`] = { ...v, group: m, expr: rewrite(`vars.${n}`, v.expr) };
+      out.stocks[`${m}.${n}`] = { ...s, ...patch(n), group: m, init: rewrite(`stocks.${n}.init`, s.init), delta: rewrite(`stocks.${n}.delta`, s.delta) };
+    for (const [n, v] of Object.entries(block.vars ?? {})) out.vars[`${m}.${n}`] = { ...v, ...patch(n), group: m, expr: rewrite(`vars.${n}`, v.expr) };
     (block.flows ?? []).forEach((f, i) => out.flows!.push({ ...f, value: rewrite(`flows[${i}]`, f.value), module: m }));
 
     for (const output of block.outputs ?? [])

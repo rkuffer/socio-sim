@@ -109,6 +109,30 @@
       "label": "PIB de l'année précédente",
       "doc": "Le PIB de l'an dernier. Les entreprises et les prêteurs s'en servent pour former leurs attentes. C'est par lui que l'économie réagit avec un an de retard, et c'est ce retard qui permet au modèle de se calculer sans tourner en rond.",
       "unit": "Md€"
+    },
+    "price_level": {
+      "status": "accounting",
+      "label": "Niveau des prix",
+      "doc": "L'indice des prix, 1 en 2025. Il sert à passer des euros courants aux euros de 2025. Il monte chaque année de l'inflation de l'année.",
+      "unit": "indice",
+      "init": "1",
+      "delta": "price_level * inflation"
+    },
+    "labor_force": {
+      "status": "calibrated",
+      "label": "Population active",
+      "doc": "Le nombre de personnes qui travaillent ou cherchent un emploi, en millions. Elle grandit chaque année au rythme de la croissance de la population active.",
+      "unit": "M",
+      "init": "employment_0 / (1 - unemployment_ref)",
+      "delta": "labor_force * labor_growth"
+    },
+    "productivity": {
+      "status": "calibrated",
+      "label": "Production par travailleur",
+      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix. Elle grandit chaque année des gains de productivité et de la hausse des prix.",
+      "unit": "k€/an",
+      "init": "output_0 / employment_0",
+      "delta": "productivity * (productivity_growth + inflation)"
     }
   },
   "vars": {
@@ -118,27 +142,6 @@
       "label": "Croissance tendancielle",
       "doc": "Le rythme auquel l'économie grossit en euros courants quand tout va normalement : population active, productivité et prix additionnés.",
       "unit": "/an"
-    },
-    "price_level": {
-      "expr": "(1 + inflation) ^ t",
-      "status": "accounting",
-      "label": "Niveau des prix",
-      "doc": "L'indice des prix, 1 en 2025. Il sert à passer des euros courants aux euros de 2025.",
-      "unit": "indice"
-    },
-    "labor_force": {
-      "expr": "employment_0 / (1 - unemployment_ref) * (1 + labor_growth) ^ t",
-      "status": "calibrated",
-      "label": "Population active",
-      "doc": "Le nombre de personnes qui travaillent ou cherchent un emploi, en millions.",
-      "unit": "M"
-    },
-    "productivity": {
-      "expr": "output_0 / employment_0 * (1 + productivity_growth + inflation) ^ t",
-      "status": "calibrated",
-      "label": "Production par travailleur",
-      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix.",
-      "unit": "k€/an"
     },
     "potential": {
       "expr": "productivity * labor_force * (1 - unemployment_ref)",

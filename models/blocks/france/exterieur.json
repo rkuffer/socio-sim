@@ -76,16 +76,17 @@
       "unit": "Md€",
       "holder": "households",
       "issuer": "world"
+    },
+    "exports": {
+      "status": "hypothesis",
+      "label": "Exportations",
+      "doc": "Ce que le reste du monde achète à la France. Elles grandissent chaque année de la demande étrangère et de la hausse des prix.",
+      "unit": "Md€/an",
+      "init": "exports_0",
+      "delta": "exports * (world_growth + inflation)"
     }
   },
   "vars": {
-    "exports": {
-      "expr": "exports_0 * (1 + world_growth + inflation) ^ t",
-      "status": "hypothesis",
-      "label": "Exportations",
-      "doc": "Ce que le reste du monde achète à la France.",
-      "unit": "Md€/an"
-    },
     "imports": {
       "expr": "import_share * final_demand",
       "status": "calibrated",

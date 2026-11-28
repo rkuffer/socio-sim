@@ -70,7 +70,16 @@
       "max": 40
     }
   },
-  "stocks": {},
+  "stocks": {
+    "benefit_rate": {
+      "unit": "k€/an",
+      "status": "accounting",
+      "label": "Indemnité moyenne par chômeur",
+      "doc": "Ce que coûte un chômeur en indemnités dans l'année, en milliers d'euros. Elle part de sa valeur de départ et suit ensuite les salaires : gains de productivité et hausse des prix.",
+      "init": "benefit_0",
+      "delta": "benefit_rate * (productivity_growth + inflation)"
+    }
+  },
   "vars": {
     "public_spending": {
       "expr": "spending_share * potential",
@@ -80,7 +89,7 @@
       "unit": "Md€/an"
     },
     "benefits": {
-      "expr": "benefit_0 * (1 + productivity_growth + inflation) ^ t * unemployed",
+      "expr": "benefit_rate * unemployed",
       "status": "accounting",
       "label": "Indemnités de chômage",
       "doc": "Ce que l'État verse aux chômeurs. Elles montent toutes seules quand le chômage monte : c'est un amortisseur automatique.",
