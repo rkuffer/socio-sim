@@ -1,0 +1,139 @@
+{
+  "name": "menages",
+  "label": "Ménages",
+  "doc": "Ce que les ménages gagnent, dépensent et possèdent. Leur consommation est le plus gros poste de la demande : plus de la moitié du PIB.",
+  "headline": "consumption",
+  "inputs": {
+    "expected_growth_0": {
+      "doc": "Croissance attendue en 2025"
+    },
+    "debt_home": {
+      "doc": "Dette publique détenue en France"
+    },
+    "firm_debt": {
+      "doc": "Créances des ménages sur les entreprises"
+    },
+    "foreign_assets": {
+      "doc": "Avoirs nets à l'étranger"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "output": {
+      "doc": "PIB"
+    },
+    "retained": {
+      "doc": "Revenus gardés par les entreprises"
+    },
+    "transfers": {
+      "doc": "Prestations versées aux ménages"
+    },
+    "interest_home": {
+      "doc": "Intérêts versés aux résidents"
+    },
+    "taxes": {
+      "doc": "Recettes publiques"
+    }
+  },
+  "outputs": [
+    "consumption"
+  ],
+  "params": {
+    "income_0": {
+      "value": 1977.2,
+      "status": "calibrated",
+      "label": "Revenu disponible des ménages en 2025",
+      "doc": "Ce que les ménages avaient à dépenser ou à épargner en 2025, une fois payés les impôts et reçues les prestations. Il est choisi pour que le taux d'épargne de départ soit d'environ 18 %, le niveau observé.",
+      "unit": "Md€",
+      "min": 1500,
+      "max": 2500
+    },
+    "consumption_income": {
+      "value": 0.6137,
+      "status": "hypothesis",
+      "label": "Part du revenu consommée",
+      "doc": "Sur un euro de revenu attendu, combien les ménages dépensent. Le reste est épargné. La valeur est réglée pour retrouver la consommation de 2025.",
+      "unit": "part",
+      "min": 0.5,
+      "max": 0.95
+    },
+    "consumption_wealth": {
+      "value": 0.03,
+      "status": "hypothesis",
+      "label": "Part du patrimoine financier consommée",
+      "doc": "Chaque année, les ménages dépensent aussi une petite part de leur épargne accumulée. À 0,03, c'est 3 %. Conséquence importante : comme la dette publique est une épargne pour ceux qui la détiennent, plus elle grossit, plus elle soutient la consommation.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    }
+  },
+  "stocks": {
+    "last_income": {
+      "init": "income_0 / (1 + expected_growth_0)",
+      "delta": "disposable_income - last_income",
+      "status": "accounting",
+      "label": "Revenu des ménages de l'année précédente",
+      "doc": "Le revenu disponible de l'an dernier. Les ménages règlent leurs dépenses sur lui plutôt que sur le revenu de l'année, qu'ils ne connaissent pas encore.",
+      "unit": "Md€"
+    }
+  },
+  "vars": {
+    "wealth": {
+      "expr": "debt_home + firm_debt + foreign_assets",
+      "status": "accounting",
+      "label": "Patrimoine financier des ménages",
+      "doc": "Tout ce que les ménages possèdent en créances : sur l'État, sur les entreprises et sur l'étranger. Le logement n'est pas compté.",
+      "unit": "Md€"
+    },
+    "expected_income": {
+      "expr": "last_income * (1 + growth_expectation)",
+      "status": "hypothesis",
+      "label": "Revenu attendu par les ménages",
+      "doc": "Le revenu sur lequel les ménages comptent cette année : celui de l'an dernier, augmenté de la croissance habituelle.",
+      "unit": "Md€/an"
+    },
+    "consumption": {
+      "expr": "consumption_income * expected_income + consumption_wealth * wealth",
+      "status": "hypothesis",
+      "label": "Consommation des ménages",
+      "doc": "Ce que les ménages dépensent : une part de leur revenu attendu, plus une petite part de leur patrimoine financier. C'est plus de la moitié du PIB.",
+      "unit": "Md€/an"
+    },
+    "household_income": {
+      "expr": "output - retained",
+      "status": "accounting",
+      "label": "Revenus versés aux ménages",
+      "doc": "Tout ce que la production distribue aux ménages : salaires, revenus des indépendants, dividendes, loyers.",
+      "unit": "Md€/an"
+    },
+    "disposable_income": {
+      "expr": "household_income + transfers + interest_home - taxes",
+      "status": "accounting",
+      "label": "Revenu disponible des ménages",
+      "doc": "Ce que les ménages ont à dépenser ou à épargner : leurs revenus, plus les prestations et les intérêts reçus, moins les prélèvements.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "saving_rate": {
+      "expr": "(disposable_income - consumption) / disposable_income",
+      "status": "accounting",
+      "label": "Taux d'épargne des ménages",
+      "doc": "La part de leur revenu disponible que les ménages ne dépensent pas.",
+      "unit": "part"
+    }
+  },
+  "flows": [
+    {
+      "from": "firms",
+      "to": "households",
+      "value": "household_income",
+      "label": "Revenus versés aux ménages"
+    },
+    {
+      "from": "households",
+      "to": "firms",
+      "value": "consumption",
+      "label": "Consommation des ménages"
+    }
+  ]
+}

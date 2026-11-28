@@ -4,8 +4,9 @@
  *   node src/cli.ts <model.json> [--scenario name] [--set param=value ...]
  *                   [--steps n] [--show a,b,c] [--out result.json] [--graph]
  */
-import { readFileSync, writeFileSync } from "node:fs";
-import { compileModel, type EventSpec, type ModelSpec } from "./engine.ts";
+import { writeFileSync } from "node:fs";
+import { compileModel, type EventSpec } from "./engine.ts";
+import { loadModel } from "./load.ts";
 
 const args = process.argv.slice(2);
 const file = args.shift();
@@ -14,7 +15,7 @@ if (!file) {
   process.exit(2);
 }
 
-const spec = JSON.parse(readFileSync(file, "utf8")) as ModelSpec;
+const spec = loadModel(file);
 const model = compileModel(spec);
 
 let steps = spec.view?.steps ?? 120;

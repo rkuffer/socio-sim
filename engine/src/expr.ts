@@ -54,7 +54,7 @@ const BINARY: Record<string, { prec: number; rightAssoc?: boolean; impl: (a: num
 };
 const NEG_PREC = 4; // plus prioritaire que * mais moins que ^ : -a^b = -(a^b)
 
-const TOKEN = /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|([A-Za-z_][A-Za-z0-9_]*)|(<=|>=|==|!=|[-+*/^()<>,]))/y;
+const TOKEN = /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)|(<=|>=|==|!=|[-+*/^()<>,]))/y;
 
 type Token = { type: "num" | "id" | "op" | "end"; text: string; pos: number };
 

@@ -23,10 +23,12 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
 ## Layout
 
 - `engine/` — TypeScript engine, no dependencies at run time. `src/expr.ts` (formula language),
-  `src/engine.ts` (compile and run), `src/cli.ts`, `test/engine.test.ts`.
+  `src/engine.ts` (compile and run), `src/modules.ts` (blocks and flattening), `src/load.ts`
+  (reads a model and its blocks from disk), `src/cli.ts`, `test/engine.test.ts`.
 - `ui/` — the workbench: `app.ts` (plain TypeScript and SVG, no framework), `index.template.html`,
   `build.mjs` (esbuild bundles engine, UI and models into one self-contained `dist/index.html`).
-- `models/` — one JSON file per model. They are the source of truth.
+- `models/` — one JSON file per model. They are the source of truth. `models/blocks/<model>/`
+  holds the blocks a modular model assembles.
 - `step0/` — the first Python prototype. `export_reference.py` produces `engine/test/reference.json`,
   which the engine must reproduce.
 - `tools/` — scripts that generated `france.json` and `commons_deciles.json` from real-world
@@ -66,6 +68,17 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   breadcrumb, "Tout à plat" for the old flat view). Links between two boxes are merged; inside a
   group, neighbouring groups sit on the edges and links between them are hidden. The computation
   never sees groups. `france.json` and `commons_deciles.json` have them; the other models do not.
+- **Modules.** A block (`models/blocks/...`) is a closed small model: `inputs` (names it reads
+  outside), `outputs` (its notions others may read), its own `params`/`stocks`/`vars`/`flows`
+  (sectors are the model's), `label`, `doc`, `headline`. A model lists `modules: {name: {use,
+  inputs: {input: "module.output" | top-level name}}}`; an unwired input takes the model's own
+  notion of the same name (the "general conditions"). `flatten(spec, library)` renames every
+  notion `module.notion` (identifiers may contain dots) and yields an ordinary model in which
+  each module is a group with `module: true` and `outputs`. `compileModel` refuses an unflattened
+  model, and enforces privacy on the flat one: a formula may read another module's notion only
+  if it is listed in that module's `outputs`. Always load models through `loadModel` (disk) or
+  `flatten` (workbench). Wiring is and stays formula-based: Rodolphe ruled out mouse wiring
+  (2026-11-28) as hard to constrain and ill-suited to the complexity aimed at.
 - **Time as data.** `time: {start, steps_per_year}` is the calendar; with a `start`, every date in
   a model is a year (2027, 2026.5), otherwise a step number (`calendarOf`, `stepOf`, `dateOf`).
   A scalar param may carry `series` (date → value, `between: "hold"` by default or `"linear"`;
@@ -95,7 +108,7 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 | `retraites.json` | Pay-as-you-go pensions | Demonstration only: departures and deaths are smoothed, so age reforms act too fast. Needs cohorts. |
 | `commons.json` | Commons tax credit, one adult | Must stay equal to `step0` when `debt_financing = 0` (tested). |
 | `commons_deciles.json` | Same, 11 income groups | D1–D9, 90–99, top 1 %. Anchored roughly on WID 2023 income shares and DGFiP income-tax concentration (tested). Two credit rates (time, goods) and a time-for-money trade-off. With flat groups it must equal `commons.json` (tested). |
-| `france.json` | France in four sectors, 2025–2050 | Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario: the three budget levers and the market rate declare `from: 2026`. |
+| `france.json` | France in four sectors, 2025–2050 | Six blocks in `models/blocks/france/` (activite, menages, entreprises, etat, dette, exterieur) plus two general conditions; series are named `module.notion`. Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario: the three budget levers and the market rate declare `from: 2026`. |
 
 ## Known limits and debts
 
@@ -108,7 +121,9 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 - `tools/build_*.py` predate groups and dated levers: the JSON files are ahead of them.
 - The graph is hand-drawn SVG with a simple layered layout. Flat, ~90 nodes is its limit; groups
   are the answer. One saved layout per view (`layouts` in a draft, keyed by group id, `*` = flat).
-  Wiring is done by editing formulas, not by dragging.
+  Wiring is done by editing formulas, by decision (see Modules).
+- The workbench edits the flattened model: its JSON view and drafts are flat, and an edit made
+  there cannot be written back into block files. Only France is modular.
 - The repository has no licence yet.
 
 ## Agreed direction
@@ -123,8 +138,11 @@ commons credit can be grafted (a "Russian doll" interface: groups you can enter)
 2. ~~Time as data: series of dated values and scheduled events.~~ Done 2026-11-28.
    2 bis, not started: back-test France from 2010 — re-anchor on the 2010 Insee accounts, collect
    fifteen years of observed series, fill `observed`. A data job, not an engine job.
-3. Real modules with input and output ports, flattened before the engine runs; split
-   `france.json` into blocks as the proof.
+3. ~~Real modules with input and output ports, flattened before the engine runs; `france.json`
+   split into blocks as the proof.~~ Done 2026-11-28 (all 357 series identical to the unsplit model).
+   Not done: a block used twice in one model (allowed by the format, untested); saving workbench
+   edits back into blocks; grafting the commons credit onto France, which needs an adapter
+   (euros per adult per quarter vs billions per year) and the arbiter question below.
 4. Fast columns, several dimensions, ageing cohorts.
 5. A solver for simultaneous equations (supply side, interchangeable macro closure), then unit checking.
 

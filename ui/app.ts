@@ -17,12 +17,24 @@ import {
   type RunResult,
   type Status,
 } from "../engine/src/engine.ts";
+import { type BlockSpec, flatten } from "../engine/src/modules.ts";
+import blockActivite from "../models/blocks/france/activite.json";
+import blockDette from "../models/blocks/france/dette.json";
+import blockEntreprises from "../models/blocks/france/entreprises.json";
+import blockEtat from "../models/blocks/france/etat.json";
+import blockExterieur from "../models/blocks/france/exterieur.json";
+import blockMenages from "../models/blocks/france/menages.json";
 import commonsJson from "../models/commons.json";
 import decilesJson from "../models/commons_deciles.json";
 import epargneJson from "../models/epargne.json";
 import franceJson from "../models/france.json";
 import retraitesJson from "../models/retraites.json";
 import villageJson from "../models/village.json";
+
+/** Les blocs dont certains modèles sont faits, rangés sous le chemin par lequel un modèle les cite. */
+const BLOCKS = Object.fromEntries(
+  Object.entries({ activite: blockActivite, menages: blockMenages, entreprises: blockEntreprises, etat: blockEtat, dette: blockDette, exterieur: blockExterieur })
+    .map(([name, block]) => [`blocks/france/${name}`, block as unknown as BlockSpec]));
 
 /** Les modèles proposés, du plus simple au plus riche. L'interface ne sait rien de leur sujet. */
 const MODELS: Record<string, ModelSpec> = {
@@ -31,7 +43,8 @@ const MODELS: Record<string, ModelSpec> = {
   retraites: retraitesJson as unknown as ModelSpec,
   commons: commonsJson as unknown as ModelSpec,
   commons_deciles: decilesJson as unknown as ModelSpec,
-  france: franceJson as unknown as ModelSpec,
+  // Un modèle fait de modules est aplati ici : l'atelier travaille sur le modèle complet, chaque module y est un groupe fermé.
+  france: flatten(franceJson as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;
@@ -972,20 +985,24 @@ function groupCard(group: string): Child[] {
   const byKind = (kind: GraphNode["kind"]) => [...inside].filter((id) => nodeOf(id)?.kind === kind);
   const entered = groupChain(openGroup ?? undefined).includes(group);
   return [
-    el("div", { class: "meta" }, el("span", {}, `Groupe · ${inside.size} notions`)),
+    el("div", { class: "meta" }, el("span", {}, `${g.module ? "Module" : "Groupe"} · ${inside.size} notions`)),
     el("h3", { class: "group-name" }, g.label),
     g.doc ? el("p", { class: "doc" }, g.doc) : null,
     el("div", { class: "actions", style: "margin:4px 0 6px" },
       entered
-        ? el("button", { class: "btn", type: "button", onclick: () => enterGroup(g.parent ?? null) }, "Sortir du groupe")
-        : el("button", { class: "btn", type: "button", onclick: () => enterGroup(group) }, "Entrer dans le groupe")),
+        ? el("button", { class: "btn", type: "button", onclick: () => enterGroup(g.parent ?? null) }, g.module ? "Sortir du module" : "Sortir du groupe")
+        : el("button", { class: "btn", type: "button", onclick: () => enterGroup(group) }, g.module ? "Entrer dans le module" : "Entrer dans le groupe")),
     g.headline && result.series[g.headline] ? chart(g.headline, 130, false) : null,
-    chips("Ce qu'il reçoit des autres groupes", inputs),
-    chips("Ce qu'il fournit aux autres groupes", outputs),
+    chips(g.module ? "Ses entrées : ce qu'il lit chez les autres" : "Ce qu'il reçoit des autres groupes", inputs),
+    g.module
+      ? chips("Ses sorties : ce que les autres peuvent lire", g.outputs ?? [])
+      : chips("Ce qu'il fournit aux autres groupes", outputs),
     chips("Leviers et autres paramètres", byKind("param")),
     chips("Stocks", byKind("stock")),
     chips("Variables", byKind("var")),
-    el("p", { class: "note" }, "Un groupe ne change rien au calcul : il range des notions qui vont ensemble. Ce qu'il reçoit et ce qu'il fournit sont ses points de contact avec le reste du modèle."),
+    el("p", { class: "note" }, g.module
+      ? "Un module est une boîte fermée : ses notions sont privées, et les autres ne peuvent lire que ses sorties. Pour brancher deux modules, on écrit une formule qui lit une sortie ; pour en ouvrir une nouvelle, on coche « Sortie du module » dans la fiche de la notion."
+      : "Un groupe ne change rien au calcul : il range des notions qui vont ensemble. Ce qu'il reçoit et ce qu'il fournit sont ses points de contact avec le reste du modèle."),
   ];
 }
 
@@ -1699,7 +1716,7 @@ const OPERATOR_WORDS: Record<string, string> = {
 function plainFormula(lead: string, expr: string): HTMLElement {
   const box = el("div", { class: "plain" }, el("span", { class: "lead" }, lead));
   const used = new Set<string>();
-  const tokens = expr.matchAll(/([A-Za-z_][A-Za-z0-9_]*)|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|(<=|>=|==|!=|[-+*/^()<>,])/g);
+  const tokens = expr.matchAll(/([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|(<=|>=|==|!=|[-+*/^()<>,])/g);
   for (const [, name, number, operator] of tokens) {
     if (name && entry(name))
       box.append(el("button", { class: "ref", type: "button", onclick: () => select(name) }, labelOf(name)));
@@ -1777,7 +1794,9 @@ function newNodePosition() {
   return { x: (box.width / 2 - view.x) / view.k - NODE_W / 2, y: (box.height / 2 - view.y) / view.k - 27 };
 }
 
-const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const IDENT = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/;
+/** Reconnaît un nom entier dans une formule : `output` ne doit pas être trouvé dans `activite.output`. */
+const wholeName = (id: string) => new RegExp(`(?<![A-Za-z0-9_.])${id.replaceAll(".", "\\.")}(?![A-Za-z0-9_.])`, "g");
 const formulasOf = (s: ModelSpec): { get: () => string; set: (v: string) => void }[] => [
   ...Object.values(s.vars).map((v) => ({ get: () => v.expr, set: (x: string) => void (v.expr = x) })),
   ...Object.values(s.stocks).flatMap((k) => [
@@ -1790,7 +1809,7 @@ const formulasOf = (s: ModelSpec): { get: () => string; set: (v: string) => void
 function rename(oldId: string, newId: string, errBox: HTMLElement) {
   if (newId === oldId) return;
   if (!IDENT.test(newId) || newId === "t") {
-    errBox.textContent = "Un identifiant commence par une lettre et ne contient que des lettres, chiffres et _.";
+    errBox.textContent = "Un identifiant commence par une lettre et ne contient que des lettres, chiffres et _ (et un point après le nom d'un module).";
     errBox.hidden = false;
     return;
   }
@@ -1799,7 +1818,7 @@ function rename(oldId: string, newId: string, errBox: HTMLElement) {
     errBox.hidden = false;
     return;
   }
-  const word = new RegExp(`\\b${oldId}\\b`, "g");
+  const word = wholeName(oldId);
   const pos = positions.get(oldId) ?? newNodePosition();
   const ok = edit((c) => {
     for (const section of [c.params, c.vars, c.stocks] as Record<string, unknown>[]) {
@@ -1809,6 +1828,10 @@ function rename(oldId: string, newId: string, errBox: HTMLElement) {
       for (const [k, v] of rebuilt) section[k] = v;
     }
     for (const f of formulasOf(c)) f.set(f.get().replace(word, newId));
+    for (const g of Object.values(c.groups ?? {})) {
+      if (g.headline === oldId) g.headline = newId;
+      if (g.outputs) g.outputs = g.outputs.map((o) => (o === oldId ? newId : o));
+    }
   }, errBox);
   if (!ok) return;
   positions.set(newId, pos);
@@ -1819,7 +1842,7 @@ function rename(oldId: string, newId: string, errBox: HTMLElement) {
 
 function remove(id: string, errBox: HTMLElement) {
   const users = graph.edges.filter((e) => e.from === id).map((e) => labelOf(e.to));
-  const inFlows = (spec.flows ?? []).some((f) => new RegExp(`\\b${id}\\b`).test(f.value));
+  const inFlows = (spec.flows ?? []).some((f) => wholeName(id).test(f.value));
   if (users.length || inFlows) {
     errBox.textContent = `Encore utilisé par : ${[...new Set(users), ...(inFlows ? ["un flux monétaire"] : [])].join(", ")}. Retirez-le d'abord de ces formules.`;
     errBox.hidden = false;
@@ -1827,17 +1850,25 @@ function remove(id: string, errBox: HTMLElement) {
   }
   selected = null;
   pinned = pinned.filter((p) => p !== id);
-  edit((c) => { delete c.params[id]; delete c.vars[id]; delete c.stocks[id]; });
+  edit((c) => {
+    delete c.params[id]; delete c.vars[id]; delete c.stocks[id];
+    for (const g of Object.values(c.groups ?? {})) {
+      if (g.headline === id) delete g.headline;
+      if (g.outputs) g.outputs = g.outputs.filter((o) => o !== id);
+    }
+  }, errBox);
 }
 
 function addNode(kind: "var" | "param") {
   let n = 1;
-  const base = kind === "var" ? "variable" : "parametre";
+  // Dans un module, une notion porte le nom du module en préfixe.
+  const inGroup = openGroup !== null && openGroup !== FLAT ? openGroup : null;
+  const base = (inGroup && spec.groups?.[inGroup]?.module ? `${inGroup}.` : "") + (kind === "var" ? "variable" : "parametre");
   while (entry(`${base}_${n}`)) n++;
   const id = `${base}_${n}`;
   selected = id;
   edit((c) => {
-    const group = openGroup !== null && openGroup !== FLAT ? { group: openGroup } : {};
+    const group = inGroup ? { group: inGroup } : {};
     if (kind === "var") c.vars[id] = { expr: "0", status: "hypothesis", label: `Nouvelle variable ${n}`, ...group };
     else c.params[id] = { value: 1, min: 0, max: 2, status: "hypothesis", label: `Nouveau paramètre ${n}`, ...group };
   });
@@ -2070,12 +2101,29 @@ function renderInspector() {
   if (hasGroups()) {
     const pick = el("select", { id: "group-pick", onchange: () => edit((c) => {
         const item = (c.params[id] ?? c.vars[id] ?? c.stocks[id])!;
+        // Une notion qui change de groupe n'est plus une sortie de son ancien module.
+        for (const g of Object.values(c.groups ?? {})) if (g.outputs) g.outputs = g.outputs.filter((o) => o !== id);
         if (pick.value) item.group = pick.value;
         else delete item.group;
-      }) },
+      }, err) },
       el("option", { value: "", selected: !node.group }, "Aucun groupe"),
       ...Object.entries(spec.groups!).map(([g, def]) => el("option", { value: g, selected: g === node.group }, def.label)));
     parts.push(el("div", { class: "field" }, el("label", { for: "group-pick" }, "Rangé dans le groupe"), el("div", { class: "reading" }, pick)));
+    // Dans un module, une notion est privée tant qu'on ne l'a pas déclarée comme sortie.
+    const home = node.group ? spec.groups![node.group] : undefined;
+    if (home?.module) {
+      const isOutput = home.outputs?.includes(id) ?? false;
+      const box = el("input", { type: "checkbox", id: "is-output", checked: isOutput, onchange: () => edit((c) => {
+          const g = c.groups![node.group!]!;
+          g.outputs = box.checked ? [...(g.outputs ?? []), id] : (g.outputs ?? []).filter((o) => o !== id);
+        }, err) });
+      if (box.checked !== isOutput) box.checked = isOutput;
+      parts.push(el("div", { class: "field" },
+        el("label", { class: "check", for: "is-output" }, box, ` Sortie du module « ${home.label} »`),
+        el("p", { class: "note" }, isOutput
+          ? "Les autres modules peuvent lire cette notion dans leurs formules. La décocher est refusé tant que l'un d'eux la lit."
+          : "Notion interne : seules les formules de ce module peuvent la lire. Cochez pour que les autres modules puissent s'en servir.")));
+    }
   }
 
   const reads = graph.edges.filter((e) => e.to === id).map((e) => e.from);

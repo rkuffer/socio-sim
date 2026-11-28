@@ -1,0 +1,213 @@
+{
+  "name": "activite",
+  "label": "Production et emploi",
+  "doc": "Ce que le pays produit, avec combien de personnes, et à quel rythme. On y trouve le PIB, l'emploi, le chômage, et les tendances de fond : population active, productivité, prix. C'est ici que la demande venue des autres groupes devient de l'activité.",
+  "headline": "unemployment_rate",
+  "inputs": {
+    "productivity_growth": {
+      "doc": "Gains de productivité"
+    },
+    "inflation": {
+      "doc": "Inflation"
+    },
+    "consumption": {
+      "doc": "Consommation des ménages"
+    },
+    "investment": {
+      "doc": "Investissement privé"
+    },
+    "public_spending": {
+      "doc": "Dépenses publiques de fonctionnement et d'investissement"
+    },
+    "exports": {
+      "doc": "Exportations"
+    },
+    "imports": {
+      "doc": "Importations"
+    }
+  },
+  "outputs": [
+    "expected_growth_0",
+    "output_0",
+    "last_output",
+    "growth_expectation",
+    "potential",
+    "final_demand",
+    "unemployed",
+    "output"
+  ],
+  "params": {
+    "output_0": {
+      "value": 2991.1,
+      "status": "calibrated",
+      "label": "PIB de 2025",
+      "doc": "La richesse produite en France en 2025, en milliards d'euros. C'est le point de départ de la simulation : tous les autres montants de départ en découlent.",
+      "unit": "Md€",
+      "min": 2500,
+      "max": 3500
+    },
+    "employment_0": {
+      "value": 30.5,
+      "status": "calibrated",
+      "label": "Emploi en 2025",
+      "doc": "Le nombre de personnes en emploi en France fin 2025, en millions.",
+      "unit": "M",
+      "min": 25,
+      "max": 35
+    },
+    "labor_growth": {
+      "value": 0.002,
+      "status": "hypothesis",
+      "label": "Croissance de la population active",
+      "doc": "De combien le nombre de personnes qui travaillent ou cherchent un emploi augmente chaque année. 0,002 fait 0,2 % par an.",
+      "unit": "/an",
+      "min": -0.005,
+      "max": 0.01
+    },
+    "unemployment_ref": {
+      "value": 0.077,
+      "status": "calibrated",
+      "label": "Chômage de référence",
+      "doc": "Le taux de chômage de 2025. Il sert à définir le PIB potentiel : ce que l'économie produit quand le chômage est à ce niveau.",
+      "unit": "part",
+      "min": 0.04,
+      "max": 0.12
+    },
+    "expected_growth_0": {
+      "value": 0.027,
+      "status": "calibrated",
+      "label": "Croissance attendue en 2025",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient en 2025.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.06
+    },
+    "expectation_time": {
+      "value": 3,
+      "status": "hypothesis",
+      "label": "Temps d'ajustement des attentes",
+      "doc": "En combien d'années ménages et entreprises révisent la croissance qu'ils attendent quand la tendance change.",
+      "unit": "ans",
+      "min": 1,
+      "max": 10,
+      "step": 1
+    }
+  },
+  "stocks": {
+    "growth_expectation": {
+      "init": "expected_growth_0",
+      "delta": "(trend_growth - growth_expectation) / expectation_time",
+      "status": "hypothesis",
+      "label": "Croissance attendue",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptent. Il se rapproche peu à peu de la tendance réelle quand celle-ci change.",
+      "unit": "/an"
+    },
+    "last_output": {
+      "init": "output_0 / (1 + expected_growth_0)",
+      "delta": "output - last_output",
+      "status": "accounting",
+      "label": "PIB de l'année précédente",
+      "doc": "Le PIB de l'an dernier. Les entreprises et les prêteurs s'en servent pour former leurs attentes. C'est par lui que l'économie réagit avec un an de retard, et c'est ce retard qui permet au modèle de se calculer sans tourner en rond.",
+      "unit": "Md€"
+    }
+  },
+  "vars": {
+    "trend_growth": {
+      "expr": "labor_growth + productivity_growth + inflation",
+      "status": "accounting",
+      "label": "Croissance tendancielle",
+      "doc": "Le rythme auquel l'économie grossit en euros courants quand tout va normalement : population active, productivité et prix additionnés.",
+      "unit": "/an"
+    },
+    "price_level": {
+      "expr": "(1 + inflation) ^ t",
+      "status": "accounting",
+      "label": "Niveau des prix",
+      "doc": "L'indice des prix, 1 en 2025. Il sert à passer des euros courants aux euros de 2025.",
+      "unit": "indice"
+    },
+    "labor_force": {
+      "expr": "employment_0 / (1 - unemployment_ref) * (1 + labor_growth) ^ t",
+      "status": "calibrated",
+      "label": "Population active",
+      "doc": "Le nombre de personnes qui travaillent ou cherchent un emploi, en millions.",
+      "unit": "M"
+    },
+    "productivity": {
+      "expr": "output_0 / employment_0 * (1 + productivity_growth + inflation) ^ t",
+      "status": "calibrated",
+      "label": "Production par travailleur",
+      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix.",
+      "unit": "k€/an"
+    },
+    "potential": {
+      "expr": "productivity * labor_force * (1 - unemployment_ref)",
+      "status": "accounting",
+      "label": "PIB potentiel",
+      "doc": "Ce que l'économie produirait si le chômage restait à son niveau de référence. C'est le repère sur lequel l'État règle ses dépenses, pour qu'elles ne baissent pas quand l'activité ralentit.",
+      "unit": "Md€"
+    },
+    "final_demand": {
+      "expr": "consumption + investment + public_spending + exports",
+      "status": "accounting",
+      "label": "Demande totale",
+      "doc": "Tout ce qui est acheté dans l'année : par les ménages, les entreprises, l'État et l'étranger. Une partie est produite en France, l'autre importée.",
+      "unit": "Md€/an"
+    },
+    "output": {
+      "expr": "final_demand - imports",
+      "status": "accounting",
+      "label": "PIB",
+      "doc": "La richesse produite en France dans l'année, en euros courants : tout ce qui est acheté, moins ce qui est importé. Dans ce modèle, c'est la demande qui décide de la production : les entreprises produisent ce qu'on leur achète.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "growth": {
+      "expr": "output / last_output - 1 - inflation",
+      "status": "accounting",
+      "label": "Croissance du PIB, hors prix",
+      "doc": "De combien le PIB augmente par rapport à l'an dernier, une fois retirée la hausse des prix. 0,01 fait 1 %.",
+      "unit": "/an",
+      "better": "higher"
+    },
+    "output_gap": {
+      "expr": "output / potential - 1",
+      "status": "accounting",
+      "label": "Écart au PIB potentiel",
+      "doc": "De combien l'activité dépasse ou manque le niveau normal. Positif, l'économie est en surchauffe ; négatif, elle tourne au ralenti.",
+      "unit": "part"
+    },
+    "employment": {
+      "expr": "output / productivity",
+      "status": "accounting",
+      "label": "Emploi",
+      "doc": "Le nombre de personnes nécessaires pour produire le PIB de l'année, en millions.",
+      "unit": "M",
+      "better": "higher"
+    },
+    "unemployed": {
+      "expr": "max(0, labor_force - employment)",
+      "status": "accounting",
+      "label": "Chômeurs",
+      "doc": "Les personnes de la population active qui n'ont pas d'emploi, en millions.",
+      "unit": "M",
+      "better": "lower"
+    },
+    "unemployment_rate": {
+      "expr": "unemployed / labor_force",
+      "status": "accounting",
+      "label": "Taux de chômage",
+      "doc": "La part de la population active sans emploi. En dessous de 5 % environ, le modèle sort de son domaine de validité : une vraie économie buterait sur ses capacités et les prix s'emballeraient, ce qu'il ne sait pas représenter.",
+      "unit": "part",
+      "better": "lower"
+    },
+    "real_output": {
+      "expr": "output / price_level",
+      "status": "accounting",
+      "label": "PIB en euros de 2025",
+      "doc": "Le PIB une fois retirée la hausse des prix, pour comparer les années entre elles.",
+      "unit": "Md€ de 2025",
+      "better": "higher"
+    }
+  }
+}

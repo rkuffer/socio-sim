@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AccountingError, compileModel, ModelError, type ModelSpec } from "../src/engine.ts";
+import { AccountingError, compileModel, ModelError, type ModelSpec, type RunResult } from "../src/engine.ts";
+import { loadModel } from "../src/load.ts";
+import { type BlockSpec, flatten } from "../src/modules.ts";
 import { compile, ExprError, parse } from "../src/expr.ts";
 
 const root = new URL("../../", import.meta.url);
 const loadSpec = () => JSON.parse(readFileSync(new URL("models/commons.json", root), "utf8")) as ModelSpec;
+
+/** The France model is an assembly of modules: it is flattened on load, and its series are named `module.notion`. */
+const france = () => loadModel(new URL("models/france.json", root));
+/** Reads series by their short name, whatever module they live in. */
+const short = <T>(series: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(series).map(([k, v]) => [k.split(".").pop()!, v]));
 
 const evaluate = (src: string, vars: Record<string, number> = {}) => {
   const names = Object.keys(vars);
@@ -142,7 +149,7 @@ test("every model in models/ compiles, balances and runs under each of its scena
   const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
   assert.ok(files.length >= 3);
   for (const file of files) {
-    const spec = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as ModelSpec;
+    const spec = loadModel(new URL(file, dir));
     const model = compileModel(spec);
     const names = [...Object.keys(spec.params), ...Object.keys(spec.stocks), ...Object.keys(spec.vars)];
     for (const [id, item] of Object.entries({ ...spec.params, ...spec.stocks, ...spec.vars }))
@@ -291,9 +298,9 @@ test("time or money: what each credit encourages", () => {
 });
 
 test("the France model starts on the 2025 national accounts", () => {
-  const spec = JSON.parse(readFileSync(new URL("models/france.json", root), "utf8")) as ModelSpec;
+  const spec = france();
   const model = compileModel(spec);
-  const base = model.run({ steps: 26 }).series;
+  const base = short(model.run({ steps: 26 }).series);
   const near = (key: string, target: number, tolerance: number) =>
     assert.ok(Math.abs(base[key]![0]! - target) <= tolerance, `${key} in 2025: ${base[key]![0]} instead of about ${target}`);
   near("output", 2991.1, 1);            // GDP, billion euros
@@ -311,7 +318,7 @@ test("the France model starts on the 2025 national accounts", () => {
   near("growth", 0.01, 0.001);
   // 2025 is observed: no scenario may change it, and every scenario changes something later.
   for (const [name, scenario] of Object.entries(spec.scenarios!)) {
-    const run = model.run({ steps: 26, overrides: scenario.overrides, events: scenario.events }).series;
+    const run = short(model.run({ steps: 26, overrides: scenario.overrides, events: scenario.events }).series);
     for (const key of ["output", "deficit", "public_debt", "unemployment_rate", "investment"])
       assert.ok(Math.abs(run[key]![0]! - base[key]![0]!) < 1e-9, `${name} changes ${key} in 2025`);
     if (Object.keys(scenario.overrides).length || scenario.events?.length) assert.ok(Math.abs(run.debt_ratio![25]! - base.debt_ratio![25]!) > 0.01, `${name} changes nothing by 2050`);
@@ -380,9 +387,12 @@ test("time as data: badly dated entries are rejected in plain words", () => {
 });
 
 test("the France model: a staged effort hurts later and less at first than the same effort at once", () => {
-  const spec = JSON.parse(readFileSync(new URL("models/france.json", root), "utf8")) as ModelSpec;
+  const spec = france();
   const model = compileModel(spec);
-  const run = (name: string) => model.run({ steps: 26, overrides: spec.scenarios![name]!.overrides, events: spec.scenarios![name]!.events });
+  const run = (name: string): RunResult => {
+    const r = model.run({ steps: 26, overrides: spec.scenarios![name]!.overrides, events: spec.scenarios![name]!.events });
+    return { ...r, series: short(r.series), params: short(r.params) };
+  };
   const atOnce = run("effort"), staged = run("progressif");
   // Levers follow their schedule: unchanged in 2025, one step in 2026, the full effort from 2029.
   assert.deepEqual(Array.from(staged.params.tax_share!.slice(0, 6), (v) => +v.toFixed(4)), [0.521, 0.526, 0.531, 0.536, 0.541, 0.541]);
@@ -391,14 +401,92 @@ test("the France model: a staged effort hurts later and less at first than the s
   assert.ok(staged.series.debt_ratio![25]! > atOnce.series.debt_ratio![25]!);
 });
 
+/** Two tiny blocks: a tank that fills at the rate it is given, and a tap whose rate depends on the tank's level. */
+const tank: BlockSpec = {
+  name: "tank", label: "Cuve", inputs: { inflow: {} }, outputs: ["level"], headline: "level",
+  params: { start: { value: 10 } },
+  stocks: { level: { init: "start", delta: "inflow - leak" } },
+  vars: { leak: { expr: "0.1 * level" } },
+};
+const tap: BlockSpec = {
+  name: "tap", label: "Robinet", inputs: { level: {}, target: {} }, outputs: ["rate"],
+  params: { speed: { value: 0.5 } },
+  vars: { rate: { expr: "speed * max(0, target - level)" } },
+};
+const plumbing = (change: (spec: ModelSpec) => void = () => {}): ModelSpec => {
+  const spec: ModelSpec = {
+    name: "plumbing",
+    params: { target: { value: 30 } },
+    stocks: {},
+    vars: { headroom: { expr: "target - tank.level" } },
+    modules: { tank: { use: "tank", inputs: { inflow: "tap.rate" } }, tap: { use: "tap", inputs: { level: "tank.level" } } },
+  };
+  change(spec);
+  return spec;
+};
+const library = { tank, tap };
+
+test("modules: blocks are flattened into one model, wired by names", () => {
+  const flat = flatten(plumbing(), library);
+  assert.deepEqual(Object.keys(flat.stocks), ["tank.level"]);
+  assert.equal(flat.stocks["tank.level"]!.delta, "tap.rate - tank.leak");
+  // An input left unwired takes the model's own notion of the same name.
+  assert.equal(flat.vars["tap.rate"]!.expr, "tap.speed * max(0, target - tank.level)");
+  assert.deepEqual(flat.groups!.tank, { label: "Cuve", headline: "tank.level", module: true, outputs: ["tank.level"] });
+  assert.equal(flat.params["tap.speed"]!.group, "tap");
+  const series = compileModel(flat).run({ steps: 40, overrides: { "tap.speed": 0.4 } }).series;
+  assert.ok(series["tank.level"]![39]! > 20 && series["tank.level"]![39]! < 30, "the tank settles below its target, because it leaks");
+  assert.throws(() => compileModel(plumbing()), /aplatir/);
+  const plain = loadSpec();
+  assert.equal(flatten(plain, {}), plain, "a model without modules is returned as it is");
+});
+
+test("modules: a block reads the outside only through its inputs, and others only its outputs", () => {
+  const broken = (block: Partial<BlockSpec>, which: "tank" | "tap" = "tank") => () => flatten(plumbing(), { ...library, [which]: { ...library[which], ...block } });
+  assert.throws(broken({ vars: { leak: { expr: "0.1 * level + target" } } }), /ni une notion du bloc ni une de ses entrées/);
+  assert.throws(broken({ outputs: ["nope"] }), /n'est pas une de ses notions/);
+  assert.throws(broken({ outputs: [] }), /n'est pas une sortie du module "tank"/);
+  assert.throws(broken({ inputs: { inflow: {}, level: {} } }), /à la fois une entrée et une notion/);
+  assert.throws(() => flatten(plumbing((s) => void delete s.params.target), library), /n'est branchée sur rien/);
+  assert.throws(() => flatten(plumbing((s) => void (s.modules!.tap!.inputs!.level = "tank.leak")), library), /n'est pas une sortie/);
+  assert.throws(() => flatten(plumbing((s) => void (s.modules!.tap!.inputs!.nope = "target")), library), /n'a pas d'entrée "nope"/);
+  assert.throws(() => flatten(plumbing((s) => void (s.modules!.tap!.use = "missing")), library), /bloc introuvable/);
+  // The flattened model keeps the rule: the model's own formulas may read outputs only.
+  assert.throws(() => compileModel(flatten(plumbing((s) => void (s.vars.headroom!.expr = "tank.leak")), library)), /notion interne du module « Cuve »/);
+  const opened = flatten(plumbing((s) => void (s.vars.headroom!.expr = "tank.leak")), library);
+  opened.groups!.tank!.outputs!.push("tank.leak");
+  compileModel(opened);
+});
+
+test("modules: a block can be swapped for another with the same ports", () => {
+  const sealed: BlockSpec = { ...tank, vars: { leak: { expr: "0" } } };
+  const run = (lib: Record<string, BlockSpec>) => compileModel(flatten(plumbing(), lib)).run({ steps: 60 }).series["tank.level"]![59]!;
+  assert.ok(run(library) < 29, "the leaking tank stays short of the target");
+  assert.ok(Math.abs(run({ ...library, tank: sealed }) - 30) < 1e-6, "the sealed tank reaches it");
+});
+
+test("the France model is six blocks whose only contacts are their declared ports", () => {
+  const raw = JSON.parse(readFileSync(new URL("models/france.json", root), "utf8")) as ModelSpec;
+  assert.deepEqual(Object.keys(raw.modules!), ["activite", "menages", "entreprises", "etat", "dette", "exterieur"]);
+  assert.deepEqual([Object.keys(raw.stocks), Object.keys(raw.vars), raw.flows], [[], [], []], "everything but the general conditions lives in a block");
+  const spec = france();
+  const modules = Object.values(spec.groups!).filter((g) => g.module);
+  assert.equal(modules.length, 6);
+  assert.equal(spec.flows!.length, 9);
+  assert.ok(spec.flows!.every((f) => f.module));
+  // Narrow interfaces: far fewer public names than notions.
+  const outputs = modules.reduce((n, g) => n + g.outputs!.length, 0);
+  assert.ok(outputs <= 30 && Object.keys(spec.vars).length + Object.keys(spec.stocks).length + Object.keys(spec.params).length > 80, `${outputs} outputs`);
+});
+
 test("groups: declared, complete where used, and checked", () => {
   for (const file of ["france.json", "commons_deciles.json"]) {
-    const spec = JSON.parse(readFileSync(new URL(`models/${file}`, root), "utf8")) as ModelSpec;
+    const spec = loadModel(new URL(`models/${file}`, root));
     const ids = Object.keys(spec.groups ?? {});
     assert.ok(ids.length >= 5, `${file} declares groups`);
     for (const [name, e] of Object.entries({ ...spec.params, ...spec.stocks, ...spec.vars }))
       assert.ok(e.group && ids.includes(e.group), `${file}: ${name} belongs to a declared group`);
-    for (const g of Object.values(spec.groups!)) assert.ok(g.label && g.doc && g.headline);
+    for (const g of Object.values(spec.groups!)) assert.ok(g.label && g.doc && (g.headline || !g.module && file === "france.json"));
     const nodes = compileModel(spec).graph().nodes;
     assert.ok(nodes.every((n) => n.group));
   }

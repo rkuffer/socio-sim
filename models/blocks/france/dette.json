@@ -1,0 +1,222 @@
+{
+  "name": "dette",
+  "label": "Dette publique et taux",
+  "doc": "La dette accumulée, qui la détient, ce qu'elle coûte, et comment les prêteurs réagissent quand elle monte. C'est ici que se joue l'effet boule de neige.",
+  "headline": "debt_ratio",
+  "inputs": {
+    "deficit": {
+      "doc": "Déficit public"
+    },
+    "last_output": {
+      "doc": "PIB de l'année précédente"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "output": {
+      "doc": "PIB"
+    }
+  },
+  "outputs": [
+    "interest_abroad",
+    "foreign_share",
+    "debt_home",
+    "market_rate",
+    "base_rate_0",
+    "interest_home",
+    "interest"
+  ],
+  "params": {
+    "debt_0": {
+      "value": 3457.7,
+      "status": "calibrated",
+      "label": "Dette publique fin 2025",
+      "doc": "Ce que les administrations publiques devaient fin 2025 : environ 116 % du PIB.",
+      "unit": "Md€",
+      "min": 2500,
+      "max": 4500
+    },
+    "apparent_rate_0": {
+      "value": 0.0187,
+      "status": "calibrated",
+      "label": "Taux payé sur la dette en 2025",
+      "doc": "Les intérêts versés en 2025 rapportés à la dette. Il est bas parce qu'une grande partie de la dette a été empruntée quand les taux étaient presque nuls.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.06
+    },
+    "base_rate_0": {
+      "value": 0.035,
+      "status": "calibrated",
+      "label": "Taux d'intérêt de marché en 2025",
+      "doc": "Le taux auquel l'État empruntait à dix ans fin 2025, arrondi. Ordre de grandeur posé. Il sert de repère : les entreprises investissent un peu moins quand emprunter coûte plus cher qu'à ce taux.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    },
+    "base_rate": {
+      "value": 0.035,
+      "status": "hypothesis",
+      "label": "Taux d'intérêt de marché",
+      "doc": "Le taux auquel l'État emprunte à partir de 2026, hors prime de risque. Il est nettement plus élevé que le taux moyen payé sur la dette existante : c'est pourquoi la charge d'intérêts va monter même si rien ne change.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08,
+      "from": 2026
+    },
+    "debt_maturity": {
+      "value": 8,
+      "status": "calibrated",
+      "label": "Durée moyenne de la dette",
+      "doc": "En combien d'années la dette est renouvelée. Avec 8 ans, il faut environ une décennie pour que le taux moyen payé rattrape le taux de marché.",
+      "unit": "ans",
+      "min": 2,
+      "max": 15,
+      "step": 1
+    },
+    "risk_threshold": {
+      "value": 1.2,
+      "status": "hypothesis",
+      "label": "Seuil de défiance des prêteurs",
+      "doc": "Le niveau de dette, en proportion du PIB, à partir duquel les prêteurs demandent une prime. À 1,2, c'est 120 % du PIB.",
+      "unit": "part du PIB",
+      "min": 0.6,
+      "max": 2.5
+    },
+    "risk_sensitivity": {
+      "value": 0.02,
+      "status": "hypothesis",
+      "label": "Prime de risque par point de dette",
+      "doc": "De combien le taux monte pour chaque fois que la dette dépasse le seuil de 100 % du PIB supplémentaires. À 0,02, une dette à 170 % avec un seuil à 120 % ajoute un point de taux. À 0, les prêteurs ne réagissent jamais.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.1
+    },
+    "foreign_share": {
+      "value": 0.5,
+      "status": "calibrated",
+      "label": "Part de la dette publique détenue à l'étranger",
+      "doc": "Environ la moitié de la dette publique française est détenue par des non-résidents. Les intérêts correspondants sortent du pays au lieu de revenir aux ménages.",
+      "unit": "part",
+      "min": 0,
+      "max": 1
+    }
+  },
+  "stocks": {
+    "debt_home": {
+      "init": "debt_0 * (1 - foreign_share)",
+      "delta": "deficit * (1 - foreign_share)",
+      "status": "accounting",
+      "label": "Dette publique détenue en France",
+      "doc": "La part de la dette publique détenue par les résidents, directement ou à travers leurs banques et assurances-vie. C'est une dette pour l'État et une épargne pour les ménages.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "state"
+    },
+    "debt_abroad": {
+      "init": "debt_0 * foreign_share",
+      "delta": "deficit * foreign_share",
+      "status": "accounting",
+      "label": "Dette publique détenue à l'étranger",
+      "doc": "La part de la dette publique détenue par le reste du monde.",
+      "unit": "Md€",
+      "holder": "world",
+      "issuer": "state"
+    },
+    "apparent_rate": {
+      "init": "apparent_rate_0",
+      "delta": "(market_rate - apparent_rate) / debt_maturity",
+      "status": "calibrated",
+      "label": "Taux moyen payé sur la dette",
+      "doc": "Le taux d'intérêt moyen de toute la dette publique. Il se rapproche lentement du taux de marché, au rythme où les anciens emprunts sont remplacés par des nouveaux.",
+      "unit": "/an",
+      "better": "lower"
+    }
+  },
+  "vars": {
+    "public_debt": {
+      "expr": "debt_home + debt_abroad",
+      "status": "accounting",
+      "label": "Dette publique",
+      "doc": "Toute la dette des administrations, qu'elle soit détenue en France ou à l'étranger.",
+      "unit": "Md€",
+      "better": "lower"
+    },
+    "debt_ratio_expected": {
+      "expr": "public_debt / (last_output * (1 + growth_expectation))",
+      "status": "accounting",
+      "label": "Dette rapportée au PIB attendu",
+      "doc": "La dette comparée au PIB que les prêteurs attendent pour l'année. C'est ce qu'ils regardent pour fixer la prime de risque.",
+      "unit": "part du PIB"
+    },
+    "risk_premium": {
+      "expr": "risk_sensitivity * max(0, debt_ratio_expected - risk_threshold)",
+      "status": "hypothesis",
+      "label": "Prime de risque",
+      "doc": "Le supplément de taux que demandent les prêteurs quand la dette dépasse le seuil de défiance. Nulle en dessous.",
+      "unit": "/an",
+      "better": "lower"
+    },
+    "market_rate": {
+      "expr": "base_rate + risk_premium",
+      "status": "accounting",
+      "label": "Taux des nouveaux emprunts",
+      "doc": "Le taux auquel l'État emprunte cette année : le taux de marché plus la prime de risque.",
+      "unit": "/an",
+      "better": "lower"
+    },
+    "interest": {
+      "expr": "apparent_rate * public_debt",
+      "status": "accounting",
+      "label": "Intérêts de la dette publique",
+      "doc": "Ce que l'État verse en intérêts dans l'année : le taux moyen appliqué à toute la dette.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "interest_home": {
+      "expr": "apparent_rate * debt_home",
+      "status": "accounting",
+      "label": "Intérêts versés aux résidents",
+      "doc": "La part des intérêts qui revient aux ménages français et soutient leur revenu.",
+      "unit": "Md€/an"
+    },
+    "interest_abroad": {
+      "expr": "apparent_rate * debt_abroad",
+      "status": "accounting",
+      "label": "Intérêts versés à l'étranger",
+      "doc": "La part des intérêts qui quitte le pays.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "interest_ratio": {
+      "expr": "interest / output",
+      "status": "accounting",
+      "label": "Charge d'intérêts en part du PIB",
+      "doc": "Ce que coûte la dette chaque année, comparé à la richesse produite.",
+      "unit": "part du PIB",
+      "better": "lower"
+    },
+    "debt_ratio": {
+      "expr": "public_debt / output",
+      "status": "accounting",
+      "label": "Dette publique en part du PIB",
+      "doc": "La dette comparée à la richesse produite dans l'année. À 1,16, elle vaut 116 % du PIB.",
+      "unit": "part du PIB",
+      "better": "lower"
+    }
+  },
+  "flows": [
+    {
+      "from": "state",
+      "to": "households",
+      "value": "interest_home",
+      "label": "Intérêts versés aux résidents"
+    },
+    {
+      "from": "state",
+      "to": "world",
+      "value": "interest_abroad",
+      "label": "Intérêts versés à l'étranger"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "name": "exterieur",
+  "label": "Reste du monde",
+  "doc": "Ce que la France vend à l'étranger, ce qu'elle lui achète, et ce qu'elle y possède.",
+  "headline": "trade_ratio",
+  "inputs": {
+    "interest_abroad": {
+      "doc": "Intérêts versés à l'étranger"
+    },
+    "deficit": {
+      "doc": "Déficit public"
+    },
+    "foreign_share": {
+      "doc": "Part de la dette publique détenue à l'étranger"
+    },
+    "inflation": {
+      "doc": "Inflation"
+    },
+    "final_demand": {
+      "doc": "Demande totale"
+    },
+    "output": {
+      "doc": "PIB"
+    }
+  },
+  "outputs": [
+    "foreign_assets",
+    "exports",
+    "imports"
+  ],
+  "params": {
+    "exports_0": {
+      "value": 1009.4,
+      "status": "calibrated",
+      "label": "Exportations de 2025",
+      "doc": "Ce que la France a vendu au reste du monde en 2025.",
+      "unit": "Md€",
+      "min": 700,
+      "max": 1300
+    },
+    "foreign_assets_0": {
+      "value": 878.8499999999999,
+      "status": "calibrated",
+      "label": "Avoirs à l'étranger fin 2025",
+      "doc": "Ce que les résidents français possèdent à l'étranger, net de ce que les étrangers possèdent en France hors dette publique. Ordre de grandeur posé pour que la position extérieure totale de la France soit négative d'environ 850 milliards.",
+      "unit": "Md€",
+      "min": 0,
+      "max": 2000
+    },
+    "world_growth": {
+      "value": 0.01,
+      "status": "hypothesis",
+      "label": "Croissance de la demande étrangère",
+      "doc": "De combien augmente chaque année, hors prix, ce que le reste du monde achète à la France. Le modèle ne connaît ni compétitivité ni taux de change : les exportations suivent simplement cette tendance.",
+      "unit": "/an",
+      "min": -0.01,
+      "max": 0.04
+    },
+    "import_share": {
+      "value": 0.255,
+      "status": "calibrated",
+      "label": "Part importée de la demande",
+      "doc": "Sur un euro dépensé en France ou exporté, combien est importé. À 0,255, un quart de toute dépense part à l'étranger. C'est une fuite : elle réduit l'effet d'une relance sur l'activité intérieure.",
+      "unit": "part",
+      "min": 0.1,
+      "max": 0.4
+    }
+  },
+  "stocks": {
+    "foreign_assets": {
+      "init": "foreign_assets_0",
+      "delta": "exports - imports - interest_abroad + deficit * foreign_share",
+      "status": "accounting",
+      "label": "Avoirs nets à l'étranger",
+      "doc": "Ce que les résidents possèdent à l'étranger, hors dette publique. Il bouge avec le solde des échanges, les intérêts versés aux étrangers, et la part du déficit que l'étranger finance.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "world"
+    }
+  },
+  "vars": {
+    "exports": {
+      "expr": "exports_0 * (1 + world_growth + inflation) ^ t",
+      "status": "hypothesis",
+      "label": "Exportations",
+      "doc": "Ce que le reste du monde achète à la France.",
+      "unit": "Md€/an"
+    },
+    "imports": {
+      "expr": "import_share * final_demand",
+      "status": "calibrated",
+      "label": "Importations",
+      "doc": "La part de la demande totale servie par l'étranger.",
+      "unit": "Md€/an"
+    },
+    "trade_ratio": {
+      "expr": "(exports - imports) / output",
+      "status": "accounting",
+      "label": "Solde des échanges en part du PIB",
+      "doc": "Ce que la France vend à l'étranger moins ce qu'elle lui achète, comparé au PIB. Négatif, elle achète plus qu'elle ne vend.",
+      "unit": "part du PIB",
+      "better": "higher"
+    }
+  },
+  "flows": [
+    {
+      "from": "world",
+      "to": "firms",
+      "value": "exports",
+      "label": "Exportations"
+    },
+    {
+      "from": "firms",
+      "to": "world",
+      "value": "imports",
+      "label": "Importations"
+    }
+  ]
+}

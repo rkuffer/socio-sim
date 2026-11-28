@@ -1,0 +1,149 @@
+{
+  "name": "etat",
+  "label": "Administrations publiques",
+  "doc": "Ce que l'État, les collectivités et la Sécurité sociale dépensent et prélèvent. Les trois leviers budgétaires sont ici, ainsi que le déficit qui en résulte.",
+  "headline": "deficit_ratio",
+  "inputs": {
+    "potential": {
+      "doc": "PIB potentiel"
+    },
+    "productivity_growth": {
+      "doc": "Gains de productivité"
+    },
+    "inflation": {
+      "doc": "Inflation"
+    },
+    "unemployed": {
+      "doc": "Chômeurs"
+    },
+    "output": {
+      "doc": "PIB"
+    },
+    "interest": {
+      "doc": "Intérêts de la dette publique"
+    }
+  },
+  "outputs": [
+    "deficit",
+    "public_spending",
+    "transfers",
+    "taxes"
+  ],
+  "params": {
+    "spending_share": {
+      "value": 0.2824,
+      "status": "policy",
+      "label": "Dépenses publiques de fonctionnement et d'investissement",
+      "doc": "Ce que les administrations dépensent pour fonctionner et investir : salaires des agents, achats, équipements. Exprimé en part du PIB potentiel, soit environ 28 %. C'est le premier levier budgétaire. Il s'applique à partir de 2026.",
+      "unit": "part du PIB potentiel",
+      "min": 0.2,
+      "max": 0.36,
+      "from": 2026
+    },
+    "transfer_share": {
+      "value": 0.2547,
+      "status": "policy",
+      "label": "Prestations et transferts",
+      "doc": "Ce que les administrations reversent aux ménages : retraites, remboursements de santé, allocations, hors indemnités de chômage. Exprimé en part du PIB potentiel, soit environ 25 %. C'est le deuxième levier. Il s'applique à partir de 2026.",
+      "unit": "part du PIB potentiel",
+      "min": 0.15,
+      "max": 0.35,
+      "from": 2026
+    },
+    "tax_share": {
+      "value": 0.521,
+      "status": "policy",
+      "label": "Recettes publiques",
+      "doc": "Tout ce que les administrations prélèvent, impôts et cotisations, en part du PIB : environ 52 %. C'est le troisième levier. Il s'applique à partir de 2026.",
+      "unit": "part du PIB",
+      "min": 0.4,
+      "max": 0.62,
+      "from": 2026
+    },
+    "benefit_0": {
+      "value": 15.72,
+      "status": "calibrated",
+      "label": "Indemnité moyenne par chômeur en 2025",
+      "doc": "Ce que coûte un chômeur en indemnités par an, en milliers d'euros, tous chômeurs confondus. Ordre de grandeur posé. Il fait monter automatiquement les dépenses quand le chômage monte.",
+      "unit": "k€/an",
+      "min": 0,
+      "max": 40
+    }
+  },
+  "stocks": {},
+  "vars": {
+    "public_spending": {
+      "expr": "spending_share * potential",
+      "status": "policy",
+      "label": "Dépenses publiques de fonctionnement et d'investissement",
+      "doc": "Ce que les administrations dépensent dans l'année pour fonctionner et investir. Réglé sur le PIB potentiel, donc insensible aux à-coups de l'activité.",
+      "unit": "Md€/an"
+    },
+    "benefits": {
+      "expr": "benefit_0 * (1 + productivity_growth + inflation) ^ t * unemployed",
+      "status": "accounting",
+      "label": "Indemnités de chômage",
+      "doc": "Ce que l'État verse aux chômeurs. Elles montent toutes seules quand le chômage monte : c'est un amortisseur automatique.",
+      "unit": "Md€/an"
+    },
+    "transfers": {
+      "expr": "transfer_share * potential + benefits",
+      "status": "policy",
+      "label": "Prestations versées aux ménages",
+      "doc": "Retraites, santé, allocations et indemnités de chômage.",
+      "unit": "Md€/an"
+    },
+    "taxes": {
+      "expr": "tax_share * output",
+      "status": "policy",
+      "label": "Recettes publiques",
+      "doc": "Tout ce que les administrations prélèvent dans l'année. Proportionnelles au PIB, elles baissent d'elles-mêmes quand l'activité ralentit.",
+      "unit": "Md€/an"
+    },
+    "deficit": {
+      "expr": "public_spending + transfers + interest - taxes",
+      "status": "accounting",
+      "label": "Déficit public",
+      "doc": "Ce que les administrations dépensent en plus de ce qu'elles encaissent. Il s'ajoute chaque année à la dette.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "deficit_ratio": {
+      "expr": "deficit / output",
+      "status": "accounting",
+      "label": "Déficit public en part du PIB",
+      "doc": "Le déficit comparé à la richesse produite. Les règles européennes fixent le repère à 0,03, soit 3 %.",
+      "unit": "part du PIB",
+      "better": "lower",
+      "threshold": 0.03
+    },
+    "primary_ratio": {
+      "expr": "(deficit - interest) / output",
+      "status": "accounting",
+      "label": "Déficit hors intérêts",
+      "doc": "Le déficit qu'il resterait si la dette ne coûtait rien. C'est la partie sur laquelle la politique budgétaire a prise directement.",
+      "unit": "part du PIB",
+      "better": "lower"
+    }
+  },
+  "flows": [
+    {
+      "from": "state",
+      "to": "firms",
+      "value": "public_spending",
+      "label": "Dépenses publiques"
+    },
+    {
+      "from": "households",
+      "to": "state",
+      "value": "taxes",
+      "label": "Impôts et cotisations"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "transfers",
+      "label": "Prestations"
+    }
+  ]
+}

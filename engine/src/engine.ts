@@ -10,6 +10,7 @@
  * valeur est alors une colonne de nombres, et les formules s'appliquent
  * tranche par tranche.
  */
+import type { ModuleUse } from "./modules.ts";
 import { type Ast, type Compiled, type Ctx, type Scope, compile, dependencies, parse } from "./expr.ts";
 
 /** Statut d'un nombre ou d'une équation : d'où vient-il, à quel point s'y fier. */
@@ -118,6 +119,12 @@ export interface GroupSpec {
   doc?: string;
   parent?: string;
   headline?: string;
+  /**
+   * Un module est un groupe fermé : ses notions sont privées, et les autres ne
+   * peuvent lire que celles qu'il cite dans `outputs`. Le moteur le vérifie.
+   */
+  module?: boolean;
+  outputs?: string[];
 }
 
 export interface ModelSpec {
@@ -134,6 +141,8 @@ export interface ModelSpec {
   time_unit?: string;
   time?: TimeSpec;
   dimensions?: Record<string, DimensionSpec>;
+  /** Blocs assemblés par le modèle ; ils sont aplatis avant le calcul (voir modules.ts). */
+  modules?: Record<string, ModuleUse>;
   groups?: Record<string, GroupSpec>;
   /**
    * `value` pour un nombre seul, `values` (une par tranche) pour un paramètre
@@ -172,7 +181,7 @@ export interface ModelSpec {
    * Flux entre secteurs. Pour chaque secteur : entrées - sorties = variation
    * de ses avoirs - variation de ses dettes.
    */
-  flows?: { from: string; to: string; value: string; label?: string }[];
+  flows?: { from: string; to: string; value: string; label?: string; module?: string }[];
   /** Libellés affichés des secteurs. */
   sectors?: Record<string, string>;
   /**
@@ -264,6 +273,7 @@ interface Place {
 }
 
 export function compileModel(spec: ModelSpec): CompiledModel {
+  if (spec.modules) throw new ModelError("Ce modèle est fait de modules : il faut l'aplatir avant de le calculer (flatten).");
   const paramNames = Object.keys(spec.params);
   const stockNames = Object.keys(spec.stocks);
   const varNames = Object.keys(spec.vars);
@@ -294,6 +304,26 @@ export function compileModel(spec: ModelSpec): CompiledModel {
   for (const [id, g] of Object.entries(groups))
     if (g.headline !== undefined && !(g.headline in spec.vars) && !(g.headline in spec.stocks))
       throw new ModelError(`groups.${id} : l'indicateur "${g.headline}" n'est ni une variable ni un stock`);
+
+  // --- modules : une notion privée ne se lit que de l'intérieur de son module ---
+  const moduleOf = (group: string | undefined): string | undefined => {
+    for (let g = group; g !== undefined; g = groups[g]?.parent) if (groups[g]?.module) return g;
+    return undefined;
+  };
+  const owner = new Map<string, string | undefined>();
+  for (const entries of [spec.params, spec.stocks, spec.vars])
+    for (const [name, e] of Object.entries(entries)) owner.set(name, moduleOf(e.group));
+  for (const [id, g] of Object.entries(groups))
+    for (const output of g.outputs ?? [])
+      if (owner.get(output) !== id) throw new ModelError(`groups.${id} : la sortie "${output}" n'est pas une notion de ce module`);
+  /** Refuse qu'une formule lise la notion privée d'un autre module. */
+  const checkReads = (where: string, reader: string | undefined, ast: Ast) => {
+    for (const name of dependencies(ast)) {
+      const home = owner.get(name);
+      if (home !== undefined && home !== reader && !groups[home]!.outputs?.includes(name))
+        throw new ModelError(`${where} : "${name}" est une notion interne du module « ${groups[home]!.label} ». Pour la lire d'ailleurs, ajoutez-la à ses sorties ("outputs").`);
+    }
+  };
 
   // --- ce qui est daté : séries des paramètres, événements des scénarios, observations ---
   const dated = (where: string, points: Record<string, number> | undefined) => {
@@ -374,6 +404,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
   // --- variables : analyse, puis tri par dépendances ---
   const varAst = new Map(varNames.map((n) => [n, parseIn(`vars.${n}`, spec.vars[n]!.expr)]));
   const varDeps = new Map(varNames.map((n) => [n, dependencies(varAst.get(n)!)]));
+  for (const n of varNames) checkReads(`vars.${n}`, owner.get(n), varAst.get(n)!);
 
   const order: string[] = [];
   const state = new Map<string, "visiting" | "done">();
@@ -402,19 +433,23 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     const stock = spec.stocks[n]!;
     if (place.dim && (stock.holder || stock.issuer))
       throw new ModelError(`stocks.${n} : un stock détenu ou dû par un secteur ne peut pas être détaillé par tranche`);
+    const initAst = parseIn(`stocks.${n}.init`, stock.init);
+    checkReads(`stocks.${n}.init`, owner.get(n), initAst);
+    checkReads(`stocks.${n}.delta`, owner.get(n), stockDeltaAst.get(n)!);
     return {
       ...place,
-      init: compileFor(`stocks.${n}.init`, parseIn(`stocks.${n}.init`, stock.init), place.dim, true),
+      init: compileFor(`stocks.${n}.init`, initAst, place.dim, true),
       delta: compileFor(`stocks.${n}.delta`, stockDeltaAst.get(n)!, place.dim),
     };
   });
 
   // --- flux ---
-  const flows = (spec.flows ?? []).map((f, i) => ({
-    from: f.from,
-    to: f.to,
-    value: compileFor(`flows[${i}]`, parseIn(`flows[${i}]`, f.value), null),
-  }));
+  const flows = (spec.flows ?? []).map((f, i) => {
+    const ast = parseIn(`flows[${i}]`, f.value);
+    if (f.module !== undefined && !groups[f.module]?.module) throw new ModelError(`flows[${i}] : module inconnu "${f.module}"`);
+    checkReads(`flows[${i}]`, f.module, ast);
+    return { from: f.from, to: f.to, value: compileFor(`flows[${i}]`, ast, null) };
+  });
   const holdings = stockNames
     .map((n, index) => ({ index, holder: spec.stocks[n]!.holder, issuer: spec.stocks[n]!.issuer }))
     .filter((h) => h.holder || h.issuer);
