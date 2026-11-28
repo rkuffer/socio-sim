@@ -1,0 +1,110 @@
+# socio-sim — context for Claude
+
+A modular socio-economic simulation: a generic stock-and-flow engine, a browser workbench to
+explore and edit models, and a small library of models. Started on 2026-11-28 as an exploration
+with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
+
+## Working agreements
+
+- **Language.** Discuss in French. Everything a person reads in the workbench is French: labels,
+  explanations (`doc`), guides, error messages, code comments. Identifiers, file names, test names
+  and commit messages are English.
+- **Git.** Push directly to `main`, one commit per step, with a message that says what changed and why.
+- **Claude runs the code.** Rodolphe does not run it locally. Build, test and check here, then
+  publish the workbench so he can try it.
+- **Report plainly.** Say what was verified and how, what was not, and which numbers are measured,
+  deduced or simply posited. Surprising model results are reported as such, with the hypothesis
+  they hang on.
+- **Explain as you go.** Rodolphe is a developer, not an economist. Every notion in a model carries
+  a plain-language `doc`. New concepts are explained before they are built on.
+- **Design before large changes.** For anything that reshapes the engine or the model format,
+  propose the design and the decisions that are his, then build.
+
+## Layout
+
+- `engine/` — TypeScript engine, no dependencies at run time. `src/expr.ts` (formula language),
+  `src/engine.ts` (compile and run), `src/cli.ts`, `test/engine.test.ts`.
+- `ui/` — the workbench: `app.ts` (plain TypeScript and SVG, no framework), `index.template.html`,
+  `build.mjs` (esbuild bundles engine, UI and models into one self-contained `dist/index.html`).
+- `models/` — one JSON file per model. They are the source of truth.
+- `step0/` — the first Python prototype. `export_reference.py` produces `engine/test/reference.json`,
+  which the engine must reproduce.
+- `tools/` — scripts that generated `france.json` and `commons_deciles.json` from real-world
+  anchors (paths hard-coded; kept to trace where values come from).
+
+## Commands (Node >= 22.6)
+
+    cd engine && npm install && npm run typecheck && npm test
+    npm run sim -- ../models/france.json            # run every scenario of a model
+    cd ui && npm install && npm run build           # type-checks, then writes ui/dist/index.html
+
+Visual check: headless Chrome on `ui/dist/index.html`
+(`google-chrome --headless=new --no-sandbox --screenshot=... --window-size=1440,1000 file://...`).
+To open a given model or node in a test copy, insert calls after `void connectStore();` in the bundle.
+
+## The published workbench
+
+- Artifact "Atelier de simulation", slug `2fb5bec4-5cdd-49d1-bad3-6087b6da77c1`,
+  https://claude.ai/artifact/6thm7fgQcqLTrqwpqzgW6c — republish `ui/dist/index.html` as `index.html`
+  after each step (read the current version first; it declares the `db` capability).
+- A person's edits are saved per model, in the browser and in the artifact's database
+  (collection `drafts`, one document per model key). Reading a draft from here shows what
+  Rodolphe changed. The documents are large: read one by path rather than listing the collection.
+- **Bump a model's `version` whenever a built-in model changes.** A saved draft of an older version
+  is then set aside as "(votre version précédente)" instead of hiding the new model.
+
+## Model format, in short
+
+- `params` (`value`, or `values` + `over` for one value per group), `stocks` (`init` reads params
+  only, `delta` is the change per step), `vars` (`expr`), `flows` between `sectors`, `scenarios`
+  (parameter overrides), `dimensions`, `guide`, `units`, `view` (display settings).
+- Every node has `label`, `doc`, `unit`, and a `status`: `policy` (a lever), `hypothesis`
+  (a belief to vary), `calibrated` (measurable, value approximate), `accounting` (true by construction).
+- Indicators may declare `better: "higher" | "lower"` and a `threshold`; curves turn green or red.
+- Formulas: `+ - * / ^`, comparisons, `min max exp log abs sqrt if step clamp`, `t` (step index),
+  and over a dimension `mean total gini at top_share bottom_share`.
+- **A feedback loop must go through a stock.** The engine rejects instantaneous circular definitions.
+- **Accounting.** At every step, for each sector: inflows − outflows = change in its assets −
+  change in its liabilities. Stocks declare `holder` / `issuer`. `open_sectors` are exempt
+  (they create or absorb what circulates). A model that does not balance does not run.
+- A test checks that every model compiles, balances, runs under each scenario, and documents
+  every node.
+
+## Models
+
+| File | What it is | Notes |
+|---|---|---|
+| `epargne.json` | Savings account, 5 nodes | The elementary brick: a stock, a formula, a loop. No accounting. |
+| `village.json` | Medieval village, counted in grain | Malthusian ceiling emerges. Uses open sectors. Textbook orders of magnitude, unsourced. |
+| `retraites.json` | Pay-as-you-go pensions | Demonstration only: departures and deaths are smoothed, so age reforms act too fast. Needs cohorts. |
+| `commons.json` | Commons tax credit, one adult | Must stay equal to `step0` when `debt_financing = 0` (tested). |
+| `commons_deciles.json` | Same, 11 income groups | D1–D9, 90–99, top 1 %. Anchored roughly on WID 2023 income shares and DGFiP income-tax concentration (tested). Two credit rates (time, goods) and a time-for-money trade-off. With flat groups it must equal `commons.json` (tested). |
+| `france.json` | France in four sectors, 2025–2050 | Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario; levers act from 2026. |
+
+## Known limits and debts
+
+- Units are stored, not checked.
+- One dimension per quantity; no crossing (age × income), no ageing cohorts.
+- Detailed models run about ten times slower (one closure call per group).
+- No simultaneous-equation solver, hence no within-period price or wage adjustment.
+- No randomness, no time-series inputs, no dated events (policies start through `step(t, …)`).
+- The graph is hand-drawn SVG with a simple layered layout. At ~90 nodes it is at its limit.
+  Wiring is done by editing formulas, not by dragging.
+- The repository has no licence yet.
+
+## Agreed direction
+
+Rodolphe wants the effort spent on what makes the tool versatile and open to gradual
+complexification, with `france.json` as a candidate backbone onto which mechanisms such as the
+commons credit can be grafted (a "Russian doll" interface: groups you can enter). Agreed order:
+
+1. Visual groups: collapse nodes into boxes, no change to the computation.
+2. Time as data: series of dated values and scheduled events (opens back-testing on past accounts).
+3. Real modules with input and output ports, flattened before the engine runs; split
+   `france.json` into blocks as the proof.
+4. Fast columns, several dimensions, ageing cohorts.
+5. A solver for simultaneous equations (supply side, interchangeable macro closure), then unit checking.
+
+Open questions to raise when relevant: back-testing the France model from 2005 or 2010;
+which licence; whether shared scarce resources (time, tax liability, budget) need an arbiter
+in the backbone before two mechanisms are grafted side by side.
