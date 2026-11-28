@@ -112,6 +112,24 @@
       "unit": "part",
       "min": 0,
       "max": 1
+    },
+    "investment_slack_0": {
+      "value": 0,
+      "min": -0.3,
+      "max": 0.3,
+      "status": "calibrated",
+      "unit": "part",
+      "label": "Creux de l'investissement au départ",
+      "doc": "De combien l'investissement de la première année est en dessous de son niveau habituel, parce que l'année de départ tombe dans un creux (stocks qu'on vide, chantiers reportés). À 0,09, il est 9 % plus bas. Négatif si l'année de départ est une année faste."
+    },
+    "investment_slack_time": {
+      "value": 3,
+      "min": 1,
+      "max": 10,
+      "status": "hypothesis",
+      "unit": "ans",
+      "label": "Durée du retour à la normale",
+      "doc": "En combien d'années le creux de départ de l'investissement se résorbe."
     }
   },
   "stocks": {
@@ -140,6 +158,14 @@
       "label": "Hausse des prix attendue par les entreprises",
       "doc": "La hausse des prix que les entreprises tiennent pour normale. Elle suit la hausse constatée avec retard.",
       "unit": "/an"
+    },
+    "investment_slack": {
+      "init": "investment_slack_0",
+      "delta": "-investment_slack / investment_slack_time",
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Creux de l'investissement",
+      "doc": "Ce qu'il reste du creux de départ. Il se résorbe peu à peu ; à 0, l'investissement suit sa règle habituelle."
     }
   },
   "vars": {
@@ -158,7 +184,7 @@
       "unit": "Md€"
     },
     "investment": {
-      "expr": "(depreciation + growth_expectation - price_trend) * capital + investment_speed * (capital_target - capital)",
+      "expr": "(1 - investment_slack) * ((depreciation + growth_expectation - price_trend) * capital + investment_speed * (capital_target - capital))",
       "status": "hypothesis",
       "label": "Investissement privé",
       "doc": "Ce que les entreprises et les ménages (logement) investissent : de quoi remplacer le capital usé et suivre la croissance attendue en volume — la hausse des prix réévalue déjà le capital existant —, plus une part de l'écart entre le capital souhaité et le capital en place.",

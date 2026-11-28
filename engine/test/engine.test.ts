@@ -617,6 +617,23 @@ test("the revalued-capital block drops in for the firms block (tried, not adopte
   assert.ok(after > before + 0.005, `GDP gap 2020-2025: ${before} then ${after}`);
 });
 
+test("the start-year trough block equals the firms block when the trough is zero (tried, not adopted)", () => {
+  const series = (use: string, slack?: number) => {
+    const raw = JSON.parse(readFileSync(new URL("models/allemagne_2005_offre.json", root), "utf8")) as ModelSpec;
+    raw.modules!.entreprises!.use = use;
+    if (slack !== undefined) (raw.modules!.entreprises!.with as Record<string, number>).investment_slack_0 = slack;
+    const library: Record<string, BlockSpec> = {};
+    for (const { use } of Object.values(raw.modules!)) library[use] = JSON.parse(readFileSync(new URL(`models/${use}.json`, root), "utf8")) as BlockSpec;
+    const spec = flatten(raw, library);
+    return compileModel(spec).run({ steps: 21, events: spec.scenarios!.reel!.events }).series;
+  };
+  const base = series("blocks/france/entreprises"), same = series("blocks/france/entreprises_creux"), trough = series("blocks/france/entreprises_creux", 0.08);
+  assert.ok(base["entreprises.investment"]!.every((v, k) => Math.abs(v - same["entreprises.investment"]![k]!) < 1e-9));
+  // A trough lowers the first year's investment by its size, then fades.
+  assert.ok(Math.abs(trough["entreprises.investment"]![0]! / base["entreprises.investment"]![0]! - 0.92) < 1e-6);
+  assert.ok(trough["entreprises.investment_slack"]![20]! < 0.001);
+});
+
 test("modules: a model may retouch a block's notions, but not its formulas", () => {
   const flat = flatten(plumbing((s) => void (s.modules!.tank!.with = { start: 3, level: { observed: { "1": 4 } }, leak: { label: "Fuite" } })), library);
   assert.equal(flat.params["tank.start"]!.value, 3);

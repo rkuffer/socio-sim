@@ -255,13 +255,34 @@ tried and not adopted: fitted on France 2005–2019 (tension 0.45, memory 12, im
 worsens (0.9 → 1.7 on 2010–2019) and Germany collapses (unemployment gap 2010–2019 3.2 → 5.8,
 GDP 2020–2025 2.5 → 4.8). The window is not the problem: sensitivities fitted on France do not
 suit Germany. The four fitted values stay as they were (0.1, 12, 0.25, 0).
-Lead for the next trial: in the supply variants the model's price level drifts above the
-observed one early on (Germany: inflation about 1 point too high per year in 2005–2011, 6 %
-cumulated; France 2010: 3.4 % by 2014) because nothing pulls prices back and expectations
-start on the whole-period mean. With nominal GDP about right, that is the unemployment error
-(Germany +5.4 points in 2012). Observed output per worker stays within 2.5 % of its trend in
-Germany 2010–2013, so productivity is not the cause. Candidate mechanism: wages (German wage
-restraint 2005–2010), i.e. prices following unit labour costs.
+Price-level lead, tested directly and refuted (2026-11-28): lowering Germany's starting price
+expectation from 2.2 % (the 2005–2025 mean, inflated by 2022–2024) to about 1 % (what was
+observed in 2005–2011) removes the price drift, but nominal GDP falls with it (3 to 5 % too
+low) and unemployment in 2008–2013 stays 3.5 to 5 points too high. Nominal demand follows
+prices; the shortfall is in volume. A wage block was therefore not built: wages reacting to
+unemployment with prices following unit labour costs is algebraically the present price
+equation, unless structural unemployment itself moves.
+
+Start-year investment trough, tried and not adopted (2026-11-28). Finding: private investment
+was 16.5 % of GDP in both France 2010 and Germany 2005 against 18.1 % on average over the run
+(France 2005: 17.5 %). The generator derives depreciation from the start year alone, so a
+trough at the start becomes a permanent shortfall. Block `entreprises_creux` (used by no
+model): depreciation from the period-mean share — hindsight, like trend growth — and the
+start-year gap as a stock that fades in 3 years (`calibrate_supply.ts --trough`). Bar written
+before: investment gap under 2 points (Germany 2006–2013, France 2010 on 2011–2019), German
+unemployment gap 2010–2019 under 2.5, no GDP gap worse by 0.5. Outcome: investment gap France
+2010 1.5 → 0.9, French GDP gap 2022–2025 2.5 → 1.7, German unemployment 3.2 → 2.3; but GDP
+bar missed — Germany 2010–2019 2.5 → 4.1 (up to +8.6 % in 2020), France 2005 1.7 → 2.3.
+What this shows: the adopted German run holds its GDP through two offsetting errors,
+investment too low and prices about 1 point a year too high. Correcting both (trough plus a
+starting expectation of 1.2 %, a value picked by hand, not a rule) gives the best German GDP
+so far (1.4 / 1.2 / 2.4 % on the three periods) and unemployment gap 2.2 on 2010–2019, but
+simulated unemployment then hits zero in 2021, 2024 and 2025: German prices of 2022–2023 are
+under-predicted by 1.5 to 2.5 points, real output is too high.
+Next to test: (1) a rule, not hindsight, for the starting price and growth expectations —
+averages of the five years before the start, which needs deflator and GDP series back to 2000
+(World Bank API, fetchable from here); (2) prices that accelerate when unemployment is very low
+(convex tension).
 Still unexplained in every variant: French output 3 to 5 % too low in 2022–2023 with private
 investment about 3 points of GDP too low from 2017 to 2023; German output 3 to 6 % too high in
 2015–2021 with consumption 3 to 5 % too high.
