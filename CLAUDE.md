@@ -17,6 +17,9 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   they hang on.
 - **Explain as you go.** Rodolphe is a developer, not an economist. Every notion in a model carries
   a plain-language `doc`. New concepts are explained before they are built on.
+- **What stays out of this repository.** The claude.ai project "socio-sim" holds working notes
+  between Rodolphe and Claude that are not for publication. Never copy a project document into
+  the repository; only this file is mirrored there, one way, from here.
 - **Design before large changes.** For anything that reshapes the engine or the model format,
   propose the design and the decisions that are his, then build.
 
