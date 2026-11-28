@@ -293,7 +293,7 @@ largest GDP worsening +0.4 (France 2010, 2020–2025); unemployment floors at 2 
   Germany 2005 1.19 % / 1.78 % / 11.2 %. The models held 1.55 / 2.62, 1.56 / 2.62, 2.22 / 2.91
   (period means, known only afterwards). Productivity growth is still a period mean.
 - Depreciation is no longer the start year's residual: usual share / capital ratio − expected
-  growth + expected inflation. The first year is still exactly the observed accounts (tested).
+  growth + expected inflation. The first year still lands on the observed accounts (checked in the runs: first-year GDP gap 0.0 in the three cases; no test asserts it).
 - Production ceiling in `activite_offre` / `exterieur_offre`: `capacity` = productivity ×
   labour force × (1 − `unemployment_floor`, 2 %, posited); imports = max(usual share of
   demand, demand − capacity). Before it, employment could exceed the labour force unnoticed.
