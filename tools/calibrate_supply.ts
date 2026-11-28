@@ -1,0 +1,110 @@
+/**
+ * Règle les quatre sensibilités du côté offre sur les années 2010 à 2019, puis
+ * mesure l'écart aux observations sur 2020 à 2025, qui n'ont pas servi au réglage.
+ *
+ *     cd engine && node ../tools/calibrate_supply.ts [--write]
+ *
+ * Sans --write, le script affiche seulement ce qu'il trouve. Avec, il inscrit les
+ * valeurs retenues et les parts budgétaires dans models/france_2010_offre.json.
+ *
+ * Les budgets votés sont connus en euros, alors que le modèle les règle en parts de
+ * son PIB potentiel, qui dépend de ses propres prix. On ajuste donc les parts en
+ * quelques passes, jusqu'à ce que le modèle dépense bien les euros observés.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { compileModel, type EventSpec, type ModelSpec } from "../engine/src/engine.ts";
+import { type BlockSpec, flatten } from "../engine/src/modules.ts";
+
+const root = new URL("../", import.meta.url);
+const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
+const file = "models/france_2010_offre.json";
+const raw = read(file) as ModelSpec & { calibrated?: unknown; budget_shares?: unknown };
+const library: Record<string, BlockSpec> = {};
+for (const { use } of Object.values(raw.modules!)) library[use] = read(`models/${use}.json`);
+const data = read("data/france_observed.json").series as Record<string, { values: Record<string, number> }>;
+const obs = (name: string, year: number) => data[name]!.values[String(year)]!;
+
+const YEARS = Array.from({ length: 16 }, (_, k) => 2010 + k);
+const FITTED = { activite: ["price_tension", "inflation_memory"], exterieur: ["import_price_sensitivity", "export_price_sensitivity"] } as const;
+type Settings = { price_tension: number; inflation_memory: number; import_price_sensitivity: number; export_price_sensitivity: number };
+
+function simulate(s: Settings) {
+  const spec = structuredClone(raw);
+  Object.assign(spec.modules!.activite!.with!, { price_tension: s.price_tension, inflation_memory: s.inflation_memory });
+  Object.assign(spec.modules!.exterieur!.with!, { import_price_sensitivity: s.import_price_sensitivity, export_price_sensitivity: s.export_price_sensitivity });
+  const model = compileModel(flatten(spec, library));
+  const events: EventSpec[] = structuredClone(spec.scenarios!.reel!.events!);
+  let series = model.run({ steps: 16, events }).series;
+  const shares: Record<string, Record<string, number>> = {};
+  for (let pass = 0; pass < 4; pass++) {
+    for (const e of events) {
+      const y = e.at, k = y - 2010;
+      const spending = obs("government_consumption_bn", y) + obs("public_investment_bn", y);
+      const transfers = obs("public_spending_bn", y) - spending - obs("interest_payments_bn", y);
+      const benefits = series["etat.benefit_rate"]![k]! * series["activite.labor_force"]![k]! * obs("unemployment_rate_pct", y) / 100;
+      const potential = series["activite.potential"]![k]!;
+      shares[String(y)] = { "etat.spending_share": +(spending / potential).toFixed(5), "etat.transfer_share": +((transfers - benefits) / potential).toFixed(5) };
+      Object.assign(e.set, shares[String(y)]);
+    }
+    series = model.run({ steps: 16, events }).series;
+  }
+  return { series, shares };
+}
+
+/** Écarts à l'observé : en % pour les montants, en points pour les taux. */
+const TARGETS: [string, string, "relative" | "points", number][] = [
+  ["activite.output", "gdp_bn", "relative", 1],
+  ["exterieur.imports", "imports_bn", "relative", 0.5],
+  ["menages.consumption", "household_consumption_bn", "relative", 0.5],
+  ["activite.unemployment_rate", "unemployment_rate_pct", "points", 1],
+  ["activite.inflation", "gdp_deflator_growth_pct", "points", 1],
+];
+function gap(series: Record<string, Float64Array>, id: string, name: string, kind: string, year: number): number | null {
+  const value = series[id]![year - 2010]!;
+  // La hausse des prix datée d'une année est celle qui mène à l'année suivante.
+  if (id === "activite.inflation") return year >= 2025 ? null : 100 * value - obs(name, year + 1);
+  return kind === "relative" ? 100 * (value / obs(name, year) - 1) : 100 * value - obs(name, year);
+}
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+function errors(series: Record<string, Float64Array>, from: number, to: number) {
+  return Object.fromEntries(TARGETS.map(([id, name, kind]) =>
+    [id, mean(YEARS.filter((y) => y >= from && y <= to).map((y) => gap(series, id, name, kind, y)).filter((g): g is number => g !== null).map(Math.abs))]));
+}
+const loss = (series: Record<string, Float64Array>) => {
+  const e = errors(series, 2010, 2019);
+  return TARGETS.reduce((sum, [id, , , weight]) => sum + weight * e[id]!, 0);
+};
+
+let best: { s: Settings; loss: number } | null = null;
+let tried = 0;
+for (const price_tension of [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.9, 1.2, 1.6, 2])
+  for (const inflation_memory of [2, 4, 8, 12])
+    for (const import_price_sensitivity of [0, 0.25, 0.5, 0.75, 1])
+      for (const export_price_sensitivity of [0, 0.5, 1, 1.5, 2]) {
+        const s = { price_tension, inflation_memory, import_price_sensitivity, export_price_sensitivity };
+        let l = Infinity;
+        try { l = loss(simulate(s).series); } catch { /* une combinaison qui fait dérailler les comptes est écartée */ }
+        tried++;
+        if (Number.isFinite(l) && (!best || l < best.loss)) best = { s, loss: l };
+      }
+if (!best) throw new Error("Aucun réglage ne tient.");
+
+const { series, shares } = simulate(best.s);
+const round = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.split(".")[1], +v.toFixed(2)]));
+console.log(`${tried} réglages essayés ; retenu :`, best.s, `(écart pondéré ${best.loss.toFixed(2)})`);
+console.log("écarts moyens 2010-2019 (réglage) :", round(errors(series, 2010, 2019)));
+console.log("écarts moyens 2020-2025 (jugement) :", round(errors(series, 2020, 2025)));
+console.log("écarts moyens 2022-2025           :", round(errors(series, 2022, 2025)));
+for (const [id, name, kind] of TARGETS)
+  console.log(id.padEnd(28), YEARS.map((y) => { const g = gap(series, id, name, kind, y); return g === null ? "  –" : g.toFixed(1); }).join(" "));
+console.log("chômage simulé".padEnd(28), Array.from(series["activite.unemployment_rate"]!, (v) => (100 * v).toFixed(1)).join(" "));
+
+if (process.argv.includes("--write")) {
+  Object.assign(raw.modules!.activite!.with!, { price_tension: best.s.price_tension, inflation_memory: best.s.inflation_memory });
+  Object.assign(raw.modules!.exterieur!.with!, { import_price_sensitivity: best.s.import_price_sensitivity, export_price_sensitivity: best.s.export_price_sensitivity });
+  raw.calibrated = FITTED;
+  raw.budget_shares = shares;
+  for (const e of raw.scenarios!.reel!.events!) Object.assign(e.set, shares[String(e.at)]);
+  writeFileSync(new URL(file, root), JSON.stringify(raw, null, 2) + "\n");
+  console.log(`écrit dans ${file}`);
+}

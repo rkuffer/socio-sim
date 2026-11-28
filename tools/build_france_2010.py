@@ -156,5 +156,55 @@ model = {
   },
 }
 open("models/france_2010.json", "w").write(json.dumps(model, ensure_ascii=False, indent=2) + "\n")
+
+# ---------------------------------------------------------------- variante : le côté offre
+# Mêmes comptes de départ, deux blocs remplacés. La hausse des prix n'est plus donnée au modèle :
+# il la calcule. On lui donne à la place les prix étrangers. Les valeurs réglées par
+# tools/calibrate_supply.ts (sensibilités, parts budgétaires) sont reprises du fichier existant.
+import copy, os
+PM = S("import_price_growth_pct")
+pm = {y: PM[nxt(y)] / 100 for y in YEARS}
+supply = copy.deepcopy(model)
+supply.update(name="france_2010_offre", version=1, title="France 2010–2025, avec un côté offre",
+              description="Le même test, avec deux blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
+supply["guide"] = [
+    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec deux blocs remplacés : « Production, emploi et prix » et « Reste du monde, avec prix ». Les quatre autres sont inchangés.",
+    "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
+    "Quatre sensibilités ont été réglées sur les années 2010 à 2019 seulement. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
+    "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante.",
+]
+supply["params"] = {
+    "productivity_growth": model["params"]["productivity_growth"],
+    "import_price_growth": {"value": r4(sum(pm.values()) / len(pm)), "min": -0.05, "max": 0.2, "unit": "/an", "status": "hypothesis", "group": "conditions",
+        "label": "Hausse des prix étrangers", "doc": "De combien montent chaque année les prix de ce que la France importe. C'est une donnée : le modèle ne cherche pas à l'expliquer. La valeur de départ est la moyenne observée de 2010 à 2025 ; le scénario « Conditions réelles » donne la hausse de chaque année, dont la flambée de 2022."},
+}
+supply["groups"]["conditions"]["doc"] = "Ce qui s'impose à tous les acteurs à la fois : les gains de productivité et les prix étrangers. Tous les modules peuvent les lire."
+mods = supply["modules"]
+mods["activite"]["use"] = "blocks/france/activite_offre"
+mods["activite"]["with"].update(expected_inflation_0=r4(inflation), import_price_weight=r4(M[2010] / (GDP[2010] + M[2010])),
+                                inflation={"observed": {str(y): round(DEFL[y + 1] / 100, 4) for y in YEARS[:-1]}})
+mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
+mods["exterieur"]["use"] = "blocks/france/exterieur_offre"
+mods["exterieur"]["inputs"] = {**mods["exterieur"]["inputs"], "inflation": "activite.inflation"}
+mods["exterieur"]["with"]["world_growth"] = r4(avg(X[2010], X[2025]) - sum(pm.values()) / len(pm))
+wor_s = {y: (X[y + 1] / X[y] - 1 if y < 2025 else X[2025] / X[2024] - 1) - pm[y] for y in YEARS}
+supply["scenarios"] = {
+    "reel": {"label": "Conditions réelles", "overrides": {}, "events": [
+        {"at": e["at"], "set": {**{k: v for k, v in e["set"].items() if k != "inflation"}, "import_price_growth": r4(pm[e["at"]]), "exterieur.world_growth": r4(wor_s[e["at"]])}} for e in events]},
+    "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
+}
+supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
+supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
+# Ce que le réglage a fixé est gardé d'une génération à l'autre.
+path = "models/france_2010_offre.json"
+if os.path.exists(path):
+    kept = json.load(open(path))
+    for module, names in kept.get("calibrated", {}).items():
+        for name in names: mods[module]["with"][name] = kept["modules"][module]["with"][name]
+    supply["calibrated"] = kept.get("calibrated", {})
+    if "budget_shares" in kept:
+        supply["budget_shares"] = kept["budget_shares"]
+        for e in supply["scenarios"]["reel"]["events"]: e["set"].update(kept["budget_shares"][str(e["at"])])
+open(path, "w").write(json.dumps(supply, ensure_ascii=False, indent=2) + "\n")
 print(dict(Y=round(Y, 1), I=round(I, 1), G=round(G, 1), TR=round(TR, 1), YD=round(YD, 1), R=round(R, 1), wealth=round(wealth), firm_debt=round(firm_debt), c_y=r4(c_y), kappa=round(kappa, 3), dep=r4(dep), E0=round(E0, 2), b0=round(b0, 2)))
 print(dict(nominal=r4(nominal), inflation=r4(inflation), labor=r4(labor), productivity=r4(productivity), world=r4(world)))

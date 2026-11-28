@@ -502,6 +502,28 @@ test("the 2010 France model reuses the same blocks, starts on the 2010 accounts 
   assert.ok(gap(2025) > 0.05, "after 2020 the model produces too much: fixed import share, no supply side");
 });
 
+test("the supply-side variant swaps two blocks, and does better late without passing the bar set for it", () => {
+  const demand = JSON.parse(readFileSync(new URL("models/france_2010.json", root), "utf8")) as ModelSpec;
+  const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
+  const swapped = Object.keys(demand.modules!).filter((m) => demand.modules![m]!.use !== supply.modules![m]!.use);
+  assert.deepEqual(swapped, ["activite", "exterieur"]);
+  const gaps = (file: string) => {
+    const spec = loadModel(new URL(`models/${file}`, root));
+    const run = short(compileModel(spec).run({ steps: 16, events: spec.scenarios!.reel!.events }).series);
+    const observed = short({ ...spec.vars, ...spec.stocks });
+    const late = [2022, 2023, 2024, 2025];
+    return {
+      gdp: late.reduce((sum, y) => sum + Math.abs(run.output![y - 2010]! / observed.output!.observed![String(y)]! - 1), 0) / late.length,
+      lowestUnemployment: Math.min(...late.map((y) => run.unemployment_rate![y - 2010]!)),
+    };
+  };
+  const before = gaps("france_2010.json"), after = gaps("france_2010_offre.json");
+  assert.ok(before.gdp > 0.09 && before.lowestUnemployment < 0.005, "demand-led: GDP 9 % too high, unemployment at zero");
+  // The bar was: GDP within 3 % on 2022-2025 and unemployment above 5 %. Neither is met, both are closer.
+  assert.ok(after.gdp > 0.03 && after.gdp < 0.06, `supply side: GDP gap ${after.gdp}`);
+  assert.ok(after.lowestUnemployment > 0.04 && after.lowestUnemployment < 0.05, `supply side: lowest unemployment ${after.lowestUnemployment}`);
+});
+
 test("modules: a model may retouch a block's notions, but not its formulas", () => {
   const flat = flatten(plumbing((s) => void (s.modules!.tank!.with = { start: 3, level: { observed: { "1": 4 } }, leak: { label: "Fuite" } })), library);
   assert.equal(flat.params["tank.start"]!.value, 3);
