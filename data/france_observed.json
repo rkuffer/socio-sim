@@ -97,7 +97,7 @@
     },
     "public_debt_bn": {
       "unit": "billion euros, Maastricht, end of year",
-      "source": "Insee Informations Rapides, dette trimestrielle T4 2025 — https://www.insee.fr/fr/statistiques/8955019",
+      "source": "Insee, tableau 3.101 — data/insee/T_3101.xlsx",
       "values": {
         "2009": 1627.2,
         "2010": 1722.2,
@@ -115,12 +115,12 @@
         "2022": 2955.6,
         "2023": 3103.2,
         "2024": 3306.1,
-        "2025": 3460.5
+        "2025": 3460.1
       }
     },
     "public_debt_pct_gdp": {
       "unit": "% of GDP, end of year",
-      "source": "same",
+      "source": "Insee, tableau 3.101 — data/insee/T_3101.xlsx",
       "values": {
         "2009": 84.1,
         "2010": 86.3,
@@ -128,8 +128,8 @@
         "2012": 91.7,
         "2013": 94.6,
         "2014": 96.2,
-        "2015": 97.0,
-        "2016": 98.1,
+        "2015": 97,
+        "2016": 98.2,
         "2017": 98.8,
         "2018": 98.5,
         "2019": 98.2,
@@ -138,35 +138,12 @@
         "2022": 111.4,
         "2023": 109.5,
         "2024": 112.6,
-        "2025": 115.6
-      }
-    },
-    "gdp_bn_deduced": {
-      "unit": "billion euros, current prices",
-      "source": "DEDUCED, not read: public_debt_bn / public_debt_pct_gdp. The ratio is rounded to 0.1 point, so each value is within about 0.06 %. Published values for comparison: 2 991.1 for 2025.",
-      "values": {
-        "2009": 1934.8,
-        "2010": 1995.6,
-        "2011": 2063.2,
-        "2012": 2089.2,
-        "2013": 2119.5,
-        "2014": 2152.9,
-        "2015": 2200.9,
-        "2016": 2232.9,
-        "2017": 2290.8,
-        "2018": 2356.0,
-        "2019": 2431.2,
-        "2020": 2318.5,
-        "2021": 2507.8,
-        "2022": 2653.1,
-        "2023": 2834.0,
-        "2024": 2936.1,
-        "2025": 2993.5
+        "2025": 115.7
       }
     },
     "gdp_bn": {
       "unit": "billion euros, current prices",
-      "source": "World Bank, World Development Indicators, indicator NY.GDP.MKTP.CN, read 2026-11-28 (database updated 2026-11-11) — https://api.worldbank.org/v2/country/FR/indicator/NY.GDP.MKTP.CN. 2023-2025 are an older vintage than Insee's May 2026 accounts (2 991.1 for 2025)",
+      "source": "Insee, comptes nationaux annuels base 2020, tableau 1.101 (fichier du 21 mai 2026) — data/insee/T_1101_1103.xlsx",
       "values": {
         "2009": 1935.8,
         "2010": 1996.1,
@@ -182,14 +159,14 @@
         "2020": 2318.3,
         "2021": 2508.1,
         "2022": 2654.0,
-        "2023": 2826.5,
-        "2024": 2919.9,
-        "2025": 2979.1
+        "2023": 2833.8,
+        "2024": 2935.2,
+        "2025": 2991.1
       }
     },
     "household_consumption_bn": {
       "unit": "billion euros, households and non-profits",
-      "source": "World Bank, World Development Indicators, indicator NE.CON.PRVT.CN, read 2026-11-28 (database updated 2026-11-11) — https://api.worldbank.org/v2/country/FR/indicator/NE.CON.PRVT.CN",
+      "source": "Insee, comptes nationaux annuels base 2020, tableau 1.101 (fichier du 21 mai 2026) — data/insee/T_1101_1103.xlsx (S14B + S15)",
       "values": {
         "2009": 1072.8,
         "2010": 1106.4,
@@ -205,14 +182,14 @@
         "2020": 1242.1,
         "2021": 1325.1,
         "2022": 1435.4,
-        "2023": 1544.8,
-        "2024": 1595.3,
-        "2025": 1611.9
+        "2023": 1547.9,
+        "2024": 1595.5,
+        "2025": 1615.4
       }
     },
     "government_consumption_bn": {
       "unit": "billion euros",
-      "source": "World Bank, World Development Indicators, indicator NE.CON.GOVT.CN, read 2026-11-28 (database updated 2026-11-11) — https://api.worldbank.org/v2/country/FR/indicator/NE.CON.GOVT.CN",
+      "source": "Insee, comptes nationaux annuels base 2020, tableau 1.101 (fichier du 21 mai 2026) — data/insee/T_1101_1103.xlsx (S13, consumption)",
       "values": {
         "2009": 470.4,
         "2010": 482.4,
@@ -230,12 +207,12 @@
         "2022": 653.5,
         "2023": 682.1,
         "2024": 706.0,
-        "2025": 725.8
+        "2025": 719.6
       }
     },
     "exports_bn": {
       "unit": "billion euros, goods and services",
-      "source": "World Bank, World Development Indicators, indicator NE.EXP.GNFS.CN, read 2026-11-28 (database updated 2026-11-11) — https://api.worldbank.org/v2/country/FR/indicator/NE.EXP.GNFS.CN",
+      "source": "Insee, comptes nationaux annuels base 2020, tableau 1.101 (fichier du 21 mai 2026) — data/insee/T_1101_1103.xlsx",
       "values": {
         "2009": 501.0,
         "2010": 555.4,
@@ -251,14 +228,14 @@
         "2020": 662.0,
         "2021": 784.7,
         "2022": 971.8,
-        "2023": 973.9,
-        "2024": 989.5,
-        "2025": 994.8
+        "2023": 974.8,
+        "2024": 997.0,
+        "2025": 1009.4
       }
     },
     "imports_bn": {
       "unit": "billion euros, goods and services",
-      "source": "World Bank, World Development Indicators, indicator NE.IMP.GNFS.CN, read 2026-11-28 (database updated 2026-11-11) — https://api.worldbank.org/v2/country/FR/indicator/NE.IMP.GNFS.CN",
+      "source": "Insee, comptes nationaux annuels base 2020, tableau 1.101 (fichier du 21 mai 2026) — data/insee/T_1101_1103.xlsx",
       "values": {
         "2009": 509.5,
         "2010": 574.1,
@@ -274,14 +251,14 @@
         "2020": 702.0,
         "2021": 815.1,
         "2022": 1044.3,
-        "2023": 1022.4,
-        "2024": 999.1,
-        "2025": 1006.9
+        "2023": 1024.1,
+        "2024": 1007.7,
+        "2025": 1023.8
       }
     },
     "gdp_deflator_growth_pct": {
       "unit": "% per year",
-      "source": "World Bank, World Development Indicators, indicator NY.GDP.DEFL.KD.ZG, read 2026-11-28 (database updated 2026-11-11) — https://api.worldbank.org/v2/country/FR/indicator/NY.GDP.DEFL.KD.ZG",
+      "source": "Insee, tableau 1.103 en évolution — data/insee/T_1101_1103.xlsx",
       "values": {
         "2009": 0.106,
         "2010": 1.089,
@@ -297,32 +274,32 @@
         "2020": 2.978,
         "2021": 1.222,
         "2022": 3.018,
-        "2023": 4.99,
-        "2024": 2.088,
-        "2025": 1.176
+        "2023": 5.06,
+        "2024": 2.043,
+        "2025": 1.088
       }
     },
     "labour_force_m": {
-      "unit": "million people, ILO modelled estimate",
-      "source": "World Bank, World Development Indicators, indicator SL.TLF.TOTL.IN, read 2026-11-28 (database updated 2026-11-11) — https://api.worldbank.org/v2/country/FR/indicator/SL.TLF.TOTL.IN",
+      "unit": "million people, ILO definition, annual average",
+      "source": "Insee, enquête Emploi, tableau T101 — data/insee/EEC_T101.xlsx",
       "values": {
-        "2009": 29.693,
-        "2010": 29.781,
-        "2011": 29.816,
-        "2012": 30.074,
-        "2013": 30.287,
-        "2014": 30.194,
-        "2015": 30.261,
-        "2016": 30.28,
-        "2017": 30.347,
-        "2018": 30.535,
-        "2019": 30.5,
-        "2020": 30.29,
-        "2021": 31.189,
-        "2022": 31.587,
-        "2023": 31.827,
-        "2024": 31.86,
-        "2025": 31.863
+        "2009": 29.11,
+        "2010": 29.233,
+        "2011": 29.252,
+        "2012": 29.494,
+        "2013": 29.647,
+        "2014": 29.68,
+        "2015": 29.773,
+        "2016": 29.826,
+        "2017": 29.884,
+        "2018": 30.041,
+        "2019": 30.038,
+        "2020": 29.868,
+        "2021": 30.474,
+        "2022": 30.861,
+        "2023": 31.168,
+        "2024": 31.529,
+        "2025": 31.834
       }
     },
     "interest_payments_bn": {
@@ -369,18 +346,64 @@
         "2024": 3.0,
         "2025": 3.3
       }
+    },
+    "public_investment_bn": {
+      "unit": "billion euros, gross fixed capital formation of general government",
+      "source": "Insee, comptes nationaux annuels base 2020, tableau 1.101 (fichier du 21 mai 2026) — data/insee/T_1101_1103.xlsx (S13, investment)",
+      "values": {
+        "2009": 93.4,
+        "2010": 95.8,
+        "2011": 92.6,
+        "2012": 95.1,
+        "2013": 97.0,
+        "2014": 91.8,
+        "2015": 86.8,
+        "2016": 87.5,
+        "2017": 88.2,
+        "2018": 92.2,
+        "2019": 101.1,
+        "2020": 96.3,
+        "2021": 102.2,
+        "2022": 110.2,
+        "2023": 119.7,
+        "2024": 127.0,
+        "2025": 132.2
+      }
+    },
+    "household_saving_rate_pct": {
+      "unit": "% of gross disposable income",
+      "source": "Insee, tableau 2.104 (fichier de mai 2025, s'arrête en 2024) — data/insee/T_2104.xlsx",
+      "values": {
+        "2009": 16.11,
+        "2010": 15.78,
+        "2011": 15.43,
+        "2012": 15.56,
+        "2013": 14.21,
+        "2014": 14.52,
+        "2015": 13.98,
+        "2016": 13.79,
+        "2017": 14.01,
+        "2018": 13.87,
+        "2019": 14.62,
+        "2020": 20.43,
+        "2021": 19.07,
+        "2022": 16.86,
+        "2023": 16.98,
+        "2024": 18.21
+      }
     }
   },
   "checks": [
     "spending - revenue equals the deficit within rounding (0.1 point) for all 17 years",
-    "numbers were read through a page summariser, not from the Insee spreadsheets: they should be re-read against the xlsx files before being relied on",
-    "World Bank GDP and the GDP deduced from Insee debt agree within 0.06 % from 2009 to 2022"
+    "GDP equals consumption + investment + stocks + exports - imports within 0.2 billion, every year (Insee table 1.101)",
+    "debt in billions divided by GDP gives the published debt ratio within 0.06 point, every year",
+    "deficit, spending, revenue and unemployment were read through a page summariser, not from a spreadsheet"
   ],
   "missing": [
-    "10-year bond yield from a real source (currently posited)",
-    "general-government interest by year from Insee (World Bank series is lower)",
-    "public investment by year (posited at 3.8 % of GDP)",
-    "household saving rate and unemployment benefits in 2010 (posited)",
-    "share of public debt held abroad and net foreign position in 2010 (posited)"
+    "10-year bond yield from a real source (currently posited from memory)",
+    "general-government interest by year from Insee table 3.201 (the World Bank series used is lower)",
+    "unemployment benefits in 2010 (posited)",
+    "share of public debt held abroad and net foreign position in 2010 (posited)",
+    "employment in the national-accounts sense (currently the 2025 figure scaled back with the labour-force survey)"
   ]
 }

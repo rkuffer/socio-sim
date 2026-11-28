@@ -14,10 +14,7 @@ import json
 D = json.load(open("data/france_observed.json"))["series"]
 S = lambda name: {int(y): v for y, v in D[name]["values"].items() if v is not None}
 YEARS = list(range(2010, 2026))
-gdp_wb, gdp_insee = S("gdp_bn"), S("gdp_bn_deduced")
-# PIB : Banque mondiale jusqu'en 2022, puis les comptes Insee de mai 2026 (plus récents).
-GDP = {y: gdp_wb[y] if y <= 2022 else gdp_insee[y] for y in YEARS}
-GDP[2025] = 2991.1
+GDP, GI = S("gdp_bn"), S("public_investment_bn")
 C, GC, X, M = S("household_consumption_bn"), S("government_consumption_bn"), S("exports_bn"), S("imports_bn")
 DEFL, LF = S("gdp_deflator_growth_pct"), S("labour_force_m")
 SPEND, REV, DEF = S("public_spending_pct_gdp"), S("public_revenue_pct_gdp"), S("deficit_pct_gdp")
@@ -26,8 +23,7 @@ INT = S("interest_payments_bn"); INT[2025] = 64.7     # Insee pour 2025, la Banq
 RATE = S("bond_yield_10y_pct")
 
 # ---------------------------------------------------------------- POSÉ, faute de source lue
-PUBLIC_INVESTMENT = 0.038   # investissement public, en part du PIB, toutes années
-SAVING_RATE = 0.16          # taux d'épargne des ménages en 2010
+SAVING_RATE = S("household_saving_rate_pct")[2010] / 100   # lu : Insee, tableau 2.104
 BENEFITS = 30.0             # indemnités de chômage en 2010, Md€
 FOREIGN = 0.55              # part de la dette publique détenue à l'étranger
 NIIP = -200.0               # position extérieure nette de la France fin 2010, Md€
@@ -46,7 +42,7 @@ trend = labor + productivity + inflation
 
 # ---------------------------------------------------------------- point de départ 2010
 Y = GDP[2010]
-G = GC[2010] + PUBLIC_INVESTMENT * Y
+G = GC[2010] + GI[2010]
 I = Y - C[2010] - G - X[2010] + M[2010]
 T = REV[2010] / 100 * Y
 TR = SPEND[2010] / 100 * Y - G - INT[2010]
@@ -79,7 +75,7 @@ for y in YEARS[:-1]:
     ben[y + 1] = ben[y] * (1 + productivity + infl[y])
 spend_share, transfer_share = {}, {}
 for y in YEARS:
-    g = GC[y] + PUBLIC_INVESTMENT * GDP[y]
+    g = GC[y] + GI[y]
     tr = SPEND[y] / 100 * GDP[y] - g - INT[y]
     spend_share[y] = g / pot[y]
     transfer_share[y] = (tr - ben[y] * lf[y] * U[y] / 100) / pot[y]
@@ -94,7 +90,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": "france_2010",
-  "version": 1,
+  "version": 2,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -104,7 +100,7 @@ model = {
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
     "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, et les choix budgétaires effectivement faits (recettes, dépenses, prestations). Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
-    "Plusieurs valeurs de départ sont posées faute de source lue : le taux d'épargne des ménages, l'investissement public, les indemnités de chômage, la part de la dette détenue à l'étranger, et surtout les taux d'intérêt, donnés de mémoire. Les intérêts observés viennent d'une série de la Banque mondiale plus basse que celle de l'Insee. Le détail est dans data/france_observed.json.",
+    "Le PIB et ses composantes, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure, et surtout les taux d'intérêt, donnés de mémoire. Les intérêts observés viennent d'une série de la Banque mondiale plus basse que celle de l'Insee. Le détail est dans data/france_observed.json.",
     "Une croissance datée d'une année est celle qui mène à l'année suivante : la hausse des prix écrite en 2019 est celle de 2020.",
   ],
   "units": base["units"],
@@ -119,13 +115,13 @@ model = {
   "stocks": {}, "vars": {}, "flows": [],
   "modules": {
     "activite": {"use": "blocks/france/activite", "inputs": base["modules"]["activite"]["inputs"], "with": {
-      "output_0": P(round(Y, 1), "PIB de 2010", "La richesse produite en France en 2010, en milliards d'euros. Source : Banque mondiale, d'après l'Insee."),
+      "output_0": P(round(Y, 1), "PIB de 2010", "La richesse produite en France en 2010, en milliards d'euros. Source : Insee."),
       "employment_0": P(round(E0, 2), "Emploi en 2010", "Le nombre de personnes en emploi en 2010, en millions, mesuré comme dans le modèle 2025 : l'emploi de 2025 ramené à 2010 selon l'évolution observée."),
       "labor_growth": r4(labor), "unemployment_ref": P(u0, "Chômage de référence", "Le taux de chômage de 2010. Il sert à définir le PIB potentiel."),
       "expected_growth_0": P(r4(trend), "Croissance attendue en 2010", "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient. Posé égal à la moyenne observée de 2010 à 2025."),
       "output": {"observed": obs(GDP)}, "unemployment_rate": {"observed": obs(U, 0.01, 3)}}},
     "menages": {"use": "blocks/france/menages", "inputs": base["modules"]["menages"]["inputs"], "with": {
-      "income_0": P(round(YD, 1), "Revenu disponible des ménages en 2010", "Déduit de la consommation de 2010 et d'un taux d'épargne posé à 16 %."),
+      "income_0": P(round(YD, 1), "Revenu disponible des ménages en 2010", "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (15,8 %, Insee)."),
       "consumption_income": r4(c_y), "consumption": {"observed": obs(C)}}},
     "entreprises": {"use": "blocks/france/entreprises", "inputs": base["modules"]["entreprises"]["inputs"], "with": {
       "firm_debt_0": P(round(firm_debt, 1), "Créances des ménages sur les entreprises fin 2010", "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."),
@@ -143,7 +139,7 @@ model = {
       "foreign_share": FOREIGN,
       "debt_ratio": {"observed": obs(DEBT_PCT, 0.01, 3)}, "public_debt": {"observed": obs(DEBT)}, "interest": {"observed": obs(INT)}}},
     "exterieur": {"use": "blocks/france/exterieur", "inputs": base["modules"]["exterieur"]["inputs"], "with": {
-      "exports_0": P(X[2010], "Exportations de 2010", "Ce que la France a vendu au reste du monde en 2010. Source : Banque mondiale, d'après l'Insee."),
+      "exports_0": P(X[2010], "Exportations de 2010", "Ce que la France a vendu au reste du monde en 2010. Source : Insee."),
       "foreign_assets_0": P(round(foreign_assets, 1), "Avoirs à l'étranger fin 2010", "Ordre de grandeur posé pour que la position extérieure totale de la France soit négative d'environ 200 milliards."),
       "world_growth": r4(world), "import_share": r4(M[2010] / (C[2010] + G + I + X[2010])),
       "imports": {"observed": obs(M)}, "exports": {"observed": obs(X)}}},
