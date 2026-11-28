@@ -57,7 +57,8 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 
 - `params` (`value`, or `values` + `over` for one value per group), `stocks` (`init` reads params
   only, `delta` is the change per step), `vars` (`expr`), `flows` between `sectors`, `scenarios`
-  (parameter overrides), `dimensions`, `guide`, `units`, `view` (display settings), `groups`.
+  (parameter overrides and dated `events`), `dimensions`, `guide`, `units`, `view` (display
+  settings), `groups`, `time`.
 - Every node has `label`, `doc`, `unit`, and a `status`: `policy` (a lever), `hypothesis`
   (a belief to vary), `calibrated` (measurable, value approximate), `accounting` (true by construction).
 - `groups` are visual only: `{label, doc, parent?, headline?}`, and each node may name a `group`.
@@ -65,6 +66,16 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   breadcrumb, "Tout à plat" for the old flat view). Links between two boxes are merged; inside a
   group, neighbouring groups sit on the edges and links between them are hidden. The computation
   never sees groups. `france.json` and `commons_deciles.json` have them; the other models do not.
+- **Time as data.** `time: {start, steps_per_year}` is the calendar; with a `start`, every date in
+  a model is a year (2027, 2026.5), otherwise a step number (`calendarOf`, `stepOf`, `dateOf`).
+  A scalar param may carry `series` (date → value, `between: "hold"` by default or `"linear"`;
+  `value` holds before the first date) and `from`, the date from which a setting of it takes
+  effect. A scenario may add `events: [{at, set: {param: value}}]`. One rule orders them all:
+  **a change replaces whatever was planned after it** (series < override at `from` < events by date).
+  `run()` returns `params`, the timeline of each param that varies. Vars and stocks may carry
+  `observed` (date → measured value): drawn as points with the mean gap, never used in the computation.
+  In the workbench, a slider on a param with `from` writes the series point at that date, and a
+  scenario's events are written into the params' `series`, so the param card shows one timeline.
 - Indicators may declare `better: "higher" | "lower"` and a `threshold`; curves turn green or red.
 - Formulas: `+ - * / ^`, comparisons, `min max exp log abs sqrt if step clamp`, `t` (step index),
   and over a dimension `mean total gini at top_share bottom_share`.
@@ -84,7 +95,7 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 | `retraites.json` | Pay-as-you-go pensions | Demonstration only: departures and deaths are smoothed, so age reforms act too fast. Needs cohorts. |
 | `commons.json` | Commons tax credit, one adult | Must stay equal to `step0` when `debt_financing = 0` (tested). |
 | `commons_deciles.json` | Same, 11 income groups | D1–D9, 90–99, top 1 %. Anchored roughly on WID 2023 income shares and DGFiP income-tax concentration (tested). Two credit rates (time, goods) and a time-for-money trade-off. With flat groups it must equal `commons.json` (tested). |
-| `france.json` | France in four sectors, 2025–2050 | Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario; levers act from 2026. |
+| `france.json` | France in four sectors, 2025–2050 | Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario: the three budget levers and the market rate declare `from: 2026`. |
 
 ## Known limits and debts
 
@@ -92,7 +103,9 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 - One dimension per quantity; no crossing (age × income), no ageing cohorts.
 - Detailed models run about ten times slower (one closure call per group).
 - No simultaneous-equation solver, hence no within-period price or wage adjustment.
-- No randomness, no time-series inputs, no dated events (policies start through `step(t, …)`).
+- No randomness. No series on a param detailed by group, no CSV import, and no model ships
+  `observed` data yet (the display was only checked with injected test points).
+- `tools/build_*.py` predate groups and dated levers: the JSON files are ahead of them.
 - The graph is hand-drawn SVG with a simple layered layout. Flat, ~90 nodes is its limit; groups
   are the answer. One saved layout per view (`layouts` in a draft, keyed by group id, `*` = flat).
   Wiring is done by editing formulas, not by dragging.
@@ -107,7 +120,9 @@ commons credit can be grafted (a "Russian doll" interface: groups you can enter)
 1. ~~Visual groups: collapse nodes into boxes, no change to the computation.~~ Done 2026-11-28.
    Not done: creating, renaming or deleting a group from the workbench (JSON view only), and
    nested groups have code paths but no model uses them yet, so they are untested on screen.
-2. Time as data: series of dated values and scheduled events (opens back-testing on past accounts).
+2. ~~Time as data: series of dated values and scheduled events.~~ Done 2026-11-28.
+   2 bis, not started: back-test France from 2010 — re-anchor on the 2010 Insee accounts, collect
+   fifteen years of observed series, fill `observed`. A data job, not an engine job.
 3. Real modules with input and output ports, flattened before the engine runs; split
    `france.json` into blocks as the proof.
 4. Fast columns, several dimensions, ageing cohorts.
