@@ -1,6 +1,6 @@
 {
   "name": "france_2010",
-  "version": 3,
+  "version": 4,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -14,7 +14,7 @@
     "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, et les choix budgétaires effectivement faits (recettes, dépenses, prestations). Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 22 % en 2010 à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, avant de revenir à 25,5 %. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
-    "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure, et surtout les taux d'intérêt, donnés de mémoire. Le détail est dans data/france_observed.json.",
+    "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt sont les moyennes annuelles du TEC 10 de la Banque de France. Le détail est dans data/france_observed.json.",
     "Une croissance datée d'une année est celle qui mène à l'année suivante : la hausse des prix écrite en 2019 est celle de 2020."
   ],
   "units": {
@@ -286,14 +286,14 @@
           "doc": "Les intérêts versés en 2010 rapportés à la dette."
         },
         "base_rate_0": {
-          "value": 0.031,
+          "value": 0.0312,
           "label": "Taux d'intérêt de marché en 2010",
-          "doc": "Le taux des emprunts d'État à dix ans en 2010. Donné de mémoire, à vérifier."
+          "doc": "Le taux des emprunts d'État à dix ans en 2010. Source : Banque de France, moyenne annuelle du TEC 10."
         },
         "base_rate": {
-          "value": 0.031,
+          "value": 0.0312,
           "from": 2011,
-          "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; ces taux sont donnés de mémoire, à vérifier."
+          "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; ce sont les moyennes annuelles du TEC 10 (Banque de France)."
         },
         "foreign_share": 0.55,
         "debt_ratio": {
@@ -443,7 +443,7 @@
             "etat.tax_share": 0.5056,
             "etat.spending_share": 0.2897,
             "etat.transfer_share": 0.2454,
-            "dette.base_rate": 0.031
+            "dette.base_rate": 0.0312
           }
         },
         {
@@ -467,7 +467,7 @@
             "etat.tax_share": 0.5272,
             "etat.spending_share": 0.2898,
             "etat.transfer_share": 0.2497,
-            "dette.base_rate": 0.025
+            "dette.base_rate": 0.0252
           }
         },
         {
@@ -479,7 +479,7 @@
             "etat.tax_share": 0.5365,
             "etat.spending_share": 0.2909,
             "etat.transfer_share": 0.2563,
-            "dette.base_rate": 0.022
+            "dette.base_rate": 0.0221
           }
         },
         {
@@ -491,7 +491,7 @@
             "etat.tax_share": 0.5382,
             "etat.spending_share": 0.2888,
             "etat.transfer_share": 0.2596,
-            "dette.base_rate": 0.017
+            "dette.base_rate": 0.0164
           }
         },
         {
@@ -503,7 +503,7 @@
             "etat.tax_share": 0.5371,
             "etat.spending_share": 0.2833,
             "etat.transfer_share": 0.2601,
-            "dette.base_rate": 0.008
+            "dette.base_rate": 0.0083
           }
         },
         {
@@ -515,7 +515,7 @@
             "etat.tax_share": 0.5362,
             "etat.spending_share": 0.2841,
             "etat.transfer_share": 0.2599,
-            "dette.base_rate": 0.005
+            "dette.base_rate": 0.0046
           }
         },
         {
@@ -527,7 +527,7 @@
             "etat.tax_share": 0.543,
             "etat.spending_share": 0.2881,
             "etat.transfer_share": 0.2691,
-            "dette.base_rate": 0.008
+            "dette.base_rate": 0.0079
           }
         },
         {
@@ -539,7 +539,7 @@
             "etat.tax_share": 0.5405,
             "etat.spending_share": 0.2869,
             "etat.transfer_share": 0.2614,
-            "dette.base_rate": 0.008
+            "dette.base_rate": 0.0075
           }
         },
         {
@@ -551,7 +551,7 @@
             "etat.tax_share": 0.5295,
             "etat.spending_share": 0.2905,
             "etat.transfer_share": 0.2596,
-            "dette.base_rate": 0.001
+            "dette.base_rate": 0.0011
           }
         },
         {
@@ -563,7 +563,7 @@
             "etat.tax_share": 0.5277,
             "etat.spending_share": 0.2867,
             "etat.transfer_share": 0.2864,
-            "dette.base_rate": -0.001
+            "dette.base_rate": -0.0016
           }
         },
         {
@@ -575,7 +575,7 @@
             "etat.tax_share": 0.5288,
             "etat.spending_share": 0.294,
             "etat.transfer_share": 0.2807,
-            "dette.base_rate": 0.0
+            "dette.base_rate": -0.0001
           }
         },
         {
@@ -587,7 +587,7 @@
             "etat.tax_share": 0.5367,
             "etat.spending_share": 0.2944,
             "etat.transfer_share": 0.271,
-            "dette.base_rate": 0.017
+            "dette.base_rate": 0.0167
           }
         },
         {
@@ -599,7 +599,7 @@
             "etat.tax_share": 0.5139,
             "etat.spending_share": 0.2899,
             "etat.transfer_share": 0.2612,
-            "dette.base_rate": 0.03
+            "dette.base_rate": 0.0301
           }
         },
         {
@@ -611,7 +611,7 @@
             "etat.tax_share": 0.5122,
             "etat.spending_share": 0.2904,
             "etat.transfer_share": 0.2604,
-            "dette.base_rate": 0.03
+            "dette.base_rate": 0.0297
           }
         },
         {
@@ -623,7 +623,7 @@
             "etat.tax_share": 0.5224,
             "etat.spending_share": 0.2895,
             "etat.transfer_share": 0.2587,
-            "dette.base_rate": 0.033
+            "dette.base_rate": 0.0337
           }
         }
       ]
@@ -641,7 +641,7 @@
             "etat.tax_share": 0.5056,
             "etat.spending_share": 0.2897,
             "etat.transfer_share": 0.2454,
-            "dette.base_rate": 0.031,
+            "dette.base_rate": 0.0312,
             "exterieur.import_share": 0.2234
           }
         },
@@ -667,7 +667,7 @@
             "etat.tax_share": 0.5272,
             "etat.spending_share": 0.2898,
             "etat.transfer_share": 0.2497,
-            "dette.base_rate": 0.025,
+            "dette.base_rate": 0.0252,
             "exterieur.import_share": 0.2384
           }
         },
@@ -680,7 +680,7 @@
             "etat.tax_share": 0.5365,
             "etat.spending_share": 0.2909,
             "etat.transfer_share": 0.2563,
-            "dette.base_rate": 0.022,
+            "dette.base_rate": 0.0221,
             "exterieur.import_share": 0.238
           }
         },
@@ -693,7 +693,7 @@
             "etat.tax_share": 0.5382,
             "etat.spending_share": 0.2888,
             "etat.transfer_share": 0.2596,
-            "dette.base_rate": 0.017,
+            "dette.base_rate": 0.0164,
             "exterieur.import_share": 0.2393
           }
         },
@@ -706,7 +706,7 @@
             "etat.tax_share": 0.5371,
             "etat.spending_share": 0.2833,
             "etat.transfer_share": 0.2601,
-            "dette.base_rate": 0.008,
+            "dette.base_rate": 0.0083,
             "exterieur.import_share": 0.2413
           }
         },
@@ -719,7 +719,7 @@
             "etat.tax_share": 0.5362,
             "etat.spending_share": 0.2841,
             "etat.transfer_share": 0.2599,
-            "dette.base_rate": 0.005,
+            "dette.base_rate": 0.0046,
             "exterieur.import_share": 0.2415
           }
         },
@@ -732,7 +732,7 @@
             "etat.tax_share": 0.543,
             "etat.spending_share": 0.2881,
             "etat.transfer_share": 0.2691,
-            "dette.base_rate": 0.008,
+            "dette.base_rate": 0.0079,
             "exterieur.import_share": 0.2486
           }
         },
@@ -745,7 +745,7 @@
             "etat.tax_share": 0.5405,
             "etat.spending_share": 0.2869,
             "etat.transfer_share": 0.2614,
-            "dette.base_rate": 0.008,
+            "dette.base_rate": 0.0075,
             "exterieur.import_share": 0.2531
           }
         },
@@ -758,7 +758,7 @@
             "etat.tax_share": 0.5295,
             "etat.spending_share": 0.2905,
             "etat.transfer_share": 0.2596,
-            "dette.base_rate": 0.001,
+            "dette.base_rate": 0.0011,
             "exterieur.import_share": 0.2511
           }
         },
@@ -771,7 +771,7 @@
             "etat.tax_share": 0.5277,
             "etat.spending_share": 0.2867,
             "etat.transfer_share": 0.2864,
-            "dette.base_rate": -0.001,
+            "dette.base_rate": -0.0016,
             "exterieur.import_share": 0.2324
           }
         },
@@ -784,7 +784,7 @@
             "etat.tax_share": 0.5288,
             "etat.spending_share": 0.294,
             "etat.transfer_share": 0.2807,
-            "dette.base_rate": 0.0,
+            "dette.base_rate": -0.0001,
             "exterieur.import_share": 0.2453
           }
         },
@@ -797,7 +797,7 @@
             "etat.tax_share": 0.5367,
             "etat.spending_share": 0.2944,
             "etat.transfer_share": 0.271,
-            "dette.base_rate": 0.017,
+            "dette.base_rate": 0.0167,
             "exterieur.import_share": 0.2824
           }
         },
@@ -810,7 +810,7 @@
             "etat.tax_share": 0.5139,
             "etat.spending_share": 0.2899,
             "etat.transfer_share": 0.2612,
-            "dette.base_rate": 0.03,
+            "dette.base_rate": 0.0301,
             "exterieur.import_share": 0.2655
           }
         },
@@ -823,7 +823,7 @@
             "etat.tax_share": 0.5122,
             "etat.spending_share": 0.2904,
             "etat.transfer_share": 0.2604,
-            "dette.base_rate": 0.03,
+            "dette.base_rate": 0.0297,
             "exterieur.import_share": 0.2556
           }
         },
@@ -836,7 +836,7 @@
             "etat.tax_share": 0.5224,
             "etat.spending_share": 0.2895,
             "etat.transfer_share": 0.2587,
-            "dette.base_rate": 0.033,
+            "dette.base_rate": 0.0337,
             "exterieur.import_share": 0.255
           }
         }

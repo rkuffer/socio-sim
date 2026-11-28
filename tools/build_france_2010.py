@@ -93,7 +93,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": "france_2010",
-  "version": 3,
+  "version": 4,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -104,7 +104,7 @@ model = {
     "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, et les choix budgétaires effectivement faits (recettes, dépenses, prestations). Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 22 % en 2010 à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, avant de revenir à 25,5 %. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
-    "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure, et surtout les taux d'intérêt, donnés de mémoire. Le détail est dans data/france_observed.json.",
+    "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt sont les moyennes annuelles du TEC 10 de la Banque de France. Le détail est dans data/france_observed.json.",
     "Une croissance datée d'une année est celle qui mène à l'année suivante : la hausse des prix écrite en 2019 est celle de 2020.",
   ],
   "units": base["units"],
@@ -138,8 +138,8 @@ model = {
     "dette": {"use": "blocks/france/dette", "inputs": base["modules"]["dette"]["inputs"], "with": {
       "debt_0": P(DEBT[2010], "Dette publique fin 2010", "Ce que les administrations publiques devaient fin 2010 : 86 % du PIB. Source : Insee."),
       "apparent_rate_0": P(r4(INT[2010] / DEBT[2010]), "Taux payé sur la dette en 2010", "Les intérêts versés en 2010 rapportés à la dette."),
-      "base_rate_0": P(r4(RATE[2010] / 100), "Taux d'intérêt de marché en 2010", "Le taux des emprunts d'État à dix ans en 2010. Donné de mémoire, à vérifier."),
-      "base_rate": {"value": r4(RATE[2010] / 100), "from": 2011, "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; ces taux sont donnés de mémoire, à vérifier."},
+      "base_rate_0": P(r4(RATE[2010] / 100), "Taux d'intérêt de marché en 2010", "Le taux des emprunts d'État à dix ans en 2010. Source : Banque de France, moyenne annuelle du TEC 10."),
+      "base_rate": {"value": r4(RATE[2010] / 100), "from": 2011, "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; ce sont les moyennes annuelles du TEC 10 (Banque de France)."},
       "foreign_share": FOREIGN,
       "debt_ratio": {"observed": obs(DEBT_PCT, 0.01, 3)}, "public_debt": {"observed": obs(DEBT)}, "interest": {"observed": obs(INT)}}},
     "exterieur": {"use": "blocks/france/exterieur", "inputs": base["modules"]["exterieur"]["inputs"], "with": {

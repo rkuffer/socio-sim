@@ -326,25 +326,26 @@
       }
     },
     "bond_yield_10y_pct": {
-      "unit": "% per year, annual average of the 10-year government bond yield",
-      "source": "POSITED FROM MEMORY, not read from a source: orders of magnitude to be replaced by Banque de France TEC 10 annual averages",
+      "unit": "% per year, annual average of daily values of the 10-year constant-maturity rate (TEC 10)",
+      "source": "Banque de France, Webstat, series FM.D.FR.EUR.FR2.BB.FRMOYTEC10.HSTA (source Euronext), export of 2026-11-28 supplied by Rodolphe. Annual averages computed here; the daily file is not kept in the repository.",
       "values": {
-        "2010": 3.1,
-        "2011": 3.3,
-        "2012": 2.5,
-        "2013": 2.2,
-        "2014": 1.7,
-        "2015": 0.8,
-        "2016": 0.5,
-        "2017": 0.8,
-        "2018": 0.8,
-        "2019": 0.1,
-        "2020": -0.1,
-        "2021": 0.0,
-        "2022": 1.7,
-        "2023": 3.0,
-        "2024": 3.0,
-        "2025": 3.3
+        "2009": 3.639,
+        "2010": 3.119,
+        "2011": 3.301,
+        "2012": 2.52,
+        "2013": 2.21,
+        "2014": 1.638,
+        "2015": 0.831,
+        "2016": 0.459,
+        "2017": 0.794,
+        "2018": 0.753,
+        "2019": 0.115,
+        "2020": -0.159,
+        "2021": -0.014,
+        "2022": 1.674,
+        "2023": 3.009,
+        "2024": 2.972,
+        "2025": 3.367
       }
     },
     "public_investment_bn": {
@@ -492,7 +493,6 @@
     "only the unemployment rate is still read through a page summariser rather than from a spreadsheet"
   ],
   "missing": [
-    "10-year bond yield from a real source (currently posited from memory)",
     "unemployment benefits in 2010 (posited)",
     "share of public debt held abroad and net foreign position in 2010 (posited)",
     "employment in the national-accounts sense (currently the 2025 figure scaled back with the labour-force survey)"
