@@ -209,7 +209,7 @@ of little interest.
 Diagnostic behind the next trial (2026-11-28, demand-led models, scenario `reel_commerce`, so
 prices and import share both observed): the price-level lead explains little — German
 unemployment stays 3–5 points too high in 2008–2013. Breaking the GDP gap down by component of
-demand: consumption within 1 point of GDP outside 2020–2021, public spending and exports exact
+demand: consumption within 1 point of GDP until 2017, up to 2.6 off later (3 to 5 in 2020–2021), public spending and exports exact
 (given); **the gap is private investment** (computed as the residual GDP − C − G − X + M, so it
 includes housing and inventories): 2 to 7 points of GDP too low in Germany 2006–2013 and 2 to
 5.4 in France 2011–2019, then 3 to 5 too high from 2023. The `entreprises` block (capital
