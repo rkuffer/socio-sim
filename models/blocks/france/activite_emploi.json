@@ -1,0 +1,288 @@
+{
+  "name": "activite_emploi",
+  "label": "Production, emploi et prix",
+  "doc": "La production, l'emploi et les prix, comme dans le bloc avec prix, mais ici l'emploi ne suit pas la production à la seconde : les entreprises embauchent et licencient peu à peu. Et ce qui dure finit par devenir la norme : la productivité habituelle se rapproche lentement de celle qu'on constate.",
+  "headline": "unemployment_rate",
+  "inputs": {
+    "productivity_growth": {
+      "doc": "Gains de productivité"
+    },
+    "consumption": {
+      "doc": "Consommation des ménages"
+    },
+    "investment": {
+      "doc": "Investissement privé"
+    },
+    "public_spending": {
+      "doc": "Dépenses publiques de fonctionnement et d'investissement"
+    },
+    "exports": {
+      "doc": "Exportations"
+    },
+    "imports": {
+      "doc": "Importations"
+    },
+    "import_price_growth": {
+      "doc": "Hausse des prix étrangers"
+    }
+  },
+  "outputs": [
+    "expected_growth_0",
+    "output_0",
+    "last_output",
+    "growth_expectation",
+    "potential",
+    "final_demand",
+    "unemployed",
+    "output",
+    "inflation"
+  ],
+  "params": {
+    "output_0": {
+      "value": 2991.1,
+      "status": "calibrated",
+      "label": "PIB de 2025",
+      "doc": "La richesse produite en France en 2025, en milliards d'euros. C'est le point de départ de la simulation : tous les autres montants de départ en découlent.",
+      "unit": "Md€",
+      "min": 2500,
+      "max": 3500
+    },
+    "employment_0": {
+      "value": 30.5,
+      "status": "calibrated",
+      "label": "Emploi en 2025",
+      "doc": "Le nombre de personnes en emploi en France fin 2025, en millions.",
+      "unit": "M",
+      "min": 25,
+      "max": 35
+    },
+    "labor_growth": {
+      "value": 0.002,
+      "status": "hypothesis",
+      "label": "Croissance de la population active",
+      "doc": "De combien le nombre de personnes qui travaillent ou cherchent un emploi augmente chaque année. 0,002 fait 0,2 % par an.",
+      "unit": "/an",
+      "min": -0.005,
+      "max": 0.01
+    },
+    "unemployment_ref": {
+      "value": 0.077,
+      "status": "calibrated",
+      "label": "Chômage de référence",
+      "doc": "Le taux de chômage de 2025. Il sert à définir le PIB potentiel : ce que l'économie produit quand le chômage est à ce niveau.",
+      "unit": "part",
+      "min": 0.04,
+      "max": 0.12
+    },
+    "expected_growth_0": {
+      "value": 0.027,
+      "status": "calibrated",
+      "label": "Croissance attendue en 2025",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient en 2025.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.06
+    },
+    "expectation_time": {
+      "value": 3,
+      "status": "hypothesis",
+      "label": "Temps d'ajustement des attentes",
+      "doc": "En combien d'années ménages et entreprises révisent la croissance qu'ils attendent quand la tendance change.",
+      "unit": "ans",
+      "min": 1,
+      "max": 10,
+      "step": 1
+    },
+    "price_tension": {
+      "value": 0.3,
+      "min": 0,
+      "max": 1.5,
+      "status": "hypothesis",
+      "unit": "/an par point",
+      "label": "Sensibilité des prix à la tension",
+      "doc": "De combien la hausse des prix accélère quand l'économie produit plus que son potentiel. À 0,3, une production supérieure de 1 % au potentiel ajoute 0,3 point de hausse des prix. À 0, les prix ignorent l'activité."
+    },
+    "inflation_memory": {
+      "value": 3,
+      "min": 1,
+      "max": 10,
+      "status": "hypothesis",
+      "unit": "ans",
+      "label": "Mémoire des hausses de prix",
+      "doc": "En combien d'années ménages et entreprises révisent la hausse des prix qu'ils attendent. Plus c'est long, plus les attentes sont stables et moins un choc de prix s'installe."
+    },
+    "expected_inflation_0": {
+      "value": 0.015,
+      "min": 0,
+      "max": 0.05,
+      "status": "calibrated",
+      "unit": "/an",
+      "label": "Hausse des prix attendue au départ",
+      "doc": "La hausse des prix sur laquelle ménages et entreprises comptent au début de la simulation."
+    },
+    "import_price_weight": {
+      "value": 0.22,
+      "min": 0,
+      "max": 0.5,
+      "status": "calibrated",
+      "unit": "part",
+      "label": "Poids des prix étrangers",
+      "doc": "La part de la hausse des prix qui vient directement de l'étranger, à travers ce que la France importe. Posée égale à la part importée de la demande."
+    },
+    "employment_speed": {
+      "value": 0.4,
+      "min": 0.05,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "part par an",
+      "label": "Vitesse d'ajustement de l'emploi",
+      "doc": "Quand la production justifierait plus ou moins d'emplois qu'il n'y en a, quelle part de l'écart les entreprises comblent dans l'année. À 1, l'emploi suit la production sans délai ; à 0,3, il faut environ trois ans pour combler l'essentiel de l'écart."
+    },
+    "productivity_drift": {
+      "value": 0.1,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "part par an",
+      "label": "Dérive de la productivité habituelle",
+      "doc": "À quelle vitesse la productivité que les entreprises tiennent pour normale se rapproche de celle qu'elles constatent. À 0, la norme suit sa tendance quoi qu'il arrive ; plus haut, une période où l'on produit moins par personne finit par devenir la nouvelle norme."
+    }
+  },
+  "stocks": {
+    "growth_expectation": {
+      "init": "expected_growth_0",
+      "delta": "(trend_growth - growth_expectation) / expectation_time",
+      "status": "hypothesis",
+      "label": "Croissance attendue",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptent. Il se rapproche peu à peu de la tendance réelle quand celle-ci change.",
+      "unit": "/an"
+    },
+    "last_output": {
+      "init": "output_0 / (1 + expected_growth_0)",
+      "delta": "output - last_output",
+      "status": "accounting",
+      "label": "PIB de l'année précédente",
+      "doc": "Le PIB de l'an dernier. Les entreprises et les prêteurs s'en servent pour former leurs attentes. C'est par lui que l'économie réagit avec un an de retard, et c'est ce retard qui permet au modèle de se calculer sans tourner en rond.",
+      "unit": "Md€"
+    },
+    "price_level": {
+      "status": "accounting",
+      "label": "Niveau des prix",
+      "doc": "L'indice des prix, 1 en 2025. Il sert à passer des euros courants aux euros de 2025. Il monte chaque année de l'inflation de l'année.",
+      "unit": "indice",
+      "init": "1",
+      "delta": "price_level * inflation"
+    },
+    "labor_force": {
+      "status": "calibrated",
+      "label": "Population active",
+      "doc": "Le nombre de personnes qui travaillent ou cherchent un emploi, en millions. Elle grandit chaque année au rythme de la croissance de la population active.",
+      "unit": "M",
+      "init": "employment_0 / (1 - unemployment_ref)",
+      "delta": "labor_force * labor_growth"
+    },
+    "productivity": {
+      "status": "calibrated",
+      "label": "Production par travailleur",
+      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix. Elle grandit chaque année des gains de productivité et de la hausse des prix. Elle se rapproche aussi, lentement, de ce que chaque personne en emploi produit réellement.",
+      "unit": "k€/an",
+      "init": "output_0 / employment_0",
+      "delta": "productivity * (productivity_growth + inflation) + productivity_drift * (output / employment - productivity)"
+    },
+    "expected_inflation": {
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Hausse des prix attendue",
+      "doc": "La hausse des prix sur laquelle ménages et entreprises comptent. Elle se rapproche peu à peu de la hausse constatée.",
+      "init": "expected_inflation_0",
+      "delta": "(inflation - expected_inflation) / inflation_memory"
+    },
+    "employment": {
+      "status": "accounting",
+      "label": "Emploi",
+      "doc": "Le nombre de personnes en emploi, en millions. Il se rapproche peu à peu de ce que la production justifierait, et suit par ailleurs la population active.",
+      "unit": "M",
+      "better": "higher",
+      "init": "employment_0",
+      "delta": "employment * labor_growth + employment_speed * (output / productivity - employment)"
+    }
+  },
+  "vars": {
+    "trend_growth": {
+      "expr": "labor_growth + productivity_growth + expected_inflation",
+      "status": "accounting",
+      "label": "Croissance tendancielle",
+      "doc": "Le rythme auquel l'économie grossit en euros courants quand tout va normalement : population active, productivité et prix additionnés.",
+      "unit": "/an"
+    },
+    "potential": {
+      "expr": "productivity * labor_force * (1 - unemployment_ref)",
+      "status": "accounting",
+      "label": "PIB potentiel",
+      "doc": "Ce que l'économie produirait si le chômage restait à son niveau de référence. C'est le repère sur lequel l'État règle ses dépenses, pour qu'elles ne baissent pas quand l'activité ralentit.",
+      "unit": "Md€"
+    },
+    "final_demand": {
+      "expr": "consumption + investment + public_spending + exports",
+      "status": "accounting",
+      "label": "Demande totale",
+      "doc": "Tout ce qui est acheté dans l'année : par les ménages, les entreprises, l'État et l'étranger. Une partie est produite en France, l'autre importée.",
+      "unit": "Md€/an"
+    },
+    "output": {
+      "expr": "final_demand - imports",
+      "status": "accounting",
+      "label": "PIB",
+      "doc": "La richesse produite en France dans l'année, en euros courants : tout ce qui est acheté, moins ce qui est importé. Dans ce modèle, c'est la demande qui décide de la production : les entreprises produisent ce qu'on leur achète.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "growth": {
+      "expr": "output / last_output - 1 - inflation",
+      "status": "accounting",
+      "label": "Croissance du PIB, hors prix",
+      "doc": "De combien le PIB augmente par rapport à l'an dernier, une fois retirée la hausse des prix. 0,01 fait 1 %.",
+      "unit": "/an",
+      "better": "higher"
+    },
+    "output_gap": {
+      "expr": "output / potential - 1",
+      "status": "accounting",
+      "label": "Écart au PIB potentiel",
+      "doc": "De combien l'activité dépasse ou manque le niveau normal. Positif, l'économie est en surchauffe ; négatif, elle tourne au ralenti.",
+      "unit": "part"
+    },
+    "unemployed": {
+      "expr": "max(0, labor_force - employment)",
+      "status": "accounting",
+      "label": "Chômeurs",
+      "doc": "Les personnes de la population active qui n'ont pas d'emploi, en millions.",
+      "unit": "M",
+      "better": "lower"
+    },
+    "unemployment_rate": {
+      "expr": "unemployed / labor_force",
+      "status": "accounting",
+      "label": "Taux de chômage",
+      "doc": "La part de la population active sans emploi. En dessous de 5 % environ, le modèle sort de son domaine de validité : une vraie économie buterait sur ses capacités et les prix s'emballeraient, ce qu'il ne sait pas représenter.",
+      "unit": "part",
+      "better": "lower"
+    },
+    "real_output": {
+      "expr": "output / price_level",
+      "status": "accounting",
+      "label": "PIB en euros de 2025",
+      "doc": "Le PIB une fois retirée la hausse des prix, pour comparer les années entre elles.",
+      "unit": "Md€ de 2025",
+      "better": "higher"
+    },
+    "inflation": {
+      "expr": "(1 - import_price_weight) * (expected_inflation + price_tension * output_gap) + import_price_weight * import_price_growth",
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Hausse des prix",
+      "doc": "La hausse des prix qui mènera à l'année suivante. Elle part de la hausse attendue, accélère quand l'économie produit plus que son potentiel, ralentit quand elle produit moins, et reprend une part de la hausse des prix étrangers.",
+      "better": "lower"
+    }
+  }
+}

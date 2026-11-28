@@ -23,8 +23,14 @@ const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf
 const arg = (name: string) => { const k = process.argv.indexOf(name); return k < 0 ? undefined : process.argv[k + 1]; };
 const file = `models/${arg("--model") ?? "france_2010_offre"}.json`;
 const keep = process.argv.includes("--keep");
+// --labour remplace le bloc « Production et emploi » par sa variante à emploi progressif, et règle
+// ses deux vitesses (les quatre autres sensibilités gardent la valeur inscrite). --set a=1,b=2 les impose.
+const labour = process.argv.includes("--labour");
+const forced = Object.fromEntries((arg("--set") ?? "").split(",").filter(Boolean).map((pair) => { const [k, v] = pair.split("="); return [k!, Number(v)]; }));
 const raw = read(file) as ModelSpec & { calibrated?: unknown; budget_shares?: unknown; data_file?: string };
 const library: Record<string, BlockSpec> = {};
+if (labour) raw.modules!.activite!.use = "blocks/france/activite_emploi";
+Object.assign(raw.modules!.activite!.with!, forced);
 for (const { use } of Object.values(raw.modules!)) library[use] = read(`models/${use}.json`);
 const data = read((raw as { data_file?: string }).data_file ?? "data/france_observed.json").series as Record<string, { values: Record<string, number> }>;
 const obs = (name: string, year: number) => data[name]!.values[String(year)]!;
@@ -33,11 +39,12 @@ const START = raw.time!.start!;
 const STEPS = 2025 - START + 1;
 const YEARS = Array.from({ length: STEPS }, (_, k) => START + k);
 const FITTED = { activite: ["price_tension", "inflation_memory"], exterieur: ["import_price_sensitivity", "export_price_sensitivity"] } as const;
-type Settings = { price_tension: number; inflation_memory: number; import_price_sensitivity: number; export_price_sensitivity: number };
+type Settings = { price_tension: number; inflation_memory: number; import_price_sensitivity: number; export_price_sensitivity: number; employment_speed?: number; productivity_drift?: number };
 
 function simulate(s: Settings) {
   const spec = structuredClone(raw);
   Object.assign(spec.modules!.activite!.with!, { price_tension: s.price_tension, inflation_memory: s.inflation_memory });
+  if (s.employment_speed !== undefined) Object.assign(spec.modules!.activite!.with!, { employment_speed: s.employment_speed, productivity_drift: s.productivity_drift });
   Object.assign(spec.modules!.exterieur!.with!, { import_price_sensitivity: s.import_price_sensitivity, export_price_sensitivity: s.export_price_sensitivity });
   const model = compileModel(flatten(spec, library));
   const events: EventSpec[] = structuredClone(spec.scenarios!.reel!.events!);
@@ -84,9 +91,21 @@ const loss = (series: Record<string, Float64Array>) => {
 
 let best: { s: Settings; loss: number } | null = null;
 let tried = 0;
-if (keep) {
+const inFile = (): Settings => {
   const a = raw.modules!.activite!.with as Record<string, number>, x = raw.modules!.exterieur!.with as Record<string, number>;
-  best = { s: { price_tension: a.price_tension!, inflation_memory: a.inflation_memory!, import_price_sensitivity: x.import_price_sensitivity!, export_price_sensitivity: x.export_price_sensitivity! }, loss: NaN };
+  return { price_tension: a.price_tension!, inflation_memory: a.inflation_memory!, import_price_sensitivity: x.import_price_sensitivity!, export_price_sensitivity: x.export_price_sensitivity!,
+    ...(a.employment_speed !== undefined ? { employment_speed: a.employment_speed, productivity_drift: a.productivity_drift } : {}) };
+};
+if (keep) best = { s: inFile(), loss: NaN };
+else if (labour) {
+  for (const employment_speed of [0.1, 0.15, 0.2, 0.3, 0.4, 0.55, 0.7, 1])
+    for (const productivity_drift of [0, 0.03, 0.06, 0.1, 0.15, 0.25, 0.4]) {
+      const s = { ...inFile(), employment_speed, productivity_drift };
+      let l = Infinity;
+      try { l = loss(simulate(s).series); } catch { /* écarté */ }
+      tried++;
+      if (Number.isFinite(l) && (!best || l < best.loss)) best = { s, loss: l };
+    }
 } else
   for (const price_tension of [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.9, 1.2, 1.6, 2])
     for (const inflation_memory of [2, 4, 8, 12])
@@ -111,6 +130,7 @@ for (const [id, name, kind] of TARGETS)
   console.log(id.padEnd(28), YEARS.map((y) => { const g = gap(series, id, name, kind, y); return g === null ? "  –" : g.toFixed(1); }).join(" "));
 console.log("chômage simulé".padEnd(28), Array.from(series["activite.unemployment_rate"]!, (v) => (100 * v).toFixed(1)).join(" "));
 
+if (process.argv.includes("--write") && labour) throw new Error("--labour n'écrit rien : c'est un essai. Le bloc s'adopte dans le générateur.");
 if (process.argv.includes("--write")) {
   Object.assign(raw.modules!.activite!.with!, { price_tension: best.s.price_tension, inflation_memory: best.s.inflation_memory });
   Object.assign(raw.modules!.exterieur!.with!, { import_price_sensitivity: best.s.import_price_sensitivity, export_price_sensitivity: best.s.export_price_sensitivity });

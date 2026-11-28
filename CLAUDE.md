@@ -187,7 +187,16 @@ commons credit can be grafted (a "Russian doll" interface: groups you can enter)
    unemployment still poorly tracked. Rodolphe's concern (2026-11-28): working on France
    2010–2025 alone risks short-sightedness; a second historical case should be kept alongside.
    First answer: France from 2005 (done, settings transfer without refitting). Second: Germany
-   from 2005 (done): GDP transfers, unemployment does not. Eurostat exports come from Rodolphe
+   from 2005 (done): GDP transfers, unemployment does not.
+   Labour market, tried and not adopted (2026-11-28), bar written before the run (German
+   unemployment gap 2010–2019 under 1.5 points, French 2022–2025 under 1.5, no GDP gap worse by
+   0.5): block `activite_emploi` (employment closes its gap to output gradually, normal
+   productivity drifts toward observed; `calibrate_supply.ts --labour`). Fitted on France
+   2010–2019 it improves France (0.9 → 0.3 point in sample, 2.6 → 1.5 on 2022–2025 from 2005)
+   and worsens Germany (3.1 → 4.5). Also tried: starting price expectations from the two
+   previous years instead of the period average — worse GDP everywhere, Germany unchanged.
+   Lead not yet tested: with nominal GDP about right, any error in the model's price level
+   becomes an employment error one for one; German unemployment may be a price-level problem. Eurostat exports come from Rodolphe
    (the data browser's spreadsheet or TSV download; its SDMX structure file holds no figures). Rodolphe agreed the rule: fit on 2010–2019, judge on 2020–2025, replace nothing
    in `france.json` unless the bar is met.
 

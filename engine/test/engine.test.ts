@@ -572,6 +572,22 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   assert.ok(run("allemagne_2005.json").gdp[20]! > 0.10);
 });
 
+test("the gradual-employment block drops in for the production block (tried, not adopted)", () => {
+  const raw = JSON.parse(readFileSync(new URL("models/allemagne_2005_offre.json", root), "utf8")) as ModelSpec;
+  const library: Record<string, BlockSpec> = {};
+  raw.modules!.activite!.use = "blocks/france/activite_emploi";
+  for (const { use } of Object.values(raw.modules!)) library[use] = JSON.parse(readFileSync(new URL(`models/${use}.json`, root), "utf8")) as BlockSpec;
+  const spec = flatten(raw, library);
+  const run = compileModel(spec).run({ steps: 21, events: spec.scenarios!.reel!.events }).series;
+  // Same ports, books still balanced; employment is now a stock that starts on its observed value.
+  assert.ok(spec.stocks["activite.employment"] && !spec.vars["activite.employment"]);
+  assert.ok(Math.abs(run["activite.unemployment_rate"]![0]! - 0.112) < 0.001);
+  // Why it was not adopted: with the speeds fitted on France, German unemployment gets worse, not better.
+  const observed = spec.vars["activite.unemployment_rate"]!.observed!;
+  const gap = Array.from({ length: 10 }, (_, k) => Math.abs(run["activite.unemployment_rate"]![5 + k]! - observed[String(2010 + k)]!)).reduce((a, b) => a + b, 0) / 10;
+  assert.ok(gap > 0.03, `mean unemployment gap 2010-2019: ${gap}`);
+});
+
 test("modules: a model may retouch a block's notions, but not its formulas", () => {
   const flat = flatten(plumbing((s) => void (s.modules!.tank!.with = { start: 3, level: { observed: { "1": 4 } }, leak: { label: "Fuite" } })), library);
   assert.equal(flat.params["tank.start"]!.value, 3);
