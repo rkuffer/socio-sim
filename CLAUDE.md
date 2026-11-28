@@ -34,7 +34,10 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   holds the blocks a modular model assembles.
 - `data/` — observed series with their sources, for back-testing. `france_observed.json` says
   per series where it comes from, and lists what is posited or still `missing`;
-  `germany_observed.json` does the same for the second country (national accounts only so far). `data/insee/`
+  `germany_observed.json` does the same for the second country (debt and bond yields still
+  missing). `data/eurostat/` holds Eurostat exports, read by `tools/read_eurostat.py`. Note: Eurostat's
+  interest (D41) includes the FISIM correction, the French series taken from Insee does not
+  (50.7 against 54.0 bn in 2010). `data/insee/`
   holds Insee's own spreadsheets, unmodified; `tools/read_insee.py` reads them into the JSON
   (needs openpyxl) and checks two accounting identities on the way.
 - `step0/` — the first Python prototype. `export_reference.py` produces `engine/test/reference.json`,
