@@ -31,6 +31,21 @@ const raw = read(file) as ModelSpec & { calibrated?: unknown; budget_shares?: un
 const library: Record<string, BlockSpec> = {};
 if (labour) raw.modules!.activite!.use = "blocks/france/activite_emploi";
 Object.assign(raw.modules!.activite!.with!, Object.fromEntries(Object.entries(forced).filter(([k]) => !["real_rate", "rate_effect", "investment_speed", "price_trend_time"].includes(k))));
+// Ces trois essais sont adoptés depuis le 28 novembre 2026 : le générateur les applique. Les options restent pour rejouer l'essai sur un ancien fichier.
+if (["--rule", "--trough", "--capital"].some((f) => process.argv.includes(f)) && raw.modules!.entreprises!.use.endsWith("entreprises_capital"))
+  throw new Error("Ce modèle utilise déjà le capital réévalué, le creux de départ et les anticipations d'avant le départ : --rule, --trough et --capital n'ont plus rien à faire.");
+// --rule pose les anticipations de départ (prix, croissance) et le creux d'investissement d'après les cinq
+// années d'avant le départ (data/pre_start.json), au lieu des moyennes de la période simulée.
+const ruled = process.argv.includes("--rule");
+const before = ruled ? read("data/pre_start.json").rule[(arg("--model") ?? "france_2010_offre").replace("_offre", "")] as { expected_inflation: number; expected_growth: number; investment_slack: number } : undefined;
+if (before) {
+  const activity = raw.modules!.activite!.with as Record<string, number | { value: number }>;
+  activity.expected_inflation_0 = before.expected_inflation;
+  // L'investissement de départ doit rester celui observé : ce que la croissance attendue n'explique plus, l'usure du capital l'explique.
+  const firms = raw.modules!.entreprises!.with as Record<string, number>, growth = activity.expected_growth_0 as { value: number };
+  firms.depreciation = +(firms.depreciation! + growth.value - before.expected_growth).toFixed(4);
+  growth.value = before.expected_growth;
+}
 // --capital remplace le bloc « Entreprises » par sa variante à capital réévalué. L'usure du capital est
 // relevée de la hausse des prix attendue, pour que l'investissement de départ reste celui observé.
 // --lag règle aussi la part des prix étrangers qui passe avec un an de retard.
@@ -49,11 +64,12 @@ const obs = (name: string, year: number) => data[name]!.values[String(year)]!;
 (raw.modules!.activite!.with as Record<string, number>).last_import_price_growth_0 = +(obs("import_price_growth_pct", raw.time!.start!) / 100).toFixed(4);
 // --trough cale l'usure du capital sur la part moyenne de l'investissement dans le PIB sur la période, au lieu de
 // celle de la seule année de départ, et traite l'écart de cette année-là comme un creux qui se résorbe.
-if (process.argv.includes("--trough")) {
+if (process.argv.includes("--trough") || before) {
   const firms = raw.modules!.entreprises!.with as Record<string, number>, start = raw.time!.start!;
   const investment = (y: number) => obs("gdp_bn", y) - obs("household_consumption_bn", y) - obs("government_consumption_bn", y) - obs("public_investment_bn", y) - obs("exports_bn", y) + obs("imports_bn", y);
   const years = Array.from({ length: 2026 - start }, (_, k) => start + k);
-  const share = years.reduce((sum, y) => sum + investment(y) / obs("gdp_bn", y), 0) / years.length, first = investment(start) / obs("gdp_bn", start);
+  const first = investment(start) / obs("gdp_bn", start);
+  const share = before ? first / (1 - before.investment_slack) : years.reduce((sum, y) => sum + investment(y) / obs("gdp_bn", y), 0) / years.length;
   firms.depreciation = +(firms.depreciation! * 1 + (share - first) / firms.capital_ratio!).toFixed(4);
   firms.investment_slack_0 = +(1 - first / share).toFixed(4);
   if (raw.modules!.entreprises!.use.endsWith("/entreprises")) { raw.modules!.entreprises!.use = "blocks/france/entreprises_creux"; library[raw.modules!.entreprises!.use] = read(`models/${raw.modules!.entreprises!.use}.json`); }
@@ -158,7 +174,7 @@ for (const [id, name, kind] of TARGETS)
 console.log("investissement (pts de PIB)".padEnd(28), YEARS.map((y) => (100 * (series["entreprises.investment"]![y - START]! - (obs("gdp_bn", y) - obs("household_consumption_bn", y) - obs("government_consumption_bn", y) - obs("public_investment_bn", y) - obs("exports_bn", y) + obs("imports_bn", y))) / obs("gdp_bn", y)).toFixed(1)).join(" "));
 console.log("chômage simulé".padEnd(28), Array.from(series["activite.unemployment_rate"]!, (v) => (100 * v).toFixed(1)).join(" "));
 
-if (process.argv.includes("--write") && process.argv.includes("--trough")) throw new Error("--trough n'écrit rien : c'est un essai.");
+if (process.argv.includes("--write") && (process.argv.includes("--trough") || ruled)) throw new Error("--trough n'écrit rien : c'est un essai.");
 if (process.argv.includes("--write") && capital) throw new Error("--capital n'écrit rien : c'est un essai. Le bloc s'adopte dans le générateur.");
 if (process.argv.includes("--write") && labour) throw new Error("--labour n'écrit rien : c'est un essai. Le bloc s'adopte dans le générateur.");
 if (process.argv.includes("--write")) {

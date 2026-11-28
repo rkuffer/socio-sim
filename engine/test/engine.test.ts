@@ -502,11 +502,11 @@ test("the 2010 France model reuses the same blocks, starts on the 2010 accounts 
   assert.ok(gap(2025) > 0.05, "after 2020 the model produces too much: fixed import share, no supply side");
 });
 
-test("the supply-side variant swaps two blocks and, given the import share, lands within the bar on GDP", () => {
+test("the supply-side variant swaps three blocks and, given the import share, lands within the bar on GDP", () => {
   const demand = JSON.parse(readFileSync(new URL("models/france_2010.json", root), "utf8")) as ModelSpec;
   const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
   const swapped = Object.keys(demand.modules!).filter((m) => demand.modules![m]!.use !== supply.modules![m]!.use);
-  assert.deepEqual(swapped, ["activite", "exterieur"]);
+  assert.deepEqual(swapped.sort(), ["activite", "entreprises", "exterieur"]);
   const gaps = (file: string) => {
     const spec = loadModel(new URL(`models/${file}`, root));
     const run = short(compileModel(spec).run({ steps: 16, events: spec.scenarios!.reel!.events }).series);
@@ -521,7 +521,7 @@ test("the supply-side variant swaps two blocks and, given the import share, land
   assert.ok(before.gdp > 0.09 && before.lowestUnemployment < 0.005, "demand-led: GDP 9 % too high, unemployment at zero");
   // The bar was: GDP within 3 % on 2022-2025 and unemployment above 5 %. Both hold once the import
   // share is given to the model — a weaker test than the one the bar was set for. Unemployment is
-  // now too high rather than too low (12.5 % simulated in 2022 against 7.3 % observed).
+  // now too high rather than too low (11.3 % simulated in 2023 against 7.4 % observed).
   assert.ok(after.gdp < 0.03, `supply side: GDP gap ${after.gdp}`);
   assert.ok(after.lowestUnemployment > 0.05, `supply side: lowest unemployment ${after.lowestUnemployment}`);
 });
@@ -537,11 +537,11 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
     const observed = short({ ...spec.vars, ...spec.stocks }).output!.observed!;
     return Array.from({ length: 21 }, (_, k) => run.output![k]! / observed[String(2005 + k)]! - 1);
   };
-  // Twenty-one years, the 2008 crisis and the 2020 lockdown included: GDP never strays more than 4 %.
+  // Twenty-one years, the 2008 crisis and the 2020 lockdown included: GDP never strays more than 5 %.
   const supply = gaps("france_2005_offre.json");
-  assert.ok(supply.every((g) => Math.abs(g) < 0.04), `largest gap ${Math.max(...supply.map(Math.abs))}`);
-  // It misses the depth of the 2009 recession: 3 % too high that year.
-  assert.ok(supply[4]! > 0.025);
+  assert.ok(supply.every((g) => Math.abs(g) < 0.05), `largest gap ${Math.max(...supply.map(Math.abs))}`);
+  // With starting expectations taken from 2000-2005, it misses the 2007-2008 boom: 4 % too low.
+  assert.ok(supply[2]! < -0.035 && supply[3]! < -0.035);
   // The demand-led blocks drift from the start and end 12 % too high.
   const demand = gaps("france_2005.json");
   assert.ok(demand[20]! > 0.10 && demand[10]! > 0.02);
@@ -566,8 +566,10 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   const supply = run("allemagne_2005_offre.json");
   // GDP holds: within 5 % every year but 2020, the lockdown year (6 %).
   assert.ok(supply.gdp.every((g, k) => Math.abs(g) < (k === 15 ? 0.065 : 0.05)), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
-  // Unemployment does not: the model keeps it 4 to 5 points too high in 2010-2013, when it was falling fast.
-  assert.ok(supply.unemployment[6]! > 0.04 && supply.unemployment[7]! > 0.04);
+  // Unemployment now follows the fall of 2005-2013 within 1.5 points (it used to stay 4 to 5 points too high)...
+  assert.ok(supply.unemployment.slice(0, 9).every((g) => Math.abs(g) < 0.016), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
+  // ...then the model overheats: from 2015 it sits on the 2 % floor, 1 to 2.6 points below what was observed.
+  assert.ok(supply.unemployment[11]! < -0.015 && supply.unemployment[14]! < -0.01);
   // The demand-led blocks end 12 % too high, as they do for France.
   assert.ok(run("allemagne_2005.json").gdp[20]! > 0.10);
 });
@@ -584,11 +586,13 @@ test("the gradual-employment block drops in for the production block (tried, not
   assert.ok(Math.abs(run["activite.unemployment_rate"]![0]! - 0.112) < 0.001);
   // Why it was not adopted: with the speeds fitted on France, German unemployment gets worse, not better.
   const observed = spec.vars["activite.unemployment_rate"]!.observed!;
-  const gap = Array.from({ length: 10 }, (_, k) => Math.abs(run["activite.unemployment_rate"]![5 + k]! - observed[String(2010 + k)]!)).reduce((a, b) => a + b, 0) / 10;
-  assert.ok(gap > 0.03, `mean unemployment gap 2010-2019: ${gap}`);
+  const meanGap = (series: Record<string, Float64Array>) => Array.from({ length: 10 }, (_, k) => Math.abs(series["activite.unemployment_rate"]![5 + k]! - observed[String(2010 + k)]!)).reduce((a, b) => a + b, 0) / 10;
+  const adopted = loadModel(new URL("models/allemagne_2005_offre.json", root));
+  const gap = meanGap(run), reference = meanGap(compileModel(adopted).run({ steps: 21, events: adopted.scenarios!.reel!.events }).series);
+  assert.ok(gap > reference, `mean unemployment gap 2010-2019: ${gap} against ${reference}`);
 });
 
-test("the revalued-capital block drops in for the firms block (tried, not adopted)", () => {
+test("the revalued-capital block drops in for the firms block (adopted in the supply variants)", () => {
   const meanGap = (file: string, scenario: string, swap: boolean, from: number, to: number) => {
     const raw = JSON.parse(readFileSync(new URL(`models/${file}.json`, root), "utf8")) as ModelSpec;
     const firms = raw.modules!.entreprises!, settings = firms.with as Record<string, number>;
@@ -612,14 +616,15 @@ test("the revalued-capital block drops in for the firms block (tried, not adopte
   // With observed prices and import share, revaluing capital removes most of the German demand shortfall of 2006-2013...
   assert.ok(meanGap("allemagne_2005", "reel_commerce", false, 2006, 2013) > 0.02);
   assert.ok(meanGap("allemagne_2005", "reel_commerce", true, 2006, 2013) < 0.015);
-  // ...but where the model computes its own prices it does worse, because those prices miss 2022.
-  const before = meanGap("france_2010_offre", "reel", false, 2020, 2025), after = meanGap("france_2010_offre", "reel", true, 2020, 2025);
-  assert.ok(after > before + 0.005, `GDP gap 2020-2025: ${before} then ${after}`);
+  // The supply variants use it, reading price expectations at the model's own pace.
+  const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
+  assert.equal(supply.modules!.entreprises!.use, "blocks/france/entreprises_capital");
+  assert.equal((supply.modules!.entreprises!.with as Record<string, number>).price_trend_time, (supply.modules!.activite!.with as Record<string, number>).inflation_memory);
 });
 
-test("the start-year trough block equals the firms block when the trough is zero (tried, not adopted)", () => {
+test("the start-year trough block equals the firms block when the trough is zero", () => {
   const series = (use: string, slack?: number) => {
-    const raw = JSON.parse(readFileSync(new URL("models/allemagne_2005_offre.json", root), "utf8")) as ModelSpec;
+    const raw = JSON.parse(readFileSync(new URL("models/allemagne_2005.json", root), "utf8")) as ModelSpec;
     raw.modules!.entreprises!.use = use;
     if (slack !== undefined) (raw.modules!.entreprises!.with as Record<string, number>).investment_slack_0 = slack;
     const library: Record<string, BlockSpec> = {};

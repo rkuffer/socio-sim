@@ -36,12 +36,13 @@ import germany2005Json from "../models/allemagne_2005.json";
 import germany2005SupplyJson from "../models/allemagne_2005_offre.json";
 import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
+import blockEntreprisesCapital from "../models/blocks/france/entreprises_capital.json";
 import retraitesJson from "../models/retraites.json";
 import villageJson from "../models/village.json";
 
 /** Les blocs dont certains modèles sont faits, rangés sous le chemin par lequel un modèle les cite. */
 const BLOCKS = Object.fromEntries(
-  Object.entries({ activite: blockActivite, menages: blockMenages, entreprises: blockEntreprises, etat: blockEtat, dette: blockDette, exterieur: blockExterieur, activite_offre: blockActiviteOffre, exterieur_offre: blockExterieurOffre })
+  Object.entries({ activite: blockActivite, menages: blockMenages, entreprises: blockEntreprises, etat: blockEtat, dette: blockDette, exterieur: blockExterieur, activite_offre: blockActiviteOffre, exterieur_offre: blockExterieurOffre, entreprises_capital: blockEntreprisesCapital })
     .map(([name, block]) => [`blocks/france/${name}`, block as unknown as BlockSpec]));
 
 /** Les modèles proposés, du plus simple au plus riche. L'interface ne sait rien de leur sujet. */

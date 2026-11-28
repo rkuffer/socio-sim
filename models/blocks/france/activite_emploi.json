@@ -35,7 +35,8 @@
     "final_demand",
     "unemployed",
     "output",
-    "inflation"
+    "inflation",
+    "capacity"
   ],
   "params": {
     "output_0": {
@@ -164,6 +165,15 @@
       "unit": "/an",
       "label": "Hausse des prix étrangers l'année d'avant le départ",
       "doc": "La hausse des prix étrangers constatée juste avant le début de la simulation. Elle ne compte que si une part des prix étrangers passe avec retard."
+    },
+    "unemployment_floor": {
+      "value": 0.02,
+      "min": 0,
+      "max": 0.06,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Chômage incompressible",
+      "doc": "La part de la population active qui reste sans emploi même quand l'économie tourne à plein : les personnes entre deux postes. Elle fixe ce que le pays peut produire au maximum."
     }
   },
   "stocks": {
@@ -309,6 +319,13 @@
       "label": "Hausse des prix",
       "doc": "La hausse des prix qui mènera à l'année suivante. Elle part de la hausse attendue, accélère quand l'économie produit plus que son potentiel, ralentit quand elle produit moins, et reprend une part de la hausse des prix étrangers, tout de suite ou avec un an de retard.",
       "better": "lower"
+    },
+    "capacity": {
+      "expr": "productivity * labor_force * (1 - unemployment_floor)",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Production maximale",
+      "doc": "Ce que le pays produirait si toute la population active travaillait, au chômage incompressible près. Quand la demande dépasse ce plafond, le surplus est importé."
     }
   }
 }

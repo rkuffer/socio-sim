@@ -1,7 +1,7 @@
 {
   "name": "entreprises_capital",
-  "label": "Entreprises (capital réévalué)",
-  "doc": "Variante d'essai du bloc Entreprises. Le capital est compté à sa valeur de remplacement : il se réévalue chaque année avec les prix, au lieu de garder sa valeur d'achat. Sans cela, toute hausse des prix creuse un faux manque de capital et gonfle l'investissement.",
+  "label": "Entreprises, capital réévalué",
+  "doc": "Ce que les entreprises investissent et comment elles le financent. Le capital est compté à sa valeur de remplacement : il se réévalue chaque année avec les prix, et l'investissement suit la croissance attendue en volume. L'investissement de la première année peut partir d'un creux, qui se résorbe.",
   "headline": "investment",
   "inputs": {
     "output_0": {

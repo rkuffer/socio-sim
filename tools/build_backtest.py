@@ -193,12 +193,14 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=3, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
-              description="Le même test, avec deux blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
+supply.update(name=f"{KEY}_{START}_offre", version=5, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+              description="Le même test, avec trois blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
-    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec deux blocs remplacés : « Production, emploi et prix » et « Reste du monde, avec prix ». Les quatre autres sont inchangés.",
+    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec trois blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix » et « Entreprises, capital réévalué ». Les trois autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
+    "Les anticipations de départ ne regardent pas la suite : la hausse des prix et la croissance attendues en 2010 sont les moyennes des cinq années précédentes, et l'investissement de 2010 est comparé à sa part habituelle de ces mêmes années.",
+    "Le pays ne peut pas produire plus que ce que sa population active permet : quand la demande dépasse ce plafond, le surplus est importé. Le capital des entreprises est compté à sa valeur de remplacement.",
     "La hausse des prix étrangers met un an à passer dans les prix intérieurs : les prix importés ont bondi en 2022, les prix intérieurs en 2023. Ce retard est posé, pas réglé.",
     "Quatre sensibilités ont été réglées sur les années FIT_FROM à 2019 du test qui part de FIT_FROM. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
     "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante.",
@@ -214,9 +216,22 @@ mods["activite"]["use"] = "blocks/france/activite_offre"
 # Les prix étrangers passent dans les prix intérieurs avec un an de retard (constaté en 2022-2023).
 mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r4(PM[START] / 100), expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
                                 inflation={"observed": {str(y): round(DEFL[y + 1] / 100, 4) for y in YEARS[:-1]}})
+# Anticipations de départ : ce qu'on savait l'année de départ (data/pre_start.json), pas la moyenne de la suite.
+BEFORE = json.load(open("data/pre_start.json"))["rule"][f"{KEY}_{START}"]
+mods["activite"]["with"]["expected_inflation_0"] = BEFORE["expected_inflation"]
+mods["activite"]["with"]["expected_growth_0"] = P(BEFORE["expected_growth"], "Croissance attendue en 2010", "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2010.")
+# Entreprises : capital à sa valeur de remplacement, et investissement de départ lu comme un écart passager à
+# sa part habituelle (celle des cinq années d'avant). L'usure du capital est déduite de cette part habituelle.
+usual_share = I / Y / (1 - BEFORE["investment_slack"])
+mods["entreprises"]["use"] = "blocks/france/entreprises_capital"
+mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "inflation": "activite.inflation"}
+mods["entreprises"]["with"].update(
+    depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB, celle des cinq années d'avant 2010."),
+    price_trend_0=BEFORE["expected_inflation"],
+    investment_slack_0=P(BEFORE["investment_slack"], "Creux de l'investissement en 2010", "De combien l'investissement de 2010 est en dessous de sa part habituelle dans le PIB, celle des cinq années précédentes. Négatif si 2010 est une année faste. Le creux se résorbe en quelques années."))
 mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
 mods["exterieur"]["use"] = "blocks/france/exterieur_offre"
-mods["exterieur"]["inputs"] = {**mods["exterieur"]["inputs"], "inflation": "activite.inflation"}
+mods["exterieur"]["inputs"] = {**mods["exterieur"]["inputs"], "inflation": "activite.inflation", "capacity": "activite.capacity"}
 mods["exterieur"]["with"]["world_growth"] = r4(avg(X[START], X[2025]) - sum(pm.values()) / len(pm))
 wor_s = {y: (X[y + 1] / X[y] - 1 if y < 2025 else X[2025] / X[2024] - 1) - pm[y] for y in YEARS}
 supply["scenarios"] = {
@@ -235,6 +250,8 @@ if os.path.exists(fitted):
     for module, names in ref.get("calibrated", {}).items():
         for name in names: mods[module]["with"][name] = ref["modules"][module]["with"][name]
     supply["calibrated"] = ref.get("calibrated", {})
+# Les entreprises révisent la hausse des prix attendue au même rythme que le reste du modèle.
+mods["entreprises"]["with"]["price_trend_time"] = mods["activite"]["with"]["inflation_memory"]
 if os.path.exists(path):
     kept = json.load(open(path))
     if "budget_shares" in kept:

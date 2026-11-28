@@ -24,6 +24,9 @@
     },
     "import_price_growth": {
       "doc": "Hausse des prix étrangers"
+    },
+    "capacity": {
+      "doc": "Production maximale du pays"
     }
   },
   "outputs": [
@@ -117,10 +120,10 @@
   },
   "vars": {
     "imports": {
-      "expr": "import_share * final_demand * relative_import_price ^ import_price_sensitivity",
+      "expr": "max(import_share * final_demand * relative_import_price ^ import_price_sensitivity, final_demand - capacity)",
       "status": "calibrated",
       "label": "Importations",
-      "doc": "La part de la demande totale servie par l'étranger.",
+      "doc": "La part de la demande totale servie par l'étranger. Quand la demande dépasse ce que le pays peut produire, ce qui manque est importé en plus.",
       "unit": "Md€/an"
     },
     "trade_ratio": {
