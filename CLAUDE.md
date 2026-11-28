@@ -29,6 +29,8 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   `build.mjs` (esbuild bundles engine, UI and models into one self-contained `dist/index.html`).
 - `models/` — one JSON file per model. They are the source of truth. `models/blocks/<model>/`
   holds the blocks a modular model assembles.
+- `data/` — observed series with their sources, for back-testing. `france_observed.json` is
+  incomplete (its `missing` list says what is still needed).
 - `step0/` — the first Python prototype. `export_reference.py` produces `engine/test/reference.json`,
   which the engine must reproduce.
 - `tools/` — scripts that generated `france.json` and `commons_deciles.json` from real-world
@@ -138,6 +140,9 @@ commons credit can be grafted (a "Russian doll" interface: groups you can enter)
 2. ~~Time as data: series of dated values and scheduled events.~~ Done 2026-11-28.
    2 bis, not started: back-test France from 2010 — re-anchor on the 2010 Insee accounts, collect
    fifteen years of observed series, fill `observed`. A data job, not an engine job.
+   Started 2026-11-28: public finances, debt and unemployment 2009–2025 are in `data/`. Blocked
+   on the rest: Insee's long series are in xlsx files, and this environment can reach neither
+   those nor the World Bank / DBnomics APIs without Rodolphe approving the fetch or attaching files.
 3. ~~Real modules with input and output ports, flattened before the engine runs; `france.json`
    split into blocks as the proof.~~ Done 2026-11-28 (all 357 series identical to the unsplit model).
    Not done: a block used twice in one model (allowed by the format, untested); saving workbench
