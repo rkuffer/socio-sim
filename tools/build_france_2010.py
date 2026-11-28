@@ -165,11 +165,12 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name="france_2010_offre", version=1, title="France 2010–2025, avec un côté offre",
+supply.update(name="france_2010_offre", version=2, title="France 2010–2025, avec un côté offre",
               description="Le même test, avec deux blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec deux blocs remplacés : « Production, emploi et prix » et « Reste du monde, avec prix ». Les quatre autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
+    "La part importée de la demande est donnée elle aussi, année par année. Elle est passée de 22 % à 28 % puis 25,5 % sur la période, pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
     "Quatre sensibilités ont été réglées sur les années 2010 à 2019 seulement. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
     "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante.",
 ]
@@ -190,7 +191,8 @@ mods["exterieur"]["with"]["world_growth"] = r4(avg(X[2010], X[2025]) - sum(pm.va
 wor_s = {y: (X[y + 1] / X[y] - 1 if y < 2025 else X[2025] / X[2024] - 1) - pm[y] for y in YEARS}
 supply["scenarios"] = {
     "reel": {"label": "Conditions réelles", "overrides": {}, "events": [
-        {"at": e["at"], "set": {**{k: v for k, v in e["set"].items() if k != "inflation"}, "import_price_growth": r4(pm[e["at"]]), "exterieur.world_growth": r4(wor_s[e["at"]])}} for e in events]},
+        {"at": e["at"], "set": {**{k: v for k, v in e["set"].items() if k != "inflation"}, "import_price_growth": r4(pm[e["at"]]), "exterieur.world_growth": r4(wor_s[e["at"]]),
+                                "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]},
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
 }
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
