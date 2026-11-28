@@ -193,12 +193,13 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=2, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=3, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec deux blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec deux blocs remplacés : « Production, emploi et prix » et « Reste du monde, avec prix ». Les quatre autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
+    "La hausse des prix étrangers met un an à passer dans les prix intérieurs : les prix importés ont bondi en 2022, les prix intérieurs en 2023. Ce retard est posé, pas réglé.",
     "Quatre sensibilités ont été réglées sur les années FIT_FROM à 2019 du test qui part de FIT_FROM. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
     "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante.",
 ]
@@ -210,7 +211,8 @@ supply["params"] = {
 supply["groups"]["conditions"]["doc"] = "Ce qui s'impose à tous les acteurs à la fois : les gains de productivité et les prix étrangers. Tous les modules peuvent les lire."
 mods = supply["modules"]
 mods["activite"]["use"] = "blocks/france/activite_offre"
-mods["activite"]["with"].update(expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
+# Les prix étrangers passent dans les prix intérieurs avec un an de retard (constaté en 2022-2023).
+mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r4(PM[START] / 100), expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
                                 inflation={"observed": {str(y): round(DEFL[y + 1] / 100, 4) for y in YEARS[:-1]}})
 mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
 mods["exterieur"]["use"] = "blocks/france/exterieur_offre"

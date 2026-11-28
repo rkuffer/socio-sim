@@ -146,6 +146,24 @@
       "unit": "part par an",
       "label": "Dérive de la productivité habituelle",
       "doc": "À quelle vitesse la productivité que les entreprises tiennent pour normale se rapproche de celle qu'elles constatent. À 0, la norme suit sa tendance quoi qu'il arrive ; plus haut, une période où l'on produit moins par personne finit par devenir la nouvelle norme."
+    },
+    "import_price_lag": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Retard des prix étrangers",
+      "doc": "La part de la hausse des prix étrangers qui met un an à passer dans les prix intérieurs. À 0, tout passe dans l'année. À 1, tout passe l'année suivante : les entreprises encaissent d'abord la hausse de leurs coûts, puis la répercutent."
+    },
+    "last_import_price_growth_0": {
+      "value": 0.0134,
+      "min": -0.1,
+      "max": 0.2,
+      "status": "calibrated",
+      "unit": "/an",
+      "label": "Hausse des prix étrangers l'année d'avant le départ",
+      "doc": "La hausse des prix étrangers constatée juste avant le début de la simulation. Elle ne compte que si une part des prix étrangers passe avec retard."
     }
   },
   "stocks": {
@@ -205,6 +223,14 @@
       "better": "higher",
       "init": "employment_0",
       "delta": "employment * labor_growth + employment_speed * (output / productivity - employment)"
+    },
+    "last_import_price_growth": {
+      "init": "last_import_price_growth_0",
+      "delta": "import_price_growth - last_import_price_growth",
+      "status": "accounting",
+      "unit": "/an",
+      "label": "Hausse des prix étrangers de l'année précédente",
+      "doc": "Simple mémoire : la hausse des prix étrangers de l'an dernier, pour la part qui se répercute avec un an de retard."
     }
   },
   "vars": {
@@ -277,11 +303,11 @@
       "better": "higher"
     },
     "inflation": {
-      "expr": "(1 - import_price_weight) * (expected_inflation + price_tension * output_gap) + import_price_weight * import_price_growth",
+      "expr": "(1 - import_price_weight) * (expected_inflation + price_tension * output_gap) + import_price_weight * ((1 - import_price_lag) * import_price_growth + import_price_lag * last_import_price_growth)",
       "unit": "/an",
       "status": "hypothesis",
       "label": "Hausse des prix",
-      "doc": "La hausse des prix qui mènera à l'année suivante. Elle part de la hausse attendue, accélère quand l'économie produit plus que son potentiel, ralentit quand elle produit moins, et reprend une part de la hausse des prix étrangers.",
+      "doc": "La hausse des prix qui mènera à l'année suivante. Elle part de la hausse attendue, accélère quand l'économie produit plus que son potentiel, ralentit quand elle produit moins, et reprend une part de la hausse des prix étrangers, tout de suite ou avec un an de retard.",
       "better": "lower"
     }
   }
