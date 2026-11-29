@@ -65,9 +65,15 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 - Artifact "Atelier de simulation", slug `2fb5bec4-5cdd-49d1-bad3-6087b6da77c1`,
   https://claude.ai/artifact/6thm7fgQcqLTrqwpqzgW6c — republish `ui/dist/index.html` as `index.html`
   after each step (read the current version first; it declares the `db` capability).
-- A person's edits are saved per model, in the browser and in the artifact's database
-  (collection `drafts`, one document per model key). Reading a draft from here shows what
-  Rodolphe changed. The documents are large: read one by path rather than listing the collection.
+- **Saving is the person's decision** (Rodolphe, 2026-11-29: automatic saving piled up models
+  nobody meant to keep). A change is a trial held in memory for the session (`working`), shown as
+  "Essais non enregistrés" with "Enregistrer" and "Annuler mes essais"; reloading the page forgets
+  it. Switching scenario alone is not a trial. Only "Enregistrer" (and pasting a model) writes a
+  saved version: per model, in the browser and in the artifact's database (collection `drafts`,
+  one document per model key). Reading one from here shows what Rodolphe chose to keep. The
+  documents are large: read one by path rather than listing the collection. Drafts written by the
+  earlier automatic saving are still there, most of them set aside as "(votre version
+  précédente)" by today's version bumps; each can be removed with "Supprimer ce modèle".
 - **Two views** (2026-11-29), switched in the header. "Résultats" opens first: a side column
   (the guide's first paragraph, then the model's main levers as sliders) and, in all the remaining
   space, large charts grouped by theme. "Modèle" is the graph and editing view, with the band of

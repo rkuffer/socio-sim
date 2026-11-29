@@ -195,6 +195,7 @@ textarea.formula { width: 100%; min-height: 58px; resize: vertical; font-family:
 .plain code { font-family: var(--mono); font-size: 12px; }
 .plain .fn-note { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 4px; line-height: 1.45; }
 .save-state { font-size: 12px; color: var(--ink-soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
 button.link { border: 0; background: none; padding: 0; cursor: pointer; color: var(--accent); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
 .doc-box { margin-bottom: 8px; }
 .doc-box .doc { margin-bottom: 4px; }
@@ -340,7 +341,9 @@ body.results .band, body.results main, body.results .edit-only { display: none; 
     <button type="button" data-mode="model" aria-pressed="false">Modèle</button>
   </div>
   <span class="save-state" id="save-state" aria-live="polite"></span>
-  <button class="btn" id="revert" type="button" hidden></button>
+  <button class="btn primary" id="save" type="button" hidden>Enregistrer</button>
+    <button class="btn" id="discard" type="button" hidden>Annuler mes essais</button>
+    <button class="btn" id="revert" type="button" hidden></button>
   <div class="seg" id="scenarios" role="group" aria-label="Scénario"></div>
   <span class="spacer"></span>
   <button class="pill" id="balance" type="button" title="Voir les flux monétaires"></button>

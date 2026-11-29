@@ -298,8 +298,10 @@ function setScenario(name: string) {
   rerun();
 }
 function applyScenario(name: string) {
+  // Choisir un scénario n'est pas un essai à garder : il ne le devient que s'il y en avait déjà en cours.
+  const trying = working.has(modelKey);
   setScenario(name);
-  touch();
+  if (trying) touch();
   renderAll();
 }
 
@@ -317,7 +319,8 @@ function loadModel(key: string) {
   selected = null;
   hovered = null;
 
-  const draft = drafts.get(key);
+  // Les essais en cours de la séance passent avant la version enregistrée.
+  const draft = working.get(key) ?? drafts.get(key);
   let saved: ModelSpec | null = null;
   try { saved = draft ? (JSON.parse(draft.json) as ModelSpec) : null; } catch { saved = null; }
   const resumed = saved !== null && adopt(saved) === null;
@@ -348,13 +351,18 @@ function loadModel(key: string) {
 // ---------------------------------------------------------------- sauvegarde
 
 /**
- * Un brouillon est l'état d'un modèle tel que la personne l'a laissé : le
- * modèle complet, le scénario actif et la place des nœuds. Il est gardé dans
- * le navigateur, et aussi dans le stockage de la page quand elle en dispose,
- * ce qui le rend durable et lisible depuis un autre appareil.
+ * Une version enregistrée est l'état d'un modèle que la personne a choisi de garder : le modèle
+ * complet, le scénario actif et la place des nœuds. Elle est gardée dans le navigateur, et aussi
+ * dans le stockage de la page quand elle en dispose, ce qui la rend durable et lisible depuis un
+ * autre appareil.
+ *
+ * Rien n'est enregistré tout seul. Déplacer un curseur pour voir n'est pas vouloir garder : les
+ * changements restent des essais, tenus en mémoire le temps de la séance (`working`), jusqu'à ce
+ * que la personne clique « Enregistrer ». Recharger la page les oublie.
  */
 type Draft = { json: string; saved_at: string; scenario?: string | null; positions?: Record<string, [number, number]>; layouts?: Record<string, Record<string, [number, number]>> };
 const drafts = new Map<string, Draft>();
+const working = new Map<string, Draft>();
 const BUILT_IN = new Set(Object.keys(MODELS));
 const LOCAL_KEY = "atelier-simulation/brouillons";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -404,18 +412,31 @@ function registerImports() {
   }
 }
 
-/** À appeler après tout changement fait par la personne. */
+/** À appeler après tout changement fait par la personne : il devient un essai de la séance, pas une sauvegarde. */
 function touch() {
   spec.view = { ...spec.view, pinned: [...pinned], sweep: { ...sweep } };
-  drafts.set(modelKey, {
+  working.set(modelKey, {
     json: JSON.stringify(spec),
     saved_at: new Date().toISOString(),
     scenario: activeScenario,
     layouts: Object.fromEntries([...layouts].map(([key, places]) => [key, Object.fromEntries([...places].map(([id, p]) => [id, [Math.round(p.x), Math.round(p.y)] as [number, number]]))])),
   });
+  renderSaveState();
+}
+/** Garde l'état courant du modèle : c'est la personne qui le décide. */
+function save() {
+  const current = working.get(modelKey);
+  if (!current) return;
+  drafts.set(modelKey, { ...current, saved_at: new Date().toISOString() });
+  working.delete(modelKey);
   writeLocal();
   scheduleRemote(modelKey);
   renderSaveState();
+}
+/** Abandonne les essais en cours et revient à la version enregistrée, ou à l'original s'il n'y en a pas. */
+function discard() {
+  working.delete(modelKey);
+  loadModel(modelKey);
 }
 
 const remoteTimers = new Map<string, number>();
@@ -476,7 +497,7 @@ async function connectStore() {
     writeLocal();
     registerImports();
     renderPicker();
-    if (currentChanged) loadModel(modelKey);
+    if (currentChanged && !working.has(modelKey)) loadModel(modelKey);
   } catch {
     storeState = "error";
   }
@@ -485,15 +506,19 @@ async function connectStore() {
 
 let revertArmed = 0;
 function renderSaveState() {
-  const has = drafts.has(modelKey);
-  $("save-state").textContent = !has ? ""
-    : !store ? "Modifications gardées dans ce navigateur"
+  const has = drafts.has(modelKey), trying = working.has(modelKey);
+  $("save-state").textContent = trying ? (has ? "Essais non enregistrés, par-dessus votre version enregistrée" : "Essais non enregistrés")
+    : !has ? ""
+    : !store ? "Version enregistrée dans ce navigateur"
     : storeState === "saving" ? "Enregistrement…"
     : storeState === "error" ? "Enregistrement distant impossible, copie gardée dans ce navigateur"
-    : "Modifications enregistrées";
+    : "Version enregistrée";
+  $<HTMLButtonElement>("save").hidden = !trying;
+  $<HTMLButtonElement>("discard").hidden = !trying;
+  $<HTMLButtonElement>("discard").textContent = has ? "Revenir à la version enregistrée" : "Annuler mes essais";
   const button = $<HTMLButtonElement>("revert");
   button.hidden = !has;
-  button.textContent = revertArmed ? "Confirmer : effacer mes modifications" : BUILT_IN.has(modelKey) ? "Revenir à l'original" : "Supprimer ce modèle";
+  button.textContent = revertArmed ? "Confirmer : effacer ma version enregistrée" : BUILT_IN.has(modelKey) ? "Revenir à l'original" : "Supprimer ce modèle";
 }
 /** Efface le brouillon du modèle courant. Demande une confirmation par un second clic. */
 function revert() {
@@ -505,6 +530,7 @@ function revert() {
   revertArmed = 0;
   const key = modelKey;
   drafts.delete(key);
+  working.delete(key);
   if (!BUILT_IN.has(key)) { delete MODELS[key]; modelKey = "commons"; }
   writeLocal();
   if (store) void pushRemote(key);
@@ -564,6 +590,8 @@ function importModel(text: string): string | null {
 
 function initSaving() {
   $("revert").addEventListener("click", revert);
+  $("save").addEventListener("click", save);
+  $("discard").addEventListener("click", discard);
   $("paste").addEventListener("click", () => openDialog("paste"));
   $("copy").addEventListener("click", async () => {
     const button = $("copy");
