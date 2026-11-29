@@ -711,6 +711,33 @@ Across five cases, what transfers: gradual employment (own error under 1 % every
 the supply variant except Italy. What does not: anything anchored on the start (expectations,
 usual investment share, consumed share, wealth), and the price level, off by 6 to 13 % in four
 cases out of five with either sign.
+**Start anchors, first trial: investment and the cost of money (2026-11-29). Bar missed, not
+adopted, the best lead so far.** Bar written before: investment freed alone under 2.0 points of
+GDP in Italy and 1.5 in Sweden, the three older cases no worse by 0.2, GDP freed alone no worse
+by 0.3, all free nothing worse by 0.5, one setting for all. Trial block `entreprises_ecart`
+(used by no model; `tools/investment_gap_trial.ts` replays the comparison): the share investment
+returns to is no longer a constant, `target = usual × (1 − gap_effect × (market rate − felt
+growth − reference gap))`, felt growth being realised nominal growth smoothed over a few years.
+- With the model's own growth expectation instead of felt growth: Italy barely moves (3.2 →
+  2.95): the expectation hardly falls, and Italian yields fell after 2014 while investment stayed low.
+- With each case's own usual share and start-year gap as reference: Italy, Sweden and France
+  improve, Germany worsens steadily (1.2 → 1.9 at effect 4): its start-year gap (rate 3.35 %,
+  expected growth 1.8 %) was itself abnormal. A start anchor again.
+- **With a reference common to all — 18 % of GDP when the rate equals growth — effect 3, memory
+  2 years**: investment freed alone 0.67 / 1.06 / 1.01 / 2.56 / 1.26 points of GDP (France 2010,
+  France 2005, Germany, Italy, Sweden) against 0.90 / 1.43 / 1.20 / 3.24 / 2.08: better in all
+  five, with no value taken from the country's own past. Effects 2 to 5 and memory 4 give the
+  same picture. GDP freed alone 0.70 / 1.06 / 1.11 / 2.18 / 1.20 against 0.78 / 1.05 / 1.05 /
+  2.71 / 0.98.
+- Why the bar is missed: Italy stays at 2.56 (investment 4 to 6 points too high in 2013–2020 is
+  now 3 to 5, and 2021–2023 is missed the other way, the building tax credits); and all free,
+  France 2005 GDP goes from 1.7 to 2.6 % and unemployment worsens in Italy and Sweden (2.9 →
+  3.5, 2.8 → 3.3). The common 18 % alone (effect 0) already does that to France 2005: its own
+  low usual share was offsetting consumption too high.
+- Caveat: 18 %, effect 3 and memory 2 were chosen with the five cases in view. A sixth case
+  would be the test.
+Not yet examined among the start anchors: expectations (inflation, growth), the consumed share
+and household wealth (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which
