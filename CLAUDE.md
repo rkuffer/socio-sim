@@ -349,9 +349,18 @@ Trials of 2026-11-29 (morning), on the version-5 supply models:
 Current figures (supply models, version 8), mean gaps per period, GDP % then unemployment
 points: France 2010 1.0 / 1.2 and 0.6 / 1.2; France 2005 2.5 / 0.7 / 2.1 and 1.4 / 1.5 / 1.9;
 Germany 1.1 / 2.5 / 2.1 and 0.5 / 1.2 / 1.5.
-Next to test: why Germany overheats after 2013 (on the 2 % floor from 2015; consumption 2 to
-4 % too high — lead: every euro of the growing foreign surplus counts as household wealth and
-is partly spent); French employment after 2021 (grew while output did not); France 2005's
+- German overheating, two leads checked, nothing adopted. (a) Wealth: refuted — household
+  wealth stays near 3.7 to 3.9 times GDP (foreign assets rise from 38 to 82 % of GDP, firms'
+  debt falls as much), so the wealth effect does not grow. (b) The posited saving rate: with
+  10.5 % (Destatis' net rate) instead of 16.5 %, GDP gap 2010–2019 falls from 2.5 to 1.4 % and
+  the consumption gap from 2.1 to 1.0 %, but 2020–2025 worsens (2.1 → 2.7) and unemployment
+  still sits on the floor from 2016. Not adopted: 16.5 % is the gross concept, the one the
+  French models use (Insee); 10.5 % is net. It shows how much this posited anchor weighs — a
+  measured German gross saving rate (Eurostat) is worth asking Rodolphe for.
+  Puzzle left: in that run German GDP is 2 to 4 % too low after 2021 while unemployment is
+  still on the floor, so the error is in prices or in the productivity measure, not in demand.
+Next to test: German unemployment on the floor from 2015 (prices or productivity measure, see
+above); French employment after 2021 (grew while output did not); France 2005's
 missed 2007–2008 boom.
 
 Open questions to raise when relevant: back-testing the France model from 2005 or 2010;
