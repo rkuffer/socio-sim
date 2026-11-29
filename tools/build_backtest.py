@@ -250,15 +250,15 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=11, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=12, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
-    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, capital réévalué » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
+    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, part investie » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
-    "Les anticipations de départ ne regardent pas la suite : la hausse des prix et la croissance attendues en 2010 sont les moyennes des cinq années précédentes, et l'investissement de 2010 est comparé à sa part habituelle de ces mêmes années.",
-    "Le pays ne peut pas produire plus que ce que sa population active permet : quand la demande dépasse ce plafond, le surplus est importé. Le capital des entreprises est compté à sa valeur de remplacement.",
+    "Les anticipations de départ ne regardent pas la suite : la hausse des prix et la croissance attendues en 2010 sont les moyennes des cinq années précédentes, et la part habituelle de l'investissement est celle de ces mêmes années.",
+    "Le pays ne peut pas produire plus que ce que sa population active permet : quand la demande dépasse ce plafond, le surplus est importé. L'investissement est une part du PIB attendu, celle de l'an passé, qui revient lentement vers sa part habituelle.",
     "La hausse des prix étrangers met un an à passer dans les prix intérieurs : les prix importés ont bondi en 2022, les prix intérieurs en 2023. Ce retard est posé, pas réglé.",
     "Quatre sensibilités ont été réglées sur les années FIT_FROM à 2019 du test qui part de FIT_FROM. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
     "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante.",
@@ -278,15 +278,18 @@ mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r
 BEFORE = json.load(open("data/pre_start.json"))["rule"][f"{KEY}_{START}"]
 mods["activite"]["with"]["expected_inflation_0"] = BEFORE["expected_inflation"]
 mods["activite"]["with"]["expected_growth_0"] = P(BEFORE["expected_growth"], "Croissance attendue en 2010", "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2010.")
-# Entreprises : capital à sa valeur de remplacement, et investissement de départ lu comme un écart passager à
-# sa part habituelle (celle des cinq années d'avant). L'usure du capital est déduite de cette part habituelle.
+# Entreprises : l'investissement est une part du PIB attendu, celle de l'an passé, qui revient lentement vers la
+# part habituelle (celle des cinq années d'avant le départ). Jugée sur son erreur propre, cette formule fait mieux
+# que le capital visé dans les trois cas (tools/formula_errors.ts). Le retour de 0,25 par an est posé, pas réglé.
 usual_share = I / Y / (1 - BEFORE["investment_slack"])
-mods["entreprises"]["use"] = "blocks/france/entreprises_capital"
+RETURN = 0.25
+mods["entreprises"]["use"] = "blocks/france/entreprises_part"
 mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "inflation": "activite.inflation"}
 mods["entreprises"]["with"].update(
-    depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB, celle des cinq années d'avant 2010."),
-    price_trend_0=BEFORE["expected_inflation"],
-    investment_slack_0=P(BEFORE["investment_slack"], "Creux de l'investissement en 2010", "De combien l'investissement de 2010 est en dessous de sa part habituelle dans le PIB, celle des cinq années précédentes. Négatif si 2010 est une année faste. Le creux se résorbe en quelques années."))
+    usual_share=P(r4(usual_share), "Part habituelle de l'investissement", "La part du PIB investie en temps ordinaire : la moyenne des cinq années qui précèdent 2010."),
+    share_return=RETURN,
+    investment_share_0=P(round((I / Y - RETURN * usual_share) / (1 - RETURN), 5), "Part investie héritée en 2010", "Choisie pour que l'investissement de 2010 soit celui des comptes."),
+    depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."))
 mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
 mods["exterieur"]["use"] = "blocks/france/exterieur_offre"
 mods["exterieur"]["inputs"] = {**mods["exterieur"]["inputs"], "inflation": "activite.inflation", "capacity": "activite.capacity"}
@@ -301,7 +304,7 @@ supply["scenarios"] = {
 }
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
 supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.employment"]
-supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.investment_speed", "activite.unemployment_floor"]
+supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.share_return", "activite.unemployment_floor"]
 supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
 # Ce que le réglage a fixé est gardé d'une génération à l'autre.
 # Les sensibilités sont toujours celles réglées sur le cas 2010 : un autre départ ne les retouche pas.
@@ -315,8 +318,6 @@ if os.path.exists(fitted):
 mods["menages"]["use"] = "blocks/france/menages_prix"
 mods["menages"]["inputs"] = {**mods["menages"].get("inputs", {}), "inflation": "activite.inflation"}
 mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=BEFORE["expected_inflation"], price_trend_time=mods["activite"]["with"]["inflation_memory"])
-# Les entreprises révisent la hausse des prix attendue au même rythme que le reste du modèle.
-mods["entreprises"]["with"]["price_trend_time"] = mods["activite"]["with"]["inflation_memory"]
 # Cadré par les faits : les mêmes conditions que « Conditions réelles », avant le recalage des parts budgétaires
 # (les budgets y sont donnés directement en euros).
 supply["scenarios"]["cadre"]["events"] = [

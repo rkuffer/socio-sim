@@ -1,0 +1,159 @@
+{
+  "name": "entreprises_part",
+  "label": "Entreprises, part investie",
+  "doc": "Ce que les entreprises investissent et comment elles le financent. L'investissement est une part du PIB attendu : la part de l'an passé, qui revient lentement vers la part habituelle. C'est ce que montrent les comptes, où cette part bouge peu d'une année à l'autre, quelle que soit la croissance.",
+  "headline": "investment",
+  "inputs": {
+    "output_0": {
+      "doc": "PIB de 2025"
+    },
+    "last_output": {
+      "doc": "PIB de l'année précédente"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "market_rate": {
+      "doc": "Taux des nouveaux emprunts"
+    },
+    "base_rate_0": {
+      "doc": "Taux d'intérêt de marché en 2025"
+    },
+    "output": {
+      "doc": "PIB"
+    },
+    "inflation": {
+      "doc": "Hausse des prix"
+    }
+  },
+  "outputs": [
+    "firm_debt",
+    "investment",
+    "retained"
+  ],
+  "params": {
+    "firm_debt_0": {
+      "value": 10793.3,
+      "status": "calibrated",
+      "label": "Créances des ménages sur les entreprises fin 2025",
+      "doc": "Tout ce que les ménages possèdent à travers les entreprises : actions, parts, prêts faits par leurs banques, et la valeur de leurs logements, que le modèle range avec le capital productif. Le montant est déduit, pas mesuré : il est choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu quand tout croît au même rythme.",
+      "unit": "Md€",
+      "min": 5000,
+      "max": 16000
+    },
+    "retained_share": {
+      "value": 0.09675,
+      "status": "calibrated",
+      "label": "Part du PIB gardée par les entreprises",
+      "doc": "La part de la production que les entreprises conservent pour financer leurs investissements au lieu de la distribuer en salaires et dividendes.",
+      "unit": "part",
+      "min": 0.03,
+      "max": 0.2
+    },
+    "usual_share": {
+      "value": 0.18,
+      "min": 0.1,
+      "max": 0.3,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part habituelle de l'investissement",
+      "doc": "La part du PIB que les entreprises et les ménages (logement) investissent en temps ordinaire. C'est la moyenne des cinq années qui précèdent le départ."
+    },
+    "investment_share_0": {
+      "value": 0.18,
+      "min": 0.05,
+      "max": 0.35,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part investie héritée au départ",
+      "doc": "La part investie dont les entreprises héritent la première année. Elle est choisie pour que l'investissement de cette année-là soit celui des comptes."
+    },
+    "share_return": {
+      "value": 0.25,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Retour vers la part habituelle",
+      "doc": "Chaque année, la part investie fait ce chemin vers la part habituelle. À 0,25, un écart se résorbe en quatre ans environ ; à 0, la part de l'an passé est reconduite ; à 1, on investit toujours la part habituelle. La valeur est posée, pas réglée."
+    },
+    "rate_effect": {
+      "value": 0,
+      "status": "hypothesis",
+      "label": "Effet des taux sur l'investissement",
+      "doc": "De combien l'investissement baisse, en proportion, quand le taux d'intérêt de marché monte d'un point au-dessus de son niveau de départ. Réglé à 0 : les comptes de 2005 à 2025 ne montrent pas cet effet de façon régulière. Le curseur permet de l'explorer.",
+      "unit": "par point de taux",
+      "min": 0,
+      "max": 6
+    },
+    "capital_ratio": {
+      "value": 3.608,
+      "status": "calibrated",
+      "label": "Capital nécessaire par euro produit",
+      "doc": "Combien d'euros d'équipements, de bâtiments, de logements et de logiciels il faut pour produire un euro par an. À 3,6, produire 100 demande 360 de capital. Ordre de grandeur déduit du patrimoine des ménages.",
+      "unit": "ans",
+      "min": 2,
+      "max": 5
+    },
+    "depreciation": {
+      "value": 0.0235,
+      "status": "calibrated",
+      "label": "Usure du capital",
+      "doc": "La part du capital qui s'use ou se périme chaque année et qu'il faut remplacer. Elle est faible parce que le capital compte ici beaucoup de logements, qui durent longtemps.",
+      "unit": "/an",
+      "min": 0.005,
+      "max": 0.08
+    }
+  },
+  "stocks": {
+    "capital": {
+      "init": "capital_ratio * output_0",
+      "delta": "investment - depreciation * capital + inflation * capital",
+      "status": "accounting",
+      "label": "Capital productif",
+      "doc": "Les équipements, bâtiments et logiciels en place, comptés à leur valeur de remplacement. Il n'entre plus dans le calcul de l'investissement : il est tenu à jour pour mémoire.",
+      "unit": "Md€"
+    },
+    "firm_debt": {
+      "init": "firm_debt_0",
+      "delta": "investment - retained",
+      "status": "accounting",
+      "label": "Créances des ménages sur les entreprises",
+      "doc": "Ce que les ménages possèdent à travers les entreprises et leurs logements. Elles augmentent chaque année de la part de l'investissement que les entreprises ne financent pas elles-mêmes.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "firms"
+    },
+    "investment_share": {
+      "init": "investment_share_0",
+      "delta": "investment / output - investment_share",
+      "status": "accounting",
+      "unit": "part du PIB",
+      "label": "Part investie l'an passé",
+      "doc": "Simple mémoire : la part du PIB investie l'année précédente."
+    }
+  },
+  "vars": {
+    "expected_output": {
+      "expr": "last_output * (1 + growth_expectation)",
+      "status": "hypothesis",
+      "label": "Production attendue par les entreprises",
+      "doc": "Ce que les entreprises pensent vendre cette année : la production de l'an dernier, augmentée de la croissance habituelle.",
+      "unit": "Md€/an"
+    },
+    "investment": {
+      "expr": "(investment_share + share_return * (usual_share - investment_share)) * expected_output * (1 - rate_effect * (market_rate - base_rate_0))",
+      "status": "hypothesis",
+      "label": "Investissement privé",
+      "doc": "Ce que les entreprises et les ménages (logement) investissent : la part du PIB investie l'an passé, ramenée un peu vers la part habituelle, appliquée au PIB attendu.",
+      "unit": "Md€/an"
+    },
+    "retained": {
+      "expr": "retained_share * output",
+      "status": "accounting",
+      "label": "Revenus gardés par les entreprises",
+      "doc": "Ce que les entreprises conservent pour financer une partie de leurs investissements.",
+      "unit": "Md€/an"
+    }
+  }
+}

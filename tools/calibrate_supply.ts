@@ -36,7 +36,7 @@ Object.assign(raw.modules!.exterieur!.with!, Object.fromEntries(Object.entries(f
 // --level 1 ajoute au réglage l'écart du niveau des prix (les erreurs de hausse cumulées), avec ce poids.
 const levelWeight = Number(arg("--level") ?? 0);
 // Ces trois essais sont adoptés depuis le 28 novembre 2026 : le générateur les applique. Les options restent pour rejouer l'essai sur un ancien fichier.
-if (["--rule", "--trough", "--capital"].some((f) => process.argv.includes(f)) && raw.modules!.entreprises!.use.endsWith("entreprises_capital"))
+if (["--rule", "--trough", "--capital"].some((f) => process.argv.includes(f)) && /entreprises_(capital|part)$/.test(raw.modules!.entreprises!.use))
   throw new Error("Ce modèle utilise déjà le capital réévalué, le creux de départ et les anticipations d'avant le départ : --rule, --trough et --capital n'ont plus rien à faire.");
 // --rule pose les anticipations de départ (prix, croissance) et le creux d'investissement d'après les cinq
 // années d'avant le départ (data/pre_start.json), au lieu des moyennes de la période simulée.
