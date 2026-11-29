@@ -91,6 +91,15 @@ PAYS["japon"] = {"nom": "Japon", "data": "data/japan_observed.json", "posé": {2
                                "milliers d'euros": "milliers de yens", "d'euros": "de yens", "en euros": "en yens", "euros": "yens", "Md€": "Md¥", "k€": "k¥", "€": " ¥"},
                  "sources": {"SRC_NA": "l'OCDE", "SRC_PUB": "l'OCDE et le FMI", "SRC_RATE": "l'OCDE, moyenne annuelle", "SRC_ALL": "de l'OCDE, du FMI et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (OCDE, taux d'épargne brut déduit)"},
                  "activite_partielle": {2020: 0.8, 2021: 0.4}}
+# États-Unis, en dollars. Tout est posé, ordres de grandeur non relus dans une source : 30 Md$ d'indemnités de
+# chômage, 25 % de la dette publique détenue à l'étranger, position extérieure nette de −1 900 Md$ en 2005 ;
+# chômage partiel de 0,2 puis 0,05 million d'équivalents temps plein (le chômage partiel y est rare : en 2020 les
+# entreprises ont licencié plutôt que gardé des salariés sans activité).
+PAYS["etatsunis"] = {"nom": "États-Unis", "data": "data/united_states_observed.json", "posé": {2005: (30.0, 0.25, -1900.0)}, "emploi_2025": None,
+                     "tournures": {"La France": "Les États-Unis", "la France": "les États-Unis", "en France": "aux États-Unis", "euros courants": "dollars courants", "milliards d'euros": "milliards de dollars",
+                                   "milliers d'euros": "milliers de dollars", "d'euros": "de dollars", "en euros": "en dollars", "euros": "dollars", "Md€": "Md$", "k€": "k$", "€": " $"},
+                     "sources": {"SRC_NA": "l'OCDE", "SRC_PUB": "l'OCDE et le FMI", "SRC_RATE": "l'OCDE, moyenne annuelle", "SRC_ALL": "de l'OCDE, du FMI et du BLS", "SRC_SAVING": "observé cette année-là (OCDE, taux d'épargne brut déduit)"},
+                     "activite_partielle": {2020: 0.2, 2021: 0.05}}
 for pays in PAYS.values():   # les blocs sont écrits pour la France : ce qu'il faut y lire à la place
     if pays["nom"] != "France": pays.setdefault("tournures", {"La France": "L'" + pays["nom"], "la France": "l'" + pays["nom"], "en France": "en " + pays["nom"]})
 args = sys.argv[1:]

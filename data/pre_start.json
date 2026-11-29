@@ -9,7 +9,8 @@
     "poland": "World Bank or Eurostat national accounts, as collected — data/collected/poland.json",
     "czechia": "World Bank or Eurostat national accounts, as collected — data/collected/czechia.json",
     "hungary": "World Bank or Eurostat national accounts, as collected — data/collected/hungary.json",
-    "japan": "World Bank or Eurostat national accounts, as collected — data/collected/japan.json"
+    "japan": "World Bank or Eurostat national accounts, as collected — data/collected/japan.json",
+    "united_states": "World Bank or Eurostat national accounts, as collected — data/collected/united_states.json"
   },
   "note": "investment_share_pct: France, private investment as the residual used in the back-tests; Germany and the countries added later, total gross capital formation, public included (components before 2004 were not collected).",
   "series": {
@@ -263,6 +264,32 @@
         "2004": 26.66,
         "2005": 27.0
       }
+    },
+    "united_states": {
+      "gdp_bn": {
+        "2000": 10250.95,
+        "2001": 10581.93,
+        "2002": 10929.11,
+        "2003": 11456.45,
+        "2004": 12217.2,
+        "2005": 13039.2
+      },
+      "gdp_deflator_growth_pct": {
+        "2000": 2.265,
+        "2001": 2.252,
+        "2002": 1.554,
+        "2003": 1.974,
+        "2004": 2.689,
+        "2005": 3.135
+      },
+      "investment_share_pct": {
+        "2000": 23.68,
+        "2001": 22.18,
+        "2002": 21.72,
+        "2003": 21.75,
+        "2004": 22.65,
+        "2005": 23.38
+      }
     }
   },
   "rule": {
@@ -315,6 +342,11 @@
       "expected_inflation": -0.0135,
       "expected_growth": -0.0022,
       "investment_slack": 0.0309
+    },
+    "etatsunis_2005": {
+      "expected_inflation": 0.0232,
+      "expected_growth": 0.0493,
+      "investment_slack": -0.0439
     }
   }
 }

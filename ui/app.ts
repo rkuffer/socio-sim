@@ -49,6 +49,8 @@ import hungary2005Json from "../models/hongrie_2005.json";
 import hungary2005SupplyJson from "../models/hongrie_2005_offre.json";
 import japan2005Json from "../models/japon_2005.json";
 import japan2005SupplyJson from "../models/japon_2005_offre.json";
+import us2005Json from "../models/etatsunis_2005.json";
+import us2005SupplyJson from "../models/etatsunis_2005_offre.json";
 import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
 import blockEntreprisesCapital from "../models/blocks/france/entreprises_capital.json";
@@ -103,6 +105,8 @@ const MODELS: Record<string, ModelSpec> = {
   hongrie_2005_offre: flatten(hungary2005SupplyJson as unknown as ModelSpec, BLOCKS),
   japon_2005: flatten(japan2005Json as unknown as ModelSpec, BLOCKS),
   japon_2005_offre: flatten(japan2005SupplyJson as unknown as ModelSpec, BLOCKS),
+  etatsunis_2005: flatten(us2005Json as unknown as ModelSpec, BLOCKS),
+  etatsunis_2005_offre: flatten(us2005SupplyJson as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;

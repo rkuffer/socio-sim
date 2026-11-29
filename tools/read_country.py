@@ -19,13 +19,14 @@ PAYS = {
     "tchequie": {"file": "czechia", "eurostat": "Czechia", "geo": "CZ", "name": "Czech"},
     "hongrie": {"file": "hungary", "eurostat": "Hungary", "geo": "HU", "name": "Hungarian"},
     "japon": {"file": "japan", "eurostat": None, "geo": "JP", "name": "Japanese"},
+    "etatsunis": {"file": "united_states", "eurostat": None, "geo": "US", "name": "United States"},
 }
 key = next((a for a in sys.argv[1:] if a in PAYS), None)
 if key is None: sys.exit("pays attendu : " + ", ".join(PAYS))
 P = PAYS[key]
 raw = json.load(open(f"data/collected/{P['file']}.json"))
 money = raw["currency"]
-bn = {"euro": "billion euros", "krona": "billion kronor", "zloty": "billion zlotys", "koruna": "billion korunas", "forint": "billion forints", "yen": "billion yen"}[money]
+bn = {"euro": "billion euros", "krona": "billion kronor", "zloty": "billion zlotys", "koruna": "billion korunas", "forint": "billion forints", "yen": "billion yen", "dollar": "billion dollars"}[money]
 FIRST = 2004
 
 series = {}
