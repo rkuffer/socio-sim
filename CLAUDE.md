@@ -37,7 +37,9 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   `germany_observed.json` does the same for the second country (debt and bond yields still
   missing). `italy_observed.json` (2026-11-29) is written by `tools/read_country.py italie` from
   `data/collected/italy.json` (World Bank and Eurostat saving-rate figures read by hand, kept as
-  read) and the Eurostat files, in national currency. `data/eurostat/` holds Eurostat exports, read by `tools/read_eurostat.py`. Note: Eurostat's
+  read) and the Eurostat files, in national currency. `sweden_observed.json` likewise (`read_country.py suede`),
+  but with national accounts and labour market from Eurostat's API (`nama_10_gdp`, one item per call; calls
+  may be made in parallel): the World Bank API refused every Swedish call that day. `data/eurostat/` holds Eurostat exports, read by `tools/read_eurostat.py`. Note: Eurostat's
   interest (D41) includes the FISIM correction, the French series taken from Insee does not
   (50.7 against 54.0 bn in 2010). `data/insee/`
   holds Insee's own spreadsheets, unmodified; `tools/read_insee.py` reads them into the JSON
@@ -85,7 +87,9 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   its subject (tested: every model declares them). Shares and rates are shown as percentages;
   a curve with observed points is drawn neutral (no favourable/unfavourable colour) and its card
   gives the mean gap to the observed. Deferred by Rodolphe: comparing scenarios side by side
-  (readability). Known flaw: in the German models some `doc` texts still say "en France".
+  (readability). Block texts are written for France and euros: a model used elsewhere carries
+  `view.wording` (phrase → phrase), which `flatten` applies to labels, docs and units, never to
+  formulas (tested); the generator writes it for every country but France.
 - **Given or computed** (2026-11-29, `engine/src/given.ts`, `provenance(spec, {steps, overrides, events})`).
   In a looped model structure cannot tell, so it is an experiment: rerun with every belief shifted
   (×0.9; a second run also wakes beliefs set at zero, to 0.05) and see which curves did not move.
@@ -170,6 +174,7 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 | `france_2005.json`, `france_2005_offre.json` | The second historical case: same blocks, start in 2005 | Same generator (`build_backtest.py 2005`), no new fitting: the supply variant keeps the four sensitivities fitted on the 2010 case (`calibrate_supply.ts --model france_2005_offre --keep` only adjusts budget shares). Supply variant: GDP within 4 % every year for 21 years (mean gap 2.4 % on 2005–2009, 1.7 % on 2010–2019, 2.2 % on 2020–2025, with the one-year delay on foreign prices); it misses the depth of 2009 (GDP 3.2 % too high, unemployment 2.4 points too low). **Version 5:** GDP within 5 % every year, mean gap 2.5 / 0.8 / 2.1 % on the three periods; it now misses the 2007–2008 boom (GDP 4 % too low) and unemployment is worse than before (mean gap 1.5 / 1.5 / 2.4 points against 0.7 / 0.8 / 1.9): starting expectations taken from 2000–2005 (nominal growth 3.6 %) fall back, and investment with them. Demand-led: drifts 2–4 % high through the 2010s and ends 12 % too high with unemployment at zero. Posited 2005 anchors: benefits 27 bn, foreign share of debt 0.45, net foreign position 0. |
 | `allemagne_2005.json`, `allemagne_2005_offre.json` | Another country: Germany 2005–2025, same blocks | `build_backtest.py allemagne 2005`; no formula changed, and the supply variant keeps the four sensitivities fitted on France (`calibrate_supply.ts --model allemagne_2005_offre --keep`). National accounts from the World Bank (one revision behind Eurostat after 2012, up to 1.3 %), public accounts, debt and yields from Eurostat. Posited: benefits 50 bn, foreign share of debt 0.40, net foreign position +250 bn. Supply variant (with the one-year delay on foreign prices): GDP within 5 % every year except 2020 (6 %), mean gap 1.1 % on 2005–2009, 2.5 % on 2010–2019, 2.5 % on 2020–2025. **Unemployment did not transfer** until version 5: 4 to 5 points too high in 2010–2013. **Version 5:** GDP mean gap 1.1 / 2.4 / 2.5 %, unemployment gap 0.5 / 1.3 / 1.4 points (was 1.9 / 3.2 / 2.0), within 1.5 points every year to 2013; from 2015 simulated unemployment sits on the 2 % floor (observed 3 to 4.6 %): the model overheats, private investment 2 to 4 points of GDP too high in 2013–2019, and the ceiling hides it. Demand-led: GDP 12–15 % too high at the end. |
 | `italie_2005.json`, `italie_2005_offre.json` | The fourth case, never looked at before: Italy 2005–2025 | `read_country.py italie`, `read_prestart.py`, `build_backtest.py italie 2005`, `calibrate_supply.ts --model italie_2005_offre --keep --write`; nothing retouched. Posited: benefits 10 bn, foreign share of debt 0.45, net foreign position −250 bn; short-time work 0.95 and 0.49 million FTE (INPS hours as quoted by UIL, 2,040 hours a job; the end of 2021 posited). **The adopted formulas do not transfer** — see "Fourth case" below. Supply variant, all free: GDP mean gap 1.8 / 5.1 / 3.3 %, unemployment 1.7 / 2.9 / 3.3 points. Demand-led: 1.9 / 3.2 / 10.6 %, GDP 17 % too high in 2025, unemployment at zero. |
+| `suede_2005.json`, `suede_2005_offre.json` | The fifth case, outside the euro: Sweden 2005–2025, in kronor | Same chain as Italy, nothing retouched. **Everything but the data is posited**: benefits 35 bn kr, foreign share of debt 0.35, net foreign position −600 bn kr, short-time work 0.12 and 0.03 million FTE. Labour force is 15–64, the unemployment rate 15–74. Supply variant, all free: GDP mean gap 1.4 / 1.4 / 2.2 %, unemployment 0.4 / 2.5 / 4.9 points (3 % simulated against 8 %). Demand-led: 1.2 / 1.7 / 7.9 %. See "Fifth case" below. |
 | `france.json` | France in four sectors, 2025–2050 | Six blocks in `models/blocks/france/` (activite, menages, entreprises, etat, dette, exterieur) plus two general conditions; series are named `module.notion`. Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario: the three budget levers and the market rate declare `from: 2026`. |
 
 ## Known limits and debts
@@ -654,9 +659,7 @@ Rodolphe's impression (2026-11-29): with everything freed, the curves now run pa
 observed ones far more than a few iterations ago. Agreed, with the caveats given to him: much of
 demand is fed, trends are easy, and the posited values were kept after seeing these three cases.
 **Fourth case: Italy 2005–2025, run with nothing retouched (2026-11-29).** Rodolphe asked for
-more test countries, the easiest to source first, and one outside the euro; Italy done, Sweden
-next (kronor: `read_country.py` already works in national currency, the workbench's money unit
-and the "en/la <pays>" text replacements do not). Bar written before the run: own errors under
+more test countries, the easiest to source first, and one outside the euro (Sweden, below). Bar written before the run: own errors under
 the bars the formulas were adopted on (investment 1.2 point of GDP, employment 1 %), all free
 GDP gap under 3 % and unemployment under 2 points per period, price candidate better than the
 current formula. **Missed on every count but the one-step errors.**
@@ -687,6 +690,27 @@ current formula. **Missed on every count but the one-step errors.**
   +2.4) but not on the worst.
 - Tooling: `formula_errors.ts` reads the model's `data_file`; `read_prestart.py` adds the
   collected countries; a guard test records the Italian finding.
+**Fifth case: Sweden 2005–2025 (2026-11-29), same bar as Italy.** GDP passes, the rest does not.
+- All free: GDP within 3.1 % every year but 2022 (−4.4 %). Unemployment falls to 3 % while the
+  observed rate stays near 8 %: the simulated price level is 8 % too low by 2022 (domestic
+  prices under-predicted nearly every year, bias −0.6 point), so volume and jobs are too high.
+  Price formula freed alone: level −12.7 %; the dropped candidate does worse here too (−14.2).
+- Own errors: employment 0.6 / 0.4 / 1.0 % (alone 0.8 %: transfers); investment 2.0 / 1.1 / 1.2
+  points of GDP, alone 2.0, too low from 2015 (the Swedish share rose, the reverse of Italy);
+  **consumption 2.2 / 5.3 / 7.2 points of GDP, bias +5.2**, alone 5.9 with GDP 4.5 % off, hidden
+  in the free run by disposable income 4 points too low.
+- Cause of the consumption error: the gross saving rate was 5.0 % in 2005 and 12 to 19 % from
+  2010. The generator anchors the consumed share, and household wealth (saving rate × income /
+  trend growth: 0.6 times GDP here against 3.8 in Germany, with a depreciation rate of 53 % as
+  a by-product), on the start year alone. Same family as Italy's lessons: **an anchor read on
+  one year or on the five before is not a constant**. Not checked: how much of the Swedish rise
+  is pension saving counted in the gross rate rather than behaviour.
+- Public debt: 27 to 38 % off even with the deficit given (5 % in France): Swedish debt does
+  not follow the deficit. The "debt adjustments" item matters more here than anywhere.
+Across five cases, what transfers: gradual employment (own error under 1 % everywhere), GDP in
+the supply variant except Italy. What does not: anything anchored on the start (expectations,
+usual investment share, consumed share, wealth), and the price level, off by 6 to 13 % in four
+cases out of five with either sign.
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which

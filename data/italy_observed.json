@@ -1,5 +1,5 @@
 {
-  "about": "Observed Italian series for a back-test. National accounts from the World Bank, public accounts, debt, bond yields and the household saving rate from Eurostat. In billion euros.",
+  "about": "Observed Italian series for a back-test. National accounts from the World Bank; public accounts, debt, bond yields and the household saving rate from Eurostat. In billion euros.",
   "collected": "2026-11-29",
   "note": "Written by tools/read_country.py from data/collected/ and data/eurostat/. Do not edit by hand.",
   "series": {
@@ -652,7 +652,7 @@
     }
   },
   "checks": [
-    "GDP: the World Bank against Eurostat's EDP table, largest gap -0.4 % (in 2024); components and GDP are kept from the same source, the World Bank",
+    "GDP: the national accounts used here against Eurostat's EDP table, largest gap -0.4 % (in 2024); components and GDP are kept from the same source",
     "public spending - revenue equals net borrowing within 0.5 billion, every year (Eurostat)",
     "interest paid: the two Eurostat tables differ by 0.1 % at most"
   ],

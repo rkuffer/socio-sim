@@ -790,3 +790,27 @@ test("Italy, the fourth case, run with nothing retouched: the adopted formulas d
   const off = mean(years(2012, 2019).map((y) => (alone.series["entreprises.investment"]![y - 2005]! - invest[y]!) / gdp[y]!));
   assert.ok(off > 0.04, String(off));
 });
+
+test("a model reuses blocks written for France: view.wording rewrites what people read, never the formulas", () => {
+  const sweden = loadModel(new URL("models/suede_2005_offre.json", root));
+  const texts = [...Object.values(sweden.params), ...Object.values(sweden.stocks), ...Object.values(sweden.vars)].map((n) => `${n.label} ${n.doc} ${n.unit ?? ""}`).join("\n");
+  assert.ok(!/France|€|euros/.test(texts), texts.match(/.{0,40}(France|€|euros).{0,20}/)?.[0]);
+  assert.match(sweden.vars["activite.output"]!.unit!, /kr/);
+  const italy = loadModel(new URL("models/italie_2005_offre.json", root));
+  assert.equal(sweden.vars["activite.output"]!.expr, italy.vars["activite.output"]!.expr);
+  assert.match(italy.vars["activite.output"]!.doc!, /en Italie/);
+});
+
+test("Sweden, the fifth case and the first outside the euro, nothing retouched: GDP holds, unemployment and saving do not (a finding, kept as a guard)", () => {
+  const spec = loadModel(new URL("models/suede_2005_offre.json", root));
+  const steps = spec.view!.steps!, reel = spec.scenarios!.reel!;
+  const free = compileModel(spec).run({ steps, overrides: reel.overrides, events: reel.events });
+  const seen = (id: string) => (spec.vars[id] ?? spec.stocks[id])!.observed!;
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const years = Array.from({ length: 21 }, (_, k) => 2005 + k);
+  const gdp = mean(years.map((y) => Math.abs(free.series["activite.output"]![y - 2005]! / seen("activite.output")[y]! - 1)));
+  assert.ok(gdp < 0.025, String(gdp));
+  // Le chômage simulé tombe vers 3 % quand le vrai reste autour de 8 %.
+  const late = mean(years.filter((y) => y >= 2020).map((y) => seen("activite.unemployment_rate")[y]! - free.series["activite.unemployment_rate"]![y - 2005]!));
+  assert.ok(late > 0.04, String(late));
+});

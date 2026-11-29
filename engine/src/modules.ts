@@ -147,5 +147,23 @@ export function flatten(spec: ModelSpec, library: Record<string, BlockSpec>): Mo
       outputs: (block.outputs ?? []).map((n) => `${m}.${n}`),
     };
   }
+  reword(out);
   return out;
 }
+
+/**
+ * Les blocs sont écrits pour un pays et une monnaie. Un modèle qui les emploie ailleurs donne dans
+ * `view.wording` les tournures à remplacer (« en France » → « en Suède », « € » → « kr ») : elles sont
+ * appliquées aux textes que lit une personne (nom, explication, unité), jamais aux formules.
+ */
+function reword(spec: ModelSpec): void {
+  const wording = Object.entries(spec.view?.wording ?? {}).sort((a, b) => b[0].length - a[0].length);
+  if (!wording.length) return;
+  const say = (text: string) => wording.reduce((t, [from, to]) => t.split(from).join(to), text);
+  const nodes: object[] = [...Object.values(spec.params), ...Object.values(spec.stocks), ...Object.values(spec.vars), ...(spec.flows ?? []), ...Object.values(spec.groups ?? {})];
+  for (const node of nodes) {
+    const n = node as Record<string, unknown>;
+    for (const field of ["label", "doc", "unit", "headline"]) if (typeof n[field] === "string") n[field] = say(n[field] as string);
+  }
+}
+

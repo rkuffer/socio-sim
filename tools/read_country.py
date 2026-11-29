@@ -19,24 +19,48 @@ key = next((a for a in sys.argv[1:] if a in PAYS), None)
 if key is None: sys.exit("pays attendu : " + ", ".join(PAYS))
 P = PAYS[key]
 raw = json.load(open(f"data/collected/{P['file']}.json"))
-wb, money = raw["worldbank"]["indicators"], raw["currency"]
-bn = f"billion {money}s"
+money = raw["currency"]
+bn = f"billion {money}s" if money == "euro" else "billion kronor"
 FIRST = 2004
 
 series = {}
-def world_bank(name, code, unit, scale, digits):
-    series[name] = {"unit": unit, "source": f"World Bank, World Development Indicators, indicator {code}, read {raw['read']} (database updated {raw['worldbank']['database_updated']}) — https://api.worldbank.org/v2/country/{P['geo']}/indicator/{code}",
-                    "values": {y: round(v * scale, digits) for y, v in sorted(wb[code].items()) if int(y) >= FIRST}}
-world_bank("gdp_bn", "NY.GDP.MKTP.CN", f"{bn}, current prices", 1e-9, 1)
-world_bank("household_consumption_bn", "NE.CON.PRVT.CN", f"{bn}, households and non-profits", 1e-9, 1)
-world_bank("government_consumption_bn", "NE.CON.GOVT.CN", bn, 1e-9, 1)
-world_bank("exports_bn", "NE.EXP.GNFS.CN", f"{bn}, goods and services", 1e-9, 1)
-world_bank("imports_bn", "NE.IMP.GNFS.CN", f"{bn}, goods and services", 1e-9, 1)
-world_bank("imports_volume_bn", "NE.IMP.GNFS.KN", f"{bn} at constant prices", 1e-9, 1)
-world_bank("gdp_deflator_growth_pct", "NY.GDP.DEFL.KD.ZG", "% per year", 1, 3)
-world_bank("labour_force_m", "SL.TLF.TOTL.IN", "million people, ILO modelled estimate", 1e-6, 3)
-world_bank("unemployment_rate_pct", "SL.UEM.TOTL.ZS", "% of labour force, ILO modelled estimate", 1, 3)
-price = {y: wb["NE.IMP.GNFS.CN"][y] / wb["NE.IMP.GNFS.KN"][y] for y in wb["NE.IMP.GNFS.CN"]}
+if "worldbank" in raw:
+    wb = raw["worldbank"]["indicators"]
+    def world_bank(name, code, unit, scale, digits):
+        series[name] = {"unit": unit, "source": f"World Bank, World Development Indicators, indicator {code}, read {raw['read']} (database updated {raw['worldbank']['database_updated']}) — https://api.worldbank.org/v2/country/{P['geo']}/indicator/{code}",
+                        "values": {y: round(v * scale, digits) for y, v in sorted(wb[code].items()) if int(y) >= FIRST}}
+    world_bank("gdp_bn", "NY.GDP.MKTP.CN", f"{bn}, current prices", 1e-9, 1)
+    world_bank("household_consumption_bn", "NE.CON.PRVT.CN", f"{bn}, households and non-profits", 1e-9, 1)
+    world_bank("government_consumption_bn", "NE.CON.GOVT.CN", bn, 1e-9, 1)
+    world_bank("exports_bn", "NE.EXP.GNFS.CN", f"{bn}, goods and services", 1e-9, 1)
+    world_bank("imports_bn", "NE.IMP.GNFS.CN", f"{bn}, goods and services", 1e-9, 1)
+    world_bank("imports_volume_bn", "NE.IMP.GNFS.KN", f"{bn} at constant prices", 1e-9, 1)
+    world_bank("gdp_deflator_growth_pct", "NY.GDP.DEFL.KD.ZG", "% per year", 1, 3)
+    world_bank("labour_force_m", "SL.TLF.TOTL.IN", "million people, ILO modelled estimate", 1e-6, 3)
+    world_bank("unemployment_rate_pct", "SL.UEM.TOTL.ZS", "% of labour force, ILO modelled estimate", 1, 3)
+    price = {y: wb["NE.IMP.GNFS.CN"][y] / wb["NE.IMP.GNFS.KN"][y] for y in wb["NE.IMP.GNFS.CN"]}
+    NATIONAL = "National accounts from the World Bank"
+else:
+    # Tout Eurostat : comptes nationaux (nama_10_gdp) et marché du travail (enquête emploi).
+    na, lab = raw["eurostat_national_accounts"], raw["eurostat_labour"]
+    def eurostat(name, code, unit):
+        series[name] = {"unit": unit, "source": f"Eurostat, nama_10_gdp, {code.replace('.', ', ')}, read {raw['read']} (data of {na['updated']}) — {na['url']}",
+                        "values": {y: round(v / 1000, 1) for y, v in sorted(na["series"][code].items()) if int(y) >= FIRST}}
+    eurostat("gdp_bn", "B1GQ.CP_MNAC", f"{bn}, current prices")
+    eurostat("household_consumption_bn", "P31_S14_S15.CP_MNAC", f"{bn}, households and non-profits")
+    eurostat("government_consumption_bn", "P3_S13.CP_MNAC", bn)
+    eurostat("exports_bn", "P6.CP_MNAC", f"{bn}, goods and services")
+    eurostat("imports_bn", "P7.CP_MNAC", f"{bn}, goods and services")
+    eurostat("imports_volume_bn", "P7.CLV20_MNAC", f"{bn} at 2020 prices (chain-linked)")
+    deflator = {y: na["series"]["B1GQ.CP_MNAC"][y] / na["series"]["B1GQ.CLV20_MNAC"][y] for y in na["series"]["B1GQ.CP_MNAC"]}
+    series["gdp_deflator_growth_pct"] = {"unit": "% per year", "source": "DEDUCED: GDP at current prices divided by GDP in chain-linked volumes (Eurostat, nama_10_gdp), year on year",
+                                         "values": {y: round((deflator[y] / deflator[str(int(y) - 1)] - 1) * 100, 3) for y in sorted(deflator) if str(int(y) - 1) in deflator and int(y) >= FIRST}}
+    series["labour_force_m"] = {"unit": "million people aged 15 to 64, labour force survey", "source": f"Eurostat, lfsi_emp_a, persons in the labour force, read {raw['read']} (data of {lab['updated']}). {lab['note']}",
+                                "values": {y: round(v / 1000, 3) for y, v in sorted(lab["labour_force_ths"].items())}}
+    series["unemployment_rate_pct"] = {"unit": "% of the labour force aged 15 to 74, labour force survey", "source": f"Eurostat, une_rt_a, read {raw['read']} (data of {lab['updated']})",
+                                       "values": dict(sorted(lab["unemployment_rate_pct"].items()))}
+    price = {y: na["series"]["P7.CP_MNAC"][y] / na["series"]["P7.CLV20_MNAC"][y] for y in na["series"]["P7.CP_MNAC"]}
+    NATIONAL = "National accounts and labour market from Eurostat"
 series["import_price_growth_pct"] = {"unit": "% per year", "source": "DEDUCED: imports at current prices divided by imports at constant prices, year on year",
                                      "values": {y: round((price[y] / price[str(int(y) - 1)] - 1) * 100, 3) for y in sorted(price) if int(y) > FIRST}}
 
@@ -77,12 +101,12 @@ for y in S("deficit_bn"): assert abs(S("public_spending_bn")[y] - S("public_reve
 d41 = {y: v / 1000 for y, v in edp[f"A,MIO_NAC,S13,D41PAY,{P['geo']}"].items() if y in S("interest_payments_bn")}
 interest = max(abs(d41[y] - S("interest_payments_bn")[y]) / S("interest_payments_bn")[y] for y in d41)
 doc = {
-    "about": f"Observed {P['name']} series for a back-test. National accounts from the World Bank, public accounts, debt, bond yields and the household saving rate from Eurostat. In {bn}.",
+    "about": f"Observed {P['name']} series for a back-test. {NATIONAL}; public accounts, debt, bond yields and the household saving rate from Eurostat. In {bn}.",
     "collected": raw["read"],
     "note": "Written by tools/read_country.py from data/collected/ and data/eurostat/. Do not edit by hand.",
     "series": series,
     "checks": [
-        f"GDP: the World Bank against Eurostat's EDP table, largest gap {gaps[worst] * 100:+.1f} % (in {worst}); components and GDP are kept from the same source, the World Bank",
+        f"GDP: the national accounts used here against Eurostat's EDP table, largest gap {gaps[worst] * 100:+.1f} % (in {worst}); components and GDP are kept from the same source",
         "public spending - revenue equals net borrowing within 0.5 billion, every year (Eurostat)",
         f"interest paid: the two Eurostat tables differ by {interest * 100:.1f} % at most",
     ],

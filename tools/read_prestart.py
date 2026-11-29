@@ -44,13 +44,23 @@ germany = {
 }
 
 def collected(name):
-    """Un pays relevé à la main (data/collected/) : Banque mondiale, formation brute de capital totale."""
-    wb = json.load(open(f"data/collected/{name}.json"))["worldbank"]["indicators"]
-    years = [y for y in range(2000, 2006) if str(y) in wb["NY.GDP.MKTP.CN"]]
+    """Un pays relevé à la main (data/collected/) : formation brute de capital totale, public compris."""
+    raw = json.load(open(f"data/collected/{name}.json"))
+    years = range(2000, 2006)
+    if "worldbank" in raw:
+        wb = raw["worldbank"]["indicators"]
+        gdp, capital = wb["NY.GDP.MKTP.CN"], wb["NE.GDI.TOTL.CN"]
+        prices = {y: wb["NY.GDP.DEFL.KD.ZG"][str(y)] for y in years}
+    else:
+        na = raw["eurostat_national_accounts"]["series"]
+        gdp, capital = na["B1GQ.CP_MNAC"], na["P5G.CP_MNAC"]
+        level = lambda y: gdp[str(y)] / na["B1GQ.CLV20_MNAC"][str(y)]
+        prices = {y: (level(y) / level(y - 1) - 1) * 100 for y in years if str(y - 1) in gdp}
+    scale = 1e9 if "worldbank" in raw else 1e3
     return {
-        "gdp_bn": {y: round(wb["NY.GDP.MKTP.CN"][str(y)] / 1e9, 2) for y in years},
-        "gdp_deflator_growth_pct": {y: round(wb["NY.GDP.DEFL.KD.ZG"][str(y)], 3) for y in years},
-        "investment_share_pct": {y: round(100 * wb["NE.GDI.TOTL.CN"][str(y)] / wb["NY.GDP.MKTP.CN"][str(y)], 2) for y in years},
+        "gdp_bn": {y: round(gdp[str(y)] / scale, 2) for y in years},
+        "gdp_deflator_growth_pct": {y: round(v, 3) for y, v in prices.items()},
+        "investment_share_pct": {y: round(100 * capital[str(y)] / gdp[str(y)], 2) for y in years},
     }
 OTHERS = {"italie": "italy", "suede": "sweden"}
 others = {key: collected(name) for key, name in OTHERS.items() if os.path.exists(f"data/collected/{name}.json")}
@@ -70,7 +80,7 @@ doc = {
     "sources": {
         "france": "Insee, comptes nationaux annuels base 2020, tableaux 1.101 et 1.103 — data/insee/T_1101_1103.xlsx",
         "germany": "World Bank, World Development Indicators (NY.GDP.MKTP.CN, NY.GDP.DEFL.KD.ZG, NE.GDI.TOTL.ZS), read 28 November 2026",
-        **{OTHERS[key]: f"World Bank, World Development Indicators (NY.GDP.MKTP.CN, NY.GDP.DEFL.KD.ZG, NE.GDI.TOTL.CN) — data/collected/{OTHERS[key]}.json" for key in others},
+        **{OTHERS[key]: f"World Bank or Eurostat national accounts, as collected — data/collected/{OTHERS[key]}.json" for key in others},
     },
     "note": "investment_share_pct: France, private investment as the residual used in the back-tests; Germany and the countries added later, total gross capital formation, public included (components before 2004 were not collected).",
     "series": {"france": {k: {str(y): v for y, v in s.items()} for k, s in france.items()}, "germany": {k: {str(y): v for y, v in s.items()} for k, s in germany.items()},

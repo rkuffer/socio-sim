@@ -1,6 +1,6 @@
 {
   "name": "allemagne_2005",
-  "version": 9,
+  "version": 10,
   "title": "Allemagne 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Allemagne recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -88,7 +88,12 @@
     "start": "cadre",
     "reference_label": "tendances de 2005 prolongées",
     "money_unit": "Md€",
-    "flow_note": "en milliards d'euros par an"
+    "flow_note": "en milliards d'euros par an",
+    "wording": {
+      "La France": "L'Allemagne",
+      "la France": "l'Allemagne",
+      "en France": "en Allemagne"
+    }
   },
   "sectors": {
     "households": "Ménages",

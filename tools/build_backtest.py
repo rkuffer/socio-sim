@@ -41,7 +41,19 @@ PAYS = {
                "emploi_2025": None,
                "sources": {"SRC_NA": "Banque mondiale", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "de la Banque mondiale et d'Eurostat", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
                "activite_partielle": {2020: 4.3 * 0.45 / 2.04, 2021: (0.84 + 0.16) / 2.04}},
+    # Suède, en couronnes. Tout ce qui suit est posé, ordres de grandeur non relus dans une source : 35 Md kr d'indemnités
+    # de chômage, 35 % de la dette publique détenue à l'étranger, position extérieure nette de −600 Md kr en 2005 ;
+    # chômage partiel (korttidsarbete) de 0,12 puis 0,03 million d'équivalents temps plein. Pas de confinement donné à
+    # part : la règle commune (hausse du taux d'épargne depuis 2019) donne 0,8 %, la Suède n'ayant pas confiné.
+    "suede": {"nom": "Suède", "data": "data/sweden_observed.json", "posé": {2005: (35.0, 0.35, -600.0)},
+              "emploi_2025": None,
+              "tournures": {"La France": "La Suède", "la France": "la Suède", "en France": "en Suède", "euros courants": "couronnes courantes", "milliards d'euros": "milliards de couronnes",
+                            "milliers d'euros": "milliers de couronnes", "d'euros": "de couronnes", "en euros": "en couronnes", "euros": "couronnes", "Md€": "Md kr", "k€": "k kr", "€": " kr"},
+              "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
+              "activite_partielle": {2020: 0.12, 2021: 0.03}},
 }
+for pays in PAYS.values():   # les blocs sont écrits pour la France : ce qu'il faut y lire à la place
+    if pays["nom"] != "France": pays.setdefault("tournures", {"La France": "L'" + pays["nom"], "la France": "l'" + pays["nom"], "en France": "en " + pays["nom"]})
 args = sys.argv[1:]
 KEY = next((a for a in args if a in PAYS), "france")
 START = int(next((a for a in args if a.isdigit()), 2010))
@@ -156,7 +168,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 9,
+  "version": 9 if KEY == "france" else 10,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -244,11 +256,16 @@ def dated(node):
         for mark, source in P_["sources"].items(): text = text.replace(mark, source)
         if KEY != "france":   # « le modèle France » reste le nom du modèle d'origine
             text = text.replace("la dette, le taux d'épargne et la population active", "la dette et la population active").replace("data/france_observed.json", P_["data"])
-            text = text.replace("du modèle France", "du modèle d'origine").replace("La France", "L'" + P_["nom"]).replace("la France", "l'" + P_["nom"]).replace("en France", "en " + P_["nom"]).replace("France", P_["nom"]).replace("du modèle d'origine", "du modèle France")
+            text = text.replace("du modèle France", "du modèle d'origine")
+            for old, new in sorted(P_["tournures"].items(), key=lambda kv: -len(kv[0])): text = text.replace(old, new)
+            text = text.replace("France", P_["nom"]).replace("du modèle d'origine", "du modèle France")
         return text
     if isinstance(node, list): return [dated(x) for x in node]
     if isinstance(node, dict): return {k: (dated(v) if k in ("label", "doc", "observed_doc", "title", "description", "guide", "reference_label") or isinstance(v, (dict, list)) and k != "observed" else v) for k, v in node.items()}
     return node
+if KEY != "france":
+    model["view"]["wording"] = P_["tournures"]
+    model["view"]["money_unit"] = P_["tournures"].get("Md€", "Md€")
 open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(model), ensure_ascii=False, indent=2) + "\n")
 
 # ---------------------------------------------------------------- variante : le côté offre
@@ -259,7 +276,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=13, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=13 if KEY == "france" else 14, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",

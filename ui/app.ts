@@ -37,6 +37,8 @@ import germany2005Json from "../models/allemagne_2005.json";
 import germany2005SupplyJson from "../models/allemagne_2005_offre.json";
 import italy2005Json from "../models/italie_2005.json";
 import italy2005SupplyJson from "../models/italie_2005_offre.json";
+import sweden2005Json from "../models/suede_2005.json";
+import sweden2005SupplyJson from "../models/suede_2005_offre.json";
 import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
 import blockEntreprisesCapital from "../models/blocks/france/entreprises_capital.json";
@@ -72,6 +74,9 @@ const MODELS: Record<string, ModelSpec> = {
   allemagne_2005_offre: flatten(germany2005SupplyJson as unknown as ModelSpec, BLOCKS),
   italie_2005: flatten(italy2005Json as unknown as ModelSpec, BLOCKS),
   italie_2005_offre: flatten(italy2005SupplyJson as unknown as ModelSpec, BLOCKS),
+  // Hors zone euro : la Suède, en couronnes.
+  suede_2005: flatten(sweden2005Json as unknown as ModelSpec, BLOCKS),
+  suede_2005_offre: flatten(sweden2005SupplyJson as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;

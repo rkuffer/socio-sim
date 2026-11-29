@@ -86,6 +86,8 @@ export interface ViewSpec {
   start?: string;
   reference_label?: string;
   money_unit?: string;
+  /** Tournures des blocs à remplacer dans les textes affichés (pays, monnaie) ; voir `flatten`. */
+  wording?: Record<string, string>;
   /** Ancien emplacement du calendrier ; voir `time`. */
   start_year?: number;
   flow_note?: string;

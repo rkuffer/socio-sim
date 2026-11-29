@@ -1,6 +1,6 @@
 {
   "name": "italie_2005_offre",
-  "version": 13,
+  "version": 14,
   "title": "Italie 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -93,7 +93,12 @@
     "start": "cadre",
     "reference_label": "tendances de 2005 prolongées",
     "money_unit": "Md€",
-    "flow_note": "en milliards d'euros par an"
+    "flow_note": "en milliards d'euros par an",
+    "wording": {
+      "La France": "L'Italie",
+      "la France": "l'Italie",
+      "en France": "en Italie"
+    }
   },
   "sectors": {
     "households": "Ménages",
@@ -1319,7 +1324,7 @@
             "exterieur.world_growth": 0.0036,
             "etat.tax_share": 0.4718,
             "etat.spending_share": 0.20469,
-            "etat.transfer_share": 0.26577,
+            "etat.transfer_share": 0.26576,
             "dette.base_rate": 0.0081,
             "menages.consumption_restraint": 0.0603,
             "activite.idle_share": 0.0216,
@@ -1348,8 +1353,8 @@
             "activite.labor_growth": -0.0019,
             "exterieur.world_growth": 0.0081,
             "etat.tax_share": 0.4651,
-            "etat.spending_share": 0.1997,
-            "etat.transfer_share": 0.26677,
+            "etat.spending_share": 0.19969,
+            "etat.transfer_share": 0.26676,
             "dette.base_rate": 0.0428,
             "import_price_growth": -0.0112,
             "exterieur.import_share": 0.2411
@@ -1362,7 +1367,7 @@
             "exterieur.world_growth": 0.0314,
             "etat.tax_share": 0.4709,
             "etat.spending_share": 0.21105,
-            "etat.transfer_share": 0.23654,
+            "etat.transfer_share": 0.23653,
             "dette.base_rate": 0.0371,
             "import_price_growth": -0.0093,
             "exterieur.import_share": 0.2323
@@ -1374,8 +1379,8 @@
             "activite.labor_growth": -0.0037,
             "exterieur.world_growth": 0.0314,
             "etat.tax_share": 0.4816,
-            "etat.spending_share": 0.21896,
-            "etat.transfer_share": 0.24345,
+            "etat.spending_share": 0.21895,
+            "etat.transfer_share": 0.24344,
             "dette.base_rate": 0.0359,
             "import_price_growth": -0.0093,
             "exterieur.import_share": 0.2325
@@ -1466,23 +1471,23 @@
     },
     "2021": {
       "etat.spending_share": 0.20469,
-      "etat.transfer_share": 0.26577
+      "etat.transfer_share": 0.26576
     },
     "2022": {
       "etat.spending_share": 0.20352,
       "etat.transfer_share": 0.27043
     },
     "2023": {
-      "etat.spending_share": 0.1997,
-      "etat.transfer_share": 0.26677
+      "etat.spending_share": 0.19969,
+      "etat.transfer_share": 0.26676
     },
     "2024": {
       "etat.spending_share": 0.21105,
-      "etat.transfer_share": 0.23654
+      "etat.transfer_share": 0.23653
     },
     "2025": {
-      "etat.spending_share": 0.21896,
-      "etat.transfer_share": 0.24345
+      "etat.spending_share": 0.21895,
+      "etat.transfer_share": 0.24344
     }
   }
 }
