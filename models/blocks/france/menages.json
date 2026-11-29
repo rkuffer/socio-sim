@@ -65,6 +65,15 @@
       "unit": "/an",
       "min": 0,
       "max": 0.08
+    },
+    "consumption_restraint": {
+      "value": 0,
+      "min": 0,
+      "max": 0.3,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Consommation empêchée",
+      "doc": "La part de leur consommation habituelle que les ménages ne peuvent pas faire, parce que les commerces, les restaurants ou les voyages sont fermés. À 0,07, ils dépensent 7 % de moins qu'ils ne le voudraient, et l'argent non dépensé s'ajoute à leur épargne. C'est ce qui s'est passé pendant les confinements de 2020 et 2021."
     }
   },
   "stocks": {
@@ -93,10 +102,10 @@
       "unit": "Md€/an"
     },
     "consumption": {
-      "expr": "consumption_income * expected_income + consumption_wealth * wealth",
+      "expr": "(1 - consumption_restraint) * (consumption_income * expected_income + consumption_wealth * wealth)",
       "status": "hypothesis",
       "label": "Consommation des ménages",
-      "doc": "Ce que les ménages dépensent : une part de leur revenu attendu, plus une petite part de leur patrimoine financier. C'est plus de la moitié du PIB.",
+      "doc": "Ce que les ménages dépensent : une part de leur revenu attendu, plus une petite part de leur patrimoine financier. C'est plus de la moitié du PIB. Quand une partie de la consommation est empêchée (confinement), elle est réduite d'autant.",
       "unit": "Md€/an"
     },
     "household_income": {

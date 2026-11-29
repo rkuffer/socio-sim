@@ -21,7 +21,10 @@ PAYS = {
                "sources": {"SRC_NA": "Insee", "SRC_PUB": "Insee", "SRC_RATE": "Banque de France, moyenne annuelle du TEC 10", "SRC_ALL": "des tableaux de l'Insee", "SRC_SAVING": "observé cette année-là (Insee)"}},
     "allemagne": {"nom": "Allemagne", "data": "data/germany_observed.json", "posé": {2005: (50.0, 0.40, 250.0)},
                   "emploi_2025": None,  # pas de modèle 2025 : l'emploi est celui de la population active occupée
-                  "sources": {"SRC_NA": "Banque mondiale", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "de la Banque mondiale et d'Eurostat", "SRC_SAVING": "posé à 16,5 %, faute de source lue"}},
+                  "sources": {"SRC_NA": "Banque mondiale", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "de la Banque mondiale et d'Eurostat", "SRC_SAVING": "posé à 16,5 %, faute de source lue"},
+                  # Taux d'épargne des ménages allemands : 10,8 % en 2019 (IMK, d'après Destatis), 15 % en 2021 (BVR, d'après Destatis) ;
+                  # 2020 est posé à 16,2 %, d'après la hausse relevée en Bavière et en Bade-Wurtemberg (+5 à +5,7 points).
+                  "confinement": {2020: 1 - (1 - 0.162) / (1 - 0.108), 2021: 1 - (1 - 0.15) / (1 - 0.108)}},
 }
 args = sys.argv[1:]
 KEY = next((a for a in args if a in PAYS), "france")
@@ -94,10 +97,17 @@ for y in YEARS:
     spend_share[y] = g / pot[y]
     transfer_share[y] = (tr - ben[y] * lf[y] * U[y] / 100) / pot[y]
 r4 = lambda v: round(v, 4)
+# Confinements de 2020 et 2021 : la part de la consommation habituelle qui n'a pas pu se faire, lue dans la hausse
+# du taux d'épargne des ménages par rapport à 2019. C'est une condition donnée, comme la météo, pas un résultat.
+if "confinement" in P_: LOCKDOWN = P_["confinement"]
+else:
+    saving = S("household_saving_rate_pct")
+    LOCKDOWN = {y: 1 - (100 - saving[y]) / (100 - saving[2019]) for y in (2020, 2021)}
 events = [{"at": y, "set": {
     "inflation": r4(infl[y]), "activite.labor_growth": r4(lab[y]), "exterieur.world_growth": r4(wor[y]),
     "etat.tax_share": r4(REV[y] / 100), "etat.spending_share": r4(spend_share[y]), "etat.transfer_share": r4(transfer_share[y]),
-    "dette.base_rate": r4(RATE[y] / 100)}} for y in YEARS]
+    "dette.base_rate": r4(RATE[y] / 100),
+    **({"menages.consumption_restraint": r4(LOCKDOWN.get(y, 0))} if y in (2020, 2021, 2022) else {})}} for y in YEARS]
 
 # Variante de diagnostic : on donne aussi au modèle la part importée observée, qu'il ne sait pas expliquer.
 events_trade = [{"at": e["at"], "set": {**e["set"], "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]
@@ -109,7 +119,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 4,
+  "version": 5,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -117,7 +127,7 @@ model = {
   "guide": [
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
-    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, et les choix budgétaires effectivement faits (recettes, dépenses, prestations). Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
+    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et la consommation empêchée par les confinements de 2020 et 2021. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     f"Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de {fr(share(START))} % au départ à {fr(share(2019))} % en 2019, puis {fr(share(2022))} % en 2022 avec la flambée de l'énergie, et {fr(share(2025), 1)} % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
     "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent SRC_ALL. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt à dix ans viennent de : SRC_RATE. Le détail est dans data/france_observed.json.",
@@ -193,7 +203,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=5, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=6, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec trois blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec trois blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix » et « Entreprises, capital réévalué ». Les trois autres sont inchangés.",
