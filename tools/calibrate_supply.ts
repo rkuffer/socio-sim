@@ -114,6 +114,8 @@ const TARGETS: [string, string, "relative" | "points", number][] = [
   ["menages.consumption", "household_consumption_bn", "relative", 0.5],
   ["activite.unemployment_rate", "unemployment_rate_pct", "points", 1],
   ["activite.inflation", "gdp_deflator_growth_pct", "points", 1],
+  // Poids nul : le taux d'épargne observé n'entre pas dans l'ajustement, il sert d'arbitre indépendant.
+  ["menages.saving_rate", "household_saving_rate_pct", "points", 0],
 ];
 function gap(series: Record<string, Float64Array>, id: string, name: string, kind: string, year: number): number | null {
   const value = series[id]![year - START]!;
@@ -124,7 +126,7 @@ function gap(series: Record<string, Float64Array>, id: string, name: string, kin
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 function errors(series: Record<string, Float64Array>, from: number, to: number) {
   return Object.fromEntries(TARGETS.map(([id, name, kind]) =>
-    [id, mean(YEARS.filter((y) => y >= from && y <= to).map((y) => gap(series, id, name, kind, y)).filter((g): g is number => g !== null).map(Math.abs))]));
+    [id, mean(YEARS.filter((y) => y >= from && y <= to).map((y) => gap(series, id, name, kind, y)).filter((g): g is number => g !== null && Number.isFinite(g)).map(Math.abs))]));
 }
 const loss = (series: Record<string, Float64Array>) => {
   const e = errors(series, 2010, 2019);

@@ -395,7 +395,44 @@ Germany 1.1 / 2.5 / 2.1 and 0.5 / 1.2 / 1.5.
   and in France in 2022 (12.4 % against 16.9 %). The model's households consume what their
   income and wealth dictate; real households saved more. **This is the German overheating,
   measured directly on the household side** — and it also fits the French 2022 shortfall.
-Next to test: a saving rate that rises with something the model knows (interest rates, the
+Saving rate, investigated 2026-11-29 (afternoon), **nothing adopted, bar not met** (bar written
+before: German mean gap under 1 point, French 2022 under 2.5, nothing worse by 0.5). Four steps,
+each refuting the next-simplest explanation:
+- The income forecast error is the most correlated driver (−0.62 over the 56 observed years, −0.80
+  in Germany) but carries almost no weight: giving households a perfect forecast of their own
+  income for the year (counterfactual computed from the run, not a block) cuts the mean gap from
+  1.65 to 1.53 in Germany and 1.16 to 1.15 in France 2005. Correlation without magnitude.
+- What remains is a drift, not a reaction. Observed saving rises about 2 points between the first
+  and second half of each run (France 14.9 → 16.2, Germany 16.8 → 18.9), with a level shift after
+  2021 that has not come back; the model's rate is near-constant by construction. Real rates have
+  the wrong sign before 2020 (falling while saving rises), inflation fits France (+0.69) not
+  Germany (+0.13).
+- **Not the counterpart of the investment error.** Scanning `rate_effect` (0, 2, 6) and
+  `investment_speed` (0.03, 0.06, 0.12) moves the German investment gap from 1.4 to 4.3 points of
+  GDP while the saving gap stays at 1.77–1.83: the saving rate is scale-free, the two errors are
+  independent. `consumption_wealth` (0.02, 0.04) is not the lever either — it wrecks consumption
+  (gap 1.7 → 6–9 %) because `consumption_income` is calibrated on the start year and no longer
+  compensates.
+- **What the data asks for, computed exactly**: the share of expected income households would have
+  had to consume each year to land on the observed saving rate. It is nearly constant year to year
+  and drifts slowly down: Germany 0.668 (2005) → 0.650 (2009) → ~0.65 → 0.636 (2025), inscribed
+  0.6682; France 2005 0.700 → ~0.690 → 0.679, inscribed 0.7001; France 2010 0.661 → 0.657,
+  inscribed 0.6612 (no drift, and indeed that case has no bias: −0.16). Each case's bias is
+  exactly the gap between its start-year propensity and the period mean.
+  So the consumption function has the right shape — the required propensity reacts to nothing —
+  and the whole error is a slow thriftiness drift of about 0.03 over twenty years in Germany,
+  0.02 in France. No variable the model tracks has that shape. The usual explanation is the
+  age structure (the 50–64 cohort saves most, and it swelled in Germany over exactly this
+  period), which the model cannot represent: **this is evidence for step 4 (ageing cohorts)**,
+  as the price/employment work was evidence for step 5. A posited drift would be hindsight;
+  feeding a measured demographic series as a real condition (like the labour force) is the
+  cheap test, and the discriminating question is whether one coefficient fits both countries —
+  France's propensity fell 0.02 against Germany's 0.032 for similar rises in old-age dependency.
+- Tooling kept: `calibrate_supply.ts` reports the saving-rate gap as a zero-weight target (an
+  independent referee, it never enters the fit), and its mean no longer returns NaN when a series
+  stops before the end of the window (France's saving rate ends in 2024).
+Next to test: the demographic lead above (needs an age series for both countries, and for France
+to 2050 if `france.json` is to use it); a saving rate that rises with something the model knows (interest rates, the
 real income shock of 2022, or a drift the model must explain), bar on the saving-rate gap
 itself; German unemployment on the floor from 2015 (prices or productivity measure);
 French employment after 2021; France 2005's missed 2007-2008 boom.
