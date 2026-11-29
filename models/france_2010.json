@@ -1,6 +1,6 @@
 {
   "name": "france_2010",
-  "version": 5,
+  "version": 6,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -11,7 +11,7 @@
   "guide": [
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
-    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et la consommation empêchée par les confinements de 2020 et 2021. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
+    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 22 % au départ à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, et 25,5 % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
     "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent des tableaux de l'Insee. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt à dix ans viennent de : Banque de France, moyenne annuelle du TEC 10. Le détail est dans data/france_observed.json.",
@@ -564,7 +564,8 @@
             "etat.spending_share": 0.2867,
             "etat.transfer_share": 0.2864,
             "dette.base_rate": -0.0016,
-            "menages.consumption_restraint": 0.068
+            "menages.consumption_restraint": 0.068,
+            "activite.idle_share": 0.0534
           }
         },
         {
@@ -577,7 +578,8 @@
             "etat.spending_share": 0.294,
             "etat.transfer_share": 0.2807,
             "dette.base_rate": -0.0001,
-            "menages.consumption_restraint": 0.0521
+            "menages.consumption_restraint": 0.0521,
+            "activite.idle_share": 0.0214
           }
         },
         {
@@ -590,7 +592,8 @@
             "etat.spending_share": 0.2944,
             "etat.transfer_share": 0.271,
             "dette.base_rate": 0.0167,
-            "menages.consumption_restraint": 0
+            "menages.consumption_restraint": 0,
+            "activite.idle_share": 0
           }
         },
         {
@@ -776,6 +779,7 @@
             "etat.transfer_share": 0.2864,
             "dette.base_rate": -0.0016,
             "menages.consumption_restraint": 0.068,
+            "activite.idle_share": 0.0534,
             "exterieur.import_share": 0.2324
           }
         },
@@ -790,6 +794,7 @@
             "etat.transfer_share": 0.2807,
             "dette.base_rate": -0.0001,
             "menages.consumption_restraint": 0.0521,
+            "activite.idle_share": 0.0214,
             "exterieur.import_share": 0.2453
           }
         },
@@ -804,6 +809,7 @@
             "etat.transfer_share": 0.271,
             "dette.base_rate": 0.0167,
             "menages.consumption_restraint": 0,
+            "activite.idle_share": 0,
             "exterieur.import_share": 0.2824
           }
         },

@@ -156,6 +156,15 @@
       "unit": "part",
       "label": "Chômage incompressible",
       "doc": "La part de la population active qui reste sans emploi même quand l'économie tourne à plein : les personnes entre deux postes. Elle fixe ce que le pays peut produire au maximum."
+    },
+    "idle_share": {
+      "value": 0,
+      "min": 0,
+      "max": 0.3,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Emplois maintenus sans activité",
+      "doc": "La part des personnes en emploi qui sont payées sans travailler, parce que leur entreprise est à l'arrêt : l'activité partielle. Elles gardent leur emploi et ne produisent pas. À 0,05, il faut 5 % d'emplois de plus pour la même production. C'est ce qui a évité une explosion du chômage en 2020."
     }
   },
   "stocks": {
@@ -262,10 +271,10 @@
       "unit": "part"
     },
     "employment": {
-      "expr": "output / productivity",
+      "expr": "output / productivity / (1 - idle_share)",
       "status": "accounting",
       "label": "Emploi",
-      "doc": "Le nombre de personnes nécessaires pour produire le PIB de l'année, en millions.",
+      "doc": "Le nombre de personnes nécessaires pour produire le PIB de l'année, en millions. S'y ajoutent les emplois maintenus sans activité.",
       "unit": "M",
       "better": "higher"
     },
@@ -302,11 +311,11 @@
       "better": "lower"
     },
     "capacity": {
-      "expr": "productivity * labor_force * (1 - unemployment_floor)",
+      "expr": "productivity * labor_force * (1 - unemployment_floor) * (1 - idle_share)",
       "status": "accounting",
       "unit": "Md€/an",
       "label": "Production maximale",
-      "doc": "Ce que le pays produirait si toute la population active travaillait, au chômage incompressible près. Quand la demande dépasse ce plafond, le surplus est importé."
+      "doc": "Ce que le pays produirait si toute la population active travaillait, au chômage incompressible près et hors emplois maintenus sans activité. Quand la demande dépasse ce plafond, le surplus est importé."
     }
   }
 }

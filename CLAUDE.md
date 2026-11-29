@@ -326,13 +326,27 @@ Trials of 2026-11-29 (morning), on the version-5 supply models:
 - Gradual employment (`activite_emploi`) replayed with posited speeds 0.3 / 0.5 / 0.7, no
   drift: France 2010 unemployment gap 2010–2019 0.7 → 0.2, but nothing gained after 2020
   (the error moves to 2021–2024) and Germany 2005–2009 worsens (0.5 → 1.0–1.5). Not adopted.
-Next to test: short-time work in 2020–2021 as a given condition, from independent data (hours
-paid under activité partielle / Kurzarbeit); French output per worker after 2020 (employment
-grew while output did not: the model's constant productivity trend cannot follow); why Germany
-overheats after 2013 (consumption and real output 1 to 3 % too high; the "usual" investment
-share rests on total investment and on 2000–2004).
-Still unexplained: French output about 3 % too low in 2023; German output 2 to 4 % too high
-in 2013–2019.
+- **Short-time work given as a real condition: adopted** (`idle_share` in the three activity
+  blocks, 0 by default: the share of people in employment paid without working; employment =
+  output / productivity / (1 − idle_share), and the production ceiling excludes them; scenario
+  `reel` sets it for 2020 and 2021; supply models version 7, demand-led back-tests 6,
+  `france.json` 7). Germany: 1.22 and 0.9 million full-time equivalents (Bundesagentur für
+  Arbeit), 2.9 % and 2.2 % of employment. France 2020: private paid hours fell 9.4 %, 80 % of
+  it in activité partielle (Insee), applied to **19.5 million private employees (posited order
+  of magnitude)**: 5.3 %. France 2021: 2.1 %, from 1 million FTE in the first half (Dares) and
+  **a second half posited at a fifth of that**.
+  Bar (French 2020 unemployment gap under 2.5 points, German within 1.5, mean gap 2020–2025
+  back to its level before the lockdowns, GDP unharmed): French 2020 gap 4.9 → 0.0 and
+  6.6 → 1.8; mean unemployment gap 2020–2025 2.3 → 1.4 and 3.2 → 2.1 (before the lockdowns:
+  1.8 and 2.4); Germany 2020 −1.9, on the floor as before (misses), GDP 2020 +4.5 → +3.1.
+Current figures (supply models, version 7), mean gaps per period, GDP % then unemployment
+points: France 2010 1.1 / 1.4 and 0.7 / 1.4; France 2005 2.5 / 0.8 / 2.2 and 1.5 / 1.5 / 2.1;
+Germany 1.1 / 2.4 / 2.3 and 0.5 / 1.3 / 1.4.
+Next to test: French 2022–2023 (output 1 to 3 % too low, unemployment 2 to 3.5 points too
+high: households' income expectations lag the price surge, and employment grew while output
+did not); why Germany overheats after 2013 (on the 2 % floor from 2015; consumption and real
+output 1 to 3 % too high; the "usual" investment share rests on total investment and on
+2000–2004); France 2005's missed 2007–2008 boom.
 
 Open questions to raise when relevant: back-testing the France model from 2005 or 2010;
 which licence; whether shared scarce resources (time, tax liability, budget) need an arbiter

@@ -1,6 +1,6 @@
 {
   "name": "allemagne_2005",
-  "version": 5,
+  "version": 6,
   "title": "Allemagne 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Allemagne recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -11,7 +11,7 @@
   "guide": [
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2005) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
-    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et la consommation empêchée par les confinements de 2020 et 2021. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
+    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 24 % au départ à 27 % en 2019, puis 30 % en 2022 avec la flambée de l'énergie, et 27,6 % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2005 prolongées » ne lui donne rien : la politique de 2005 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
     "Le PIB et ses composantes, les comptes publics, la dette et la population active viennent de la Banque mondiale et d'Eurostat. Restent posés faute de source lue : le taux d'épargne des ménages, les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt à dix ans viennent de : Eurostat, moyenne annuelle. Le détail est dans data/france_observed.json.",
@@ -669,7 +669,8 @@
             "etat.spending_share": 0.2683,
             "etat.transfer_share": 0.259,
             "dette.base_rate": -0.0051,
-            "menages.consumption_restraint": 0.0605
+            "menages.consumption_restraint": 0.0605,
+            "activite.idle_share": 0.0293
           }
         },
         {
@@ -682,7 +683,8 @@
             "etat.spending_share": 0.2755,
             "etat.transfer_share": 0.2684,
             "dette.base_rate": -0.0037,
-            "menages.consumption_restraint": 0.0471
+            "menages.consumption_restraint": 0.0471,
+            "activite.idle_share": 0.0216
           }
         },
         {
@@ -695,7 +697,8 @@
             "etat.spending_share": 0.2733,
             "etat.transfer_share": 0.2511,
             "dette.base_rate": 0.0114,
-            "menages.consumption_restraint": 0
+            "menages.consumption_restraint": 0,
+            "activite.idle_share": 0
           }
         },
         {
@@ -946,6 +949,7 @@
             "etat.transfer_share": 0.259,
             "dette.base_rate": -0.0051,
             "menages.consumption_restraint": 0.0605,
+            "activite.idle_share": 0.0293,
             "exterieur.import_share": 0.2527
           }
         },
@@ -960,6 +964,7 @@
             "etat.transfer_share": 0.2684,
             "dette.base_rate": -0.0037,
             "menages.consumption_restraint": 0.0471,
+            "activite.idle_share": 0.0216,
             "exterieur.import_share": 0.2722
           }
         },
@@ -974,6 +979,7 @@
             "etat.transfer_share": 0.2511,
             "dette.base_rate": 0.0114,
             "menages.consumption_restraint": 0,
+            "activite.idle_share": 0,
             "exterieur.import_share": 0.3015
           }
         },

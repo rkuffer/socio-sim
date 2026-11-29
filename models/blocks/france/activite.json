@@ -91,6 +91,15 @@
       "min": 1,
       "max": 10,
       "step": 1
+    },
+    "idle_share": {
+      "value": 0,
+      "min": 0,
+      "max": 0.3,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Emplois maintenus sans activité",
+      "doc": "La part des personnes en emploi qui sont payées sans travailler, parce que leur entreprise est à l'arrêt : l'activité partielle. Elles gardent leur emploi et ne produisent pas. À 0,05, il faut 5 % d'emplois de plus pour la même production. C'est ce qui a évité une explosion du chômage en 2020."
     }
   },
   "stocks": {
@@ -181,10 +190,10 @@
       "unit": "part"
     },
     "employment": {
-      "expr": "output / productivity",
+      "expr": "output / productivity / (1 - idle_share)",
       "status": "accounting",
       "label": "Emploi",
-      "doc": "Le nombre de personnes nécessaires pour produire le PIB de l'année, en millions.",
+      "doc": "Le nombre de personnes nécessaires pour produire le PIB de l'année, en millions. S'y ajoutent les emplois maintenus sans activité.",
       "unit": "M",
       "better": "higher"
     },
