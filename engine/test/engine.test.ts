@@ -768,3 +768,25 @@ test("given notions take their observed values and keep what the formula would h
   held.stocks["dette.debt_home"]!.observed = { "2010": 1000 };
   assert.throws(() => compileModel(held).run({ steps: 21, given: ["dette.debt_home"] }), /détenu ou dû/);
 });
+
+test("Italy, the fourth case, run with nothing retouched: the adopted formulas do not transfer (a finding, kept as a guard)", () => {
+  const spec = loadModel(new URL("models/italie_2005_offre.json", root));
+  const steps = spec.view!.steps!, compiled = compileModel(spec);
+  const seen = (id: string) => (spec.vars[id] ?? spec.stocks[id])!.observed!;
+  const gdp = seen("activite.output");
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const years = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
+  // Réglages : ceux de la France 2010, comme pour les autres cas.
+  assert.equal(spec.params["activite.price_tension"]!.value, loadModel(new URL("models/france_2010_offre.json", root)).params["activite.price_tension"]!.value);
+  // Tout libre : dans les années 2010, le PIB est 5 % trop haut.
+  const reel = spec.scenarios!.reel!;
+  const free = compiled.run({ steps, overrides: reel.overrides, events: reel.events });
+  const gap = mean(years(2010, 2019).map((y) => Math.abs(free.series["activite.output"]![y - 2005]! / gdp[y]! - 1)));
+  assert.ok(gap > 0.04 && gap < 0.06, String(gap));
+  // L'investissement libéré seul : la part investie italienne ne revient pas à sa valeur habituelle après 2011.
+  const cadre = spec.scenarios!.cadre!;
+  const alone = compiled.run({ steps, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
+  const invest = seen("entreprises.investment");
+  const off = mean(years(2012, 2019).map((y) => (alone.series["entreprises.investment"]![y - 2005]! - invest[y]!) / gdp[y]!));
+  assert.ok(off > 0.04, String(off));
+});

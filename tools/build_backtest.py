@@ -32,6 +32,15 @@ PAYS = {
                   # Kurzarbeit en équivalents temps plein : 1,22 million en 2020, 0,9 million en 2021 (Bundesagentur für Arbeit).
                   "activite_partielle": {2020: 1.22, 2021: 0.9},
                   "confinement": {2020: 1 - (1 - 0.162) / (1 - 0.108), 2021: 1 - (1 - 0.15) / (1 - 0.108)}},
+    # Italie. Posé, ordres de grandeur non relus dans une source : 10 Md€ d'indemnités de chômage, 45 % de la dette publique
+    # détenue à l'étranger, position extérieure nette de −250 Md€ en 2005.
+    # Cassa integrazione : 4,3 milliards d'heures autorisées en 2020, dont 45 % utilisées (INPS, repris par la UIL) ; en 2021,
+    # 840 millions d'heures utilisées de janvier à juillet (idem), la fin de l'année posée à 160 millions. Converties en
+    # emplois à temps plein à 2 040 heures par an, la convention de la UIL (260 millions d'heures = 127 000 emplois).
+    "italie": {"nom": "Italie", "data": "data/italy_observed.json", "posé": {2005: (10.0, 0.45, -250.0)},
+               "emploi_2025": None,
+               "sources": {"SRC_NA": "Banque mondiale", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "de la Banque mondiale et d'Eurostat", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
+               "activite_partielle": {2020: 4.3 * 0.45 / 2.04, 2021: (0.84 + 0.16) / 2.04}},
 }
 args = sys.argv[1:]
 KEY = next((a for a in args if a in PAYS), "france")
@@ -234,7 +243,7 @@ def dated(node):
         text = node.replace("2010", str(START))
         for mark, source in P_["sources"].items(): text = text.replace(mark, source)
         if KEY != "france":   # « le modèle France » reste le nom du modèle d'origine
-            text = text.replace("la dette, le taux d'épargne et la population active", "la dette et la population active").replace("Restent posés faute de source lue : ", "Restent posés faute de source lue : le taux d'épargne des ménages, ")
+            text = text.replace("la dette, le taux d'épargne et la population active", "la dette et la population active").replace("data/france_observed.json", P_["data"])
             text = text.replace("du modèle France", "du modèle d'origine").replace("La France", "L'" + P_["nom"]).replace("la France", "l'" + P_["nom"]).replace("en France", "en " + P_["nom"]).replace("France", P_["nom"]).replace("du modèle d'origine", "du modèle France")
         return text
     if isinstance(node, list): return [dated(x) for x in node]

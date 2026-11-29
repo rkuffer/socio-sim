@@ -12,7 +12,7 @@ calculé comme dans les tests (PIB − consommation − dépense publique − ex
 Allemagne : Banque mondiale, relevé le 28 novembre 2026. Faute des composantes avant 2004,
 l'investissement est la formation brute de capital totale (NE.GDI.TOTL.ZS), public compris.
 """
-import json, warnings
+import json, os, warnings
 import openpyxl
 
 warnings.simplefilter("ignore")
@@ -43,6 +43,18 @@ germany = {
     "investment_share_pct": {2000: 23.96, 2001: 22.76, 2002: 20.15, 2003: 19.58, 2004: 19.02, 2005: 18.74},
 }
 
+def collected(name):
+    """Un pays relevé à la main (data/collected/) : Banque mondiale, formation brute de capital totale."""
+    wb = json.load(open(f"data/collected/{name}.json"))["worldbank"]["indicators"]
+    years = [y for y in range(2000, 2006) if str(y) in wb["NY.GDP.MKTP.CN"]]
+    return {
+        "gdp_bn": {y: round(wb["NY.GDP.MKTP.CN"][str(y)] / 1e9, 2) for y in years},
+        "gdp_deflator_growth_pct": {y: round(wb["NY.GDP.DEFL.KD.ZG"][str(y)], 3) for y in years},
+        "investment_share_pct": {y: round(100 * wb["NE.GDI.TOTL.CN"][str(y)] / wb["NY.GDP.MKTP.CN"][str(y)], 2) for y in years},
+    }
+OTHERS = {"italie": "italy", "suede": "sweden"}
+others = {key: collected(name) for key, name in OTHERS.items() if os.path.exists(f"data/collected/{name}.json")}
+
 def rule(series, start):
     """Les trois valeurs de départ, calculées avec ce qu'on connaissait l'année de départ."""
     share = series["investment_share_pct"]
@@ -58,10 +70,12 @@ doc = {
     "sources": {
         "france": "Insee, comptes nationaux annuels base 2020, tableaux 1.101 et 1.103 — data/insee/T_1101_1103.xlsx",
         "germany": "World Bank, World Development Indicators (NY.GDP.MKTP.CN, NY.GDP.DEFL.KD.ZG, NE.GDI.TOTL.ZS), read 28 November 2026",
+        **{OTHERS[key]: f"World Bank, World Development Indicators (NY.GDP.MKTP.CN, NY.GDP.DEFL.KD.ZG, NE.GDI.TOTL.CN) — data/collected/{OTHERS[key]}.json" for key in others},
     },
-    "note": "investment_share_pct: France, private investment as the residual used in the back-tests; Germany, total gross capital formation, public included (components before 2004 were not collected).",
-    "series": {"france": {k: {str(y): v for y, v in s.items()} for k, s in france.items()}, "germany": {k: {str(y): v for y, v in s.items()} for k, s in germany.items()}},
-    "rule": {"france_2005": rule(france, 2005), "france_2010": rule(france, 2010), "allemagne_2005": rule(germany, 2005)},
+    "note": "investment_share_pct: France, private investment as the residual used in the back-tests; Germany and the countries added later, total gross capital formation, public included (components before 2004 were not collected).",
+    "series": {"france": {k: {str(y): v for y, v in s.items()} for k, s in france.items()}, "germany": {k: {str(y): v for y, v in s.items()} for k, s in germany.items()},
+               **{OTHERS[key]: {k: {str(y): v for y, v in s.items()} for k, s in data.items()} for key, data in others.items()}},
+    "rule": {"france_2005": rule(france, 2005), "france_2010": rule(france, 2010), "allemagne_2005": rule(germany, 2005), **{f"{key}_2005": rule(data, 2005) for key, data in others.items()}},
 }
 open("data/pre_start.json", "w").write(json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
 print(json.dumps(doc["rule"], indent=1))

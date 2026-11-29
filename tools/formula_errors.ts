@@ -55,8 +55,7 @@ const SKIP = new Set(["activite.output", "activite.final_demand", "activite.unem
 function study(name: string) {
   const spec = loadModel(new URL(`models/${name}.json`, root)) as ModelSpec & { time?: { start?: number } };
   const start = spec.time!.start!, steps = spec.view?.steps ?? 21;
-  const country = name.startsWith("allemagne") ? "germany" : "france";
-  const data = JSON.parse(readFileSync(new URL(`data/${country}_observed.json`, root), "utf8")).series;
+  const data = JSON.parse(readFileSync(new URL((spec as { data_file?: string }).data_file ?? "data/france_observed.json", root), "utf8")).series;
   const at = (k: string, y: number): number | undefined => data[k]?.values?.[String(y)] ?? undefined;
   const scenario = spec.scenarios!.reel!;
   const compiled = compileModel(spec);

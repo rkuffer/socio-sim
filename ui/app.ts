@@ -35,6 +35,8 @@ import france2005Json from "../models/france_2005.json";
 import france2005SupplyJson from "../models/france_2005_offre.json";
 import germany2005Json from "../models/allemagne_2005.json";
 import germany2005SupplyJson from "../models/allemagne_2005_offre.json";
+import italy2005Json from "../models/italie_2005.json";
+import italy2005SupplyJson from "../models/italie_2005_offre.json";
 import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
 import blockEntreprisesCapital from "../models/blocks/france/entreprises_capital.json";
@@ -68,6 +70,8 @@ const MODELS: Record<string, ModelSpec> = {
   // Un autre pays, mêmes blocs, mêmes réglages : l'épreuve de leur généralité.
   allemagne_2005: flatten(germany2005Json as unknown as ModelSpec, BLOCKS),
   allemagne_2005_offre: flatten(germany2005SupplyJson as unknown as ModelSpec, BLOCKS),
+  italie_2005: flatten(italy2005Json as unknown as ModelSpec, BLOCKS),
+  italie_2005_offre: flatten(italy2005SupplyJson as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;
