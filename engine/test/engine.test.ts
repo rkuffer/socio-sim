@@ -720,12 +720,12 @@ test("given or computed: exports are given under real conditions, GDP is compute
 });
 
 test("given notions take their observed values and keep what the formula would have made", () => {
-  const spec = loadModel(new URL("models/france_2005_offre.json", root));
+  const spec = loadModel(new URL("models/france_2005.json", root));
   const framed = spec.scenarios!.cadre!;
   const model = compileModel(spec);
   const run = (given: string[]) => model.run({ steps: 21, overrides: framed.overrides, events: framed.events, given });
   const all = run(framed.given!);
-  // Everything observable is given: GDP is the sum of observed components, year after year.
+  // Behaviour is given in value, GDP-bound shares year by year: GDP lands on the observed GDP, year after year.
   for (const [date, seen] of Object.entries(spec.vars["activite.output"]!.observed!))
     assert.ok(Math.abs(all.series["activite.output"]![Number(date) - 2005]! / seen - 1) < 1e-3, `GDP ${date}`);
   const seen2015 = spec.vars["menages.consumption"]!.observed!["2015"]!;

@@ -11,7 +11,7 @@
   "guide": [
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
-    "Le scénario « Cadré par les faits » est le point de départ : tout ce qui est observable (consommation, investissement, emploi, importations, budgets) est donné au modèle à la place de ses formules. Chaque carte montre alors, en trait fin, ce que la formule aurait donné avec de vraies entrées : c'est son erreur propre. L'interrupteur « donné / calculé » d'une grandeur la rend à sa formule ; on voit aussitôt ce que le modèle perd.",
+    "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, taux payé sur la dette) sont données au modèle à la place de leurs formules, et les parts qui suivent le PIB (part importée, part des revenus gardée par les entreprises, budgets) lui sont données année par année. Chaque carte montre alors, en trait fin, ce que la formule aurait donné avec de vraies entrées : c'est son erreur propre. L'interrupteur « donné / calculé » d'une grandeur la rend à sa formule ; on voit aussitôt ce que le modèle perd.",
     "Le scénario « Conditions réelles » libère tout. Il donne seulement au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 22 % au départ à 25 % en 2019, puis 28 % en 2022 avec la flambée de l'énergie, et 25,5 % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
@@ -639,6 +639,12 @@
     "cadre": {
       "label": "Cadré par les faits",
       "overrides": {},
+      "given": [
+        "menages.consumption",
+        "entreprises.investment",
+        "activite.employment",
+        "dette.apparent_rate"
+      ],
       "events": [
         {
           "at": 2010,
@@ -649,7 +655,9 @@
             "etat.tax_share": 0.5056,
             "etat.spending_share": 0.2897,
             "etat.transfer_share": 0.2454,
-            "dette.base_rate": 0.0312
+            "dette.base_rate": 0.0312,
+            "exterieur.import_share": 0.2234,
+            "entreprises.retained_share": 0.10882
           }
         },
         {
@@ -661,7 +669,9 @@
             "etat.tax_share": 0.5171,
             "etat.spending_share": 0.2899,
             "etat.transfer_share": 0.2471,
-            "dette.base_rate": 0.033
+            "dette.base_rate": 0.033,
+            "exterieur.import_share": 0.237,
+            "entreprises.retained_share": 0.1018
           }
         },
         {
@@ -673,7 +683,9 @@
             "etat.tax_share": 0.5272,
             "etat.spending_share": 0.2898,
             "etat.transfer_share": 0.2497,
-            "dette.base_rate": 0.0252
+            "dette.base_rate": 0.0252,
+            "exterieur.import_share": 0.2384,
+            "entreprises.retained_share": 0.09869
           }
         },
         {
@@ -685,7 +697,9 @@
             "etat.tax_share": 0.5365,
             "etat.spending_share": 0.2909,
             "etat.transfer_share": 0.2563,
-            "dette.base_rate": 0.0221
+            "dette.base_rate": 0.0221,
+            "exterieur.import_share": 0.238,
+            "entreprises.retained_share": 0.10822
           }
         },
         {
@@ -697,7 +711,9 @@
             "etat.tax_share": 0.5382,
             "etat.spending_share": 0.2888,
             "etat.transfer_share": 0.2596,
-            "dette.base_rate": 0.0164
+            "dette.base_rate": 0.0164,
+            "exterieur.import_share": 0.2393,
+            "entreprises.retained_share": 0.10857
           }
         },
         {
@@ -709,7 +725,9 @@
             "etat.tax_share": 0.5371,
             "etat.spending_share": 0.2833,
             "etat.transfer_share": 0.2601,
-            "dette.base_rate": 0.0083
+            "dette.base_rate": 0.0083,
+            "exterieur.import_share": 0.2413,
+            "entreprises.retained_share": 0.11506
           }
         },
         {
@@ -721,7 +739,9 @@
             "etat.tax_share": 0.5362,
             "etat.spending_share": 0.2841,
             "etat.transfer_share": 0.2599,
-            "dette.base_rate": 0.0046
+            "dette.base_rate": 0.0046,
+            "exterieur.import_share": 0.2415,
+            "entreprises.retained_share": 0.1121
           }
         },
         {
@@ -733,7 +753,9 @@
             "etat.tax_share": 0.543,
             "etat.spending_share": 0.2881,
             "etat.transfer_share": 0.2691,
-            "dette.base_rate": 0.0079
+            "dette.base_rate": 0.0079,
+            "exterieur.import_share": 0.2486,
+            "entreprises.retained_share": 0.10988
           }
         },
         {
@@ -745,7 +767,9 @@
             "etat.tax_share": 0.5405,
             "etat.spending_share": 0.2869,
             "etat.transfer_share": 0.2614,
-            "dette.base_rate": 0.0075
+            "dette.base_rate": 0.0075,
+            "exterieur.import_share": 0.2531,
+            "entreprises.retained_share": 0.10227
           }
         },
         {
@@ -757,7 +781,9 @@
             "etat.tax_share": 0.5295,
             "etat.spending_share": 0.2905,
             "etat.transfer_share": 0.2596,
-            "dette.base_rate": 0.0011
+            "dette.base_rate": 0.0011,
+            "exterieur.import_share": 0.2511,
+            "entreprises.retained_share": 0.10455
           }
         },
         {
@@ -771,7 +797,9 @@
             "etat.transfer_share": 0.2864,
             "dette.base_rate": -0.0016,
             "menages.consumption_restraint": 0.068,
-            "activite.idle_share": 0.0534
+            "activite.idle_share": 0.0534,
+            "exterieur.import_share": 0.2324,
+            "entreprises.retained_share": 0.11328
           }
         },
         {
@@ -785,7 +813,9 @@
             "etat.transfer_share": 0.2807,
             "dette.base_rate": -0.0001,
             "menages.consumption_restraint": 0.0521,
-            "activite.idle_share": 0.0214
+            "activite.idle_share": 0.0214,
+            "exterieur.import_share": 0.2453,
+            "entreprises.retained_share": 0.11467
           }
         },
         {
@@ -799,7 +829,9 @@
             "etat.transfer_share": 0.271,
             "dette.base_rate": 0.0167,
             "menages.consumption_restraint": 0,
-            "activite.idle_share": 0
+            "activite.idle_share": 0,
+            "exterieur.import_share": 0.2824,
+            "entreprises.retained_share": 0.09818
           }
         },
         {
@@ -811,7 +843,9 @@
             "etat.tax_share": 0.5139,
             "etat.spending_share": 0.2899,
             "etat.transfer_share": 0.2612,
-            "dette.base_rate": 0.0301
+            "dette.base_rate": 0.0301,
+            "exterieur.import_share": 0.2655,
+            "entreprises.retained_share": 0.10281
           }
         },
         {
@@ -823,7 +857,9 @@
             "etat.tax_share": 0.5122,
             "etat.spending_share": 0.2904,
             "etat.transfer_share": 0.2604,
-            "dette.base_rate": 0.0297
+            "dette.base_rate": 0.0297,
+            "exterieur.import_share": 0.2556,
+            "entreprises.retained_share": 0.09832
           }
         },
         {
@@ -835,21 +871,10 @@
             "etat.tax_share": 0.5224,
             "etat.spending_share": 0.2895,
             "etat.transfer_share": 0.2587,
-            "dette.base_rate": 0.0337
+            "dette.base_rate": 0.0337,
+            "exterieur.import_share": 0.255
           }
         }
-      ],
-      "given": [
-        "menages.consumption",
-        "entreprises.investment",
-        "entreprises.retained",
-        "activite.employment",
-        "exterieur.imports",
-        "exterieur.exports",
-        "etat.public_spending",
-        "etat.transfers",
-        "etat.taxes",
-        "dette.apparent_rate"
       ]
     },
     "reel": {

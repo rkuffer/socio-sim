@@ -130,8 +130,11 @@ EMPLOYED = {y: lf[y] * (1 - U[y] / 100) for y in YEARS}                         
 # consommation et du taux d'épargne observés.
 RETAINED = {y: GDP[y] + TRANSFERS[y] + INT[y] * (1 - FOREIGN) - TAXES[y] - C[y] / (1 - SAVING[y] / 100) for y in YEARS if y in SAVING}
 APPARENT = {y: INT[y] / DEBT[y] for y in YEARS}
-GIVEN = ["menages.consumption", "entreprises.investment", "entreprises.retained", "activite.employment", "exterieur.imports", "exterieur.exports",
-         "etat.public_spending", "etat.transfers", "etat.taxes", "dette.apparent_rate"]
+# Ne sont données en valeur que les grandeurs de comportement. Ce qui suit le PIB de près (recettes, importations,
+# revenus gardés par les entreprises) est donné en part, par les conditions du scénario : donné en euros, cela ne
+# baisserait plus quand le PIB simulé baisse, et libérer une seule grandeur ferait dérailler toutes les autres.
+GIVEN = ["menages.consumption", "entreprises.investment", "activite.employment", "dette.apparent_rate"]
+RETAINED_SHARE = {y: RETAINED[y] / GDP[y] for y in RETAINED}
 SEEN = lambda series, doc, nd=1: {"observed": {str(y): round(v, nd) for y, v in series.items()}, "observed_doc": doc}
 
 # Variante de diagnostic : on donne aussi au modèle la part importée observée, qu'il ne sait pas expliquer.
@@ -152,7 +155,7 @@ model = {
   "guide": [
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
-    "Le scénario « Cadré par les faits » est le point de départ : tout ce qui est observable (consommation, investissement, emploi, importations, budgets) est donné au modèle à la place de ses formules. Chaque carte montre alors, en trait fin, ce que la formule aurait donné avec de vraies entrées : c'est son erreur propre. L'interrupteur « donné / calculé » d'une grandeur la rend à sa formule ; on voit aussitôt ce que le modèle perd.",
+    "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, taux payé sur la dette) sont données au modèle à la place de leurs formules, et les parts qui suivent le PIB (part importée, part des revenus gardée par les entreprises, budgets) lui sont données année par année. Chaque carte montre alors, en trait fin, ce que la formule aurait donné avec de vraies entrées : c'est son erreur propre. L'interrupteur « donné / calculé » d'une grandeur la rend à sa formule ; on voit aussitôt ce que le modèle perd.",
     "Le scénario « Conditions réelles » libère tout. Il donne seulement au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     f"Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de {fr(share(START))} % au départ à {fr(share(2019))} % en 2019, puis {fr(share(2022))} % en 2022 avec la flambée de l'énergie, et {fr(share(2025), 1)} % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
@@ -218,7 +221,8 @@ model = {
   },
   "groups": base["groups"],
   "scenarios": {
-    "cadre": {"label": "Cadré par les faits", "overrides": {}, "events": events, "given": GIVEN},
+    "cadre": {"label": "Cadré par les faits", "overrides": {}, "given": GIVEN, "events": [
+        {"at": e["at"], "set": {**e["set"], **({"entreprises.retained_share": round(RETAINED_SHARE[e["at"]], 5)} if e["at"] in RETAINED_SHARE else {})}} for e in events_trade]},
     "reel": {"label": "Conditions réelles", "overrides": {}, "events": events},
     "reel_commerce": {"label": "Conditions réelles, part importée comprise", "overrides": {}, "events": events_trade},
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
@@ -249,7 +253,7 @@ supply = copy.deepcopy(model)
 supply.update(name=f"{KEY}_{START}_offre", version=11, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
-    "Le scénario « Cadré par les faits » est le point de départ : tout ce qui est observable, hausse des prix comprise, est donné au modèle à la place de ses formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
+    "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, capital réévalué » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
@@ -315,7 +319,8 @@ mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=B
 mods["entreprises"]["with"]["price_trend_time"] = mods["activite"]["with"]["inflation_memory"]
 # Cadré par les faits : les mêmes conditions que « Conditions réelles », avant le recalage des parts budgétaires
 # (les budgets y sont donnés directement en euros).
-supply["scenarios"]["cadre"]["events"] = copy.deepcopy(supply["scenarios"]["reel"]["events"])
+supply["scenarios"]["cadre"]["events"] = [
+    {"at": e["at"], "set": {**e["set"], **({"entreprises.retained_share": round(RETAINED_SHARE[e["at"]], 5)} if e["at"] in RETAINED_SHARE else {})}} for e in supply["scenarios"]["reel"]["events"]]
 if os.path.exists(path):
     kept = json.load(open(path))
     if "budget_shares" in kept:

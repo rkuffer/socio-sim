@@ -127,6 +127,17 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   `observed` (date → measured value): drawn as points with the mean gap, never used in the computation.
   In the workbench, a slider on a param with `from` writes the series point at that date, and a
   scenario's events are written into the params' `series`, so the param card shows one timeline.
+- **Given notions.** `run({given: [...]})`, a scenario's `given`, or the model's top-level `given`
+  (the current setting, which the workbench edits and a scenario replaces): each listed var or
+  stock takes its `observed` value at the dates where one exists, its formula elsewhere. The
+  formula is still computed; `RunResult.formula[id]` is what it made with the inputs actually
+  used, so `formula − series` is the formula's own error. Refused: a notion without observed
+  values, one detailed by group, a stock held or owed by a sector. `observed_doc` says where
+  derived observed values come from. In the workbench a notion can be switched only if some
+  scenario of the model lists it; the Résultats side column has the "Cadrage par les faits"
+  panel (a checkbox and the error per notion, "Tout donner / Tout libérer"), cards and the
+  notion card carry a "donné / calculé" switch, and a thin green line shows what the formula
+  would have made. A combination that breaks the accounts is undone.
 - Indicators may declare `better: "higher" | "lower"` and a `threshold`; curves turn green or red.
 - Formulas: `+ - * / ^`, comparisons, `min max exp log abs sqrt if step clamp`, `t` (step index),
   and over a dimension `mean total gini at top_share bottom_share`.
@@ -496,9 +507,22 @@ exports) and identities are left out. Own error, mean absolute, per period (Fran
   year's debt plus the deficit 0.5 to 2.1 points of GDP a year (stock-flow adjustments the
   model does not have; cumulated, 2.2 / 6.1 / 9.8 in the free runs); rate paid on debt 0.1 to
   0.3 point.
-Not done yet: the device in the engine (a computed notion declared given for a scenario, taking
-its observed values instead of its formula, with a residual per accounting identity) — a change
-to the model format, to be designed with Rodolphe before building.
+**Given notions, built 2026-11-29** (design agreed with Rodolphe; see "Model format"). The six
+back-tests open on a scenario `cadre` ("Cadré par les faits"), version 9 (demand-led) and 11
+(supply). Given in value: consumption, private investment, employment, the rate paid on debt,
+and the price rise in the supply variants. Lesson learnt while building, now a rule of the
+generator: **what follows GDP closely is given as a share, not in euros** (import share, share
+of income retained by firms — fed year by year by the scenario's events — and the budget shares).
+Given in euros, taxes, imports and retained income no longer fall when simulated GDP falls, and
+freeing consumption and investment sent GDP 10.6 % off instead of 1.8 %.
+Under `cadre`: GDP lands on the observed GDP in the demand-led models (0.01 %); in the supply
+variants it is 0.3 to 0.7 % off, which is the import formula's own error (the observed share is
+multiplied by a relative-price term, 1 to 1.9 % on imports). Own errors shown in the workbench,
+in % of the notion: consumption 1.1 to 2.1, investment 5 to 14, employment 1.3 to 1.8, price rise
+0.6 to 0.7 point, rate paid on debt 0.2 point. Public debt is not givable (decided: give the
+deficit, let debt cumulate): its gap stays visible, 4 to 5 % in France, 19 % in Germany, where
+debt moved for reasons other than the deficit. Not done: a "debt adjustments" item; nothing
+checks that an identity is not put in a `given` list — the curated lists are the guard.
 Next to test, in this order: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which

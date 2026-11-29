@@ -190,17 +190,54 @@ function originsNow(): Provenance | null {
   origins = null;
   if (runError || ![...Object.values(spec.vars), ...Object.values(spec.stocks)].some((item) => item.observed)) return null;
   try {
-    origins = provenance(spec, { steps: STEPS });
+    origins = provenance(spec, { steps: STEPS, given: spec.given });
   } catch {
     origins = null;
   }
   return origins;
 }
+/**
+ * Cadrage par les faits. Une grandeur « donnée » prend ses valeurs observées à la place de sa formule ;
+ * la formule reste calculée à côté, et l'écart entre les deux est son erreur propre.
+ * Ne peuvent être données que les grandeurs qu'un scénario du modèle sait donner : la liste est choisie
+ * par le modèle, parce qu'une identité comptable ne se donne pas.
+ */
+const givable = () => [...new Set(Object.values(ORIGINAL.scenarios ?? {}).flatMap((sc) => sc.given ?? []))].filter((id) => spec.vars[id] ?? spec.stocks[id]);
+const isGiven = (id: string) => (spec.given ?? []).includes(id);
+const madeBy = (id: string): Float64Array | undefined => (runError ? undefined : result.formula?.[id]);
+function setGiven(ids: string[]) {
+  const before = spec.given;
+  if (ids.length) spec.given = ids;
+  else delete spec.given;
+  rerun();
+  if (runError) {
+    // Les comptes ne tombent plus juste avec cette combinaison : on revient à la précédente.
+    if (before) spec.given = before;
+    else delete spec.given;
+    rerun();
+    return;
+  }
+  activeScenario = null;
+  touch();
+  renderAll();
+}
+const toggleGiven = (id: string) => setGiven(isGiven(id) ? spec.given!.filter((x) => x !== id) : [...(spec.given ?? []), id]);
+/** Le petit interrupteur « donné / calculé » d'une grandeur que le modèle sait donner. */
+function givenSwitch(id: string): HTMLElement | false {
+  if (!givable().includes(id)) return false;
+  const on = isGiven(id);
+  return el("span", { class: "seg small given-switch", role: "group", "aria-label": `${labelOf(id)} : donné ou calculé` },
+    el("button", { type: "button", "aria-pressed": String(on), title: "Prendre les valeurs observées à la place de la formule", onclick: () => on || toggleGiven(id) }, "donné"),
+    el("button", { type: "button", "aria-pressed": String(!on), title: "Rendre la grandeur à sa formule", onclick: () => on && toggleGiven(id) }, "calculé"));
+}
+
 /** Ce qu'il faut dire de l'origine d'une courbe, ou rien si la question ne se pose pas. */
 function originNote(id: string): { given: boolean; text: string; title?: string } | null {
   const known = originsNow();
   const origin = known?.origin[id];
   if (!known || !origin) return null;
+  if (isGiven(id))
+    return { given: true, text: "La courbe suit les valeurs observées, données au modèle à la place de la formule. Le trait fin est ce que la formule aurait rendu avec ces vraies entrées." };
   if (origin === "given")
     return { given: true, text: "La courbe restitue des chiffres fournis au modèle : elle ne dépend d'aucune de ses hypothèses et ne teste rien." };
   if (origin === "given_now") {
@@ -255,6 +292,8 @@ function setScenario(name: string) {
       const p = spec.params[key];
       if (p && !p.over) p.series = { ...p.series, [String(event.at)]: value };
     }
+  if (scenario?.given?.length) spec.given = [...scenario.given];
+  else delete spec.given;
   activeScenario = name;
   rerun();
 }
@@ -1186,11 +1225,13 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
   const origin = ORIGINAL.params[id]?.value;
   const ref = reference.series[id] ?? reference.params[id] ?? (spec.params[id] && origin !== undefined ? new Float64Array(STEPS).fill(origin) : undefined);
   const observed = observedOf(id);
+  const made = isGiven(id) ? madeBy(id) : undefined;
   const percent = isShare(id);
   const W = wide ? 440 : 348, L = 48, R = 14, T = 16, B = 20;
   let lo = Infinity, hi = -Infinity;
   for (const s of ref ? [cur, ref] : [cur]) for (const v of s) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   for (const o of observed) { lo = Math.min(lo, o.value); hi = Math.max(hi, o.value); }
+  if (made) for (const v of made) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   // Face à des valeurs observées, la question n'est plus « mieux ou moins bien que la référence » mais
   // « près ou loin des faits » : la courbe reste neutre, les points parlent.
   const reading = observed.length ? null : readingOf(id);
@@ -1224,6 +1265,7 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
     ...eventSteps().map((step) => svg("line", { class: "evt", x1: px(step), x2: px(step), y1: T, y2: height - B })),
     ref && svg("path", { class: "refl", d: line(ref) }),
     reading?.threshold !== undefined && svg("line", { class: "thr", x1: L, x2: W - R, y1: py(reading.threshold), y2: py(reading.threshold) }),
+    made && svg("path", { class: "made", d: line(made) }),
     ...(reading ? readingParts(id, cur, px, py) : [svg("path", { class: "cur", d: line(cur) })]),
     ...observed.map((o) => svg("circle", { class: "obs", cx: px(o.step), cy: py(o.value), r: 3.2 }, svg("title", {}, `Observé en ${timeLabel(o.step)} : ${show(o.value)}`))),
     svg("circle", { class: `end ${VERDICT_CLASS[final]}`, cx: px(STEPS - 1), cy: py(cur[STEPS - 1]!), r: 4 }),
@@ -1239,7 +1281,7 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
     cross.setAttribute("visibility", "visible");
     tip.hidden = false;
     const seen = observed.find((o) => o.step === t);
-    tip.textContent = `${timeLabel(t)} · ${show(cur[t]!)}` + (seen ? ` · observé ${show(seen.value)}` : "") + (ref ? ` · référence ${show(ref[t]!)}` : "");
+    tip.textContent = `${timeLabel(t)} · ${show(cur[t]!)}` + (made ? ` · la formule ${show(made[t]!)}` : seen ? ` · observé ${show(seen.value)}` : "") + (ref ? ` · référence ${show(ref[t]!)}` : "");
     const left = (px(t) / W) * box.width;
     tip.style.left = left > box.width / 2 ? "" : `${left + 8}px`;
     tip.style.right = left > box.width / 2 ? `${box.width - left + 8}px` : "";
@@ -1256,7 +1298,8 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
       { class: "chart-head" },
       el("button", { class: "name", type: "button", onclick: () => select(id) }, labelOf(id)),
       el("span", { class: "unit" }, unit),
-      from?.given && el("span", { class: "given", title: "Ne dépend d'aucune hypothèse du modèle" }, "donné au modèle"),
+      wide && givenSwitch(id),
+      from?.given && !isGiven(id) && el("span", { class: "given", title: "Ne dépend d'aucune hypothèse du modèle" }, "donné au modèle"),
       final !== 0 && el("span", { class: `verdict ${VERDICT_CLASS[final]}`, title: `En fin de simulation, comparé ${reading!.against}` },
         final > 0 ? "✓ favorable" : "✕ défavorable"),
       removable && el("button", { class: "x", type: "button", "aria-label": `Retirer ${labelOf(id)}`, onclick: () => togglePin(id) }, "×"),
@@ -1265,6 +1308,7 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
     tip,
     // L'écart à l'observé d'une courbe donnée vaut zéro par construction : l'afficher passerait pour une réussite.
     observed.length > 0 && wide && !from?.given && el("p", { class: "gap" }, "Écart moyen à l'observé : ", el("b", {}, observedGap(id, cur, observed))),
+    made && wide && observed.length > 0 && el("p", { class: "gap" }, "Erreur propre de la formule : ", el("b", {}, observedGap(id, made, observed.filter((o) => o.step > 0)))),
     from && el("p", { class: "origin", ...(from.title ? { title: from.title } : {}) }, from.text),
     observed.length > 0 && !removable && !wide && el("p", { class: "note" },
       `Les points sont les ${observed.length > 1 ? `${observed.length} valeurs observées` : "valeurs observées (une seule ici)"}. Écart moyen avec la simulation : ${fmt(observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! - o.value), 0) / observed.length)}.`),
@@ -1857,6 +1901,7 @@ function explanation(node: GraphNode): HTMLElement[] {
   const from = node.kind === "param" ? null : originNote(id);
   return [
     docBox,
+    ...(givable().includes(id) ? [el("p", { class: "origin switch-line" }, "Dans la simulation : ", givenSwitch(id) || "")] : []),
     ...(from ? [el("p", { class: "origin" }, from.given && el("b", {}, "Donné au modèle. "), from.text)] : []),
     el("details", { class: "facts" },
       el("summary", {}, "Comment lire cette fiche"),
@@ -2318,6 +2363,7 @@ function renderResultCharts() {
       // Sur le scénario de référence, les deux courbes se confondent : une seule entrée suffit.
       current.toLowerCase() !== reference.toLowerCase() && el("span", {}, el("i", { class: "ref" }), reference),
       anyObserved && el("span", {}, el("i", { class: "pt" }), "valeurs observées"),
+      themes.some((theme) => theme.items.some(isGiven)) && el("span", {}, el("i", { class: "made" }), "ce que la formule aurait donné"),
       ...(themes.some((theme) => theme.items.some((id) => !observedOf(id).length && readingOf(id)))
         ? [el("span", {}, el("i", { class: "good" }), "favorable"), el("span", {}, el("i", { class: "bad" }), "défavorable")] : [])),
     ...themes.map((theme) =>
@@ -2361,6 +2407,33 @@ function leverRow(id: string): HTMLElement {
   );
 }
 
+/** La liste des grandeurs que le modèle sait donner, chacune avec son interrupteur et son erreur. */
+function framingPanel(): HTMLElement[] {
+  const ids = givable();
+  if (!ids.length || runError) return [];
+  const rows = ids.map((id) => {
+    const observed = observedOf(id).filter((o) => o.step > 0);
+    const series = isGiven(id) ? madeBy(id) : result.series[id];
+    const gap = series && observed.length ? observed.reduce((sum, o) => sum + Math.abs(isShare(id) ? series[o.step]! - o.value : series[o.step]! / o.value - 1), 0) / observed.length : NaN;
+    return { id, gap, text: series && observed.length ? observedGap(id, series, observed) : "–" };
+  });
+  const count = rows.filter((r) => isGiven(r.id)).length;
+  return [
+    el("hr", {}),
+    el("h2", {}, "Cadrage par les faits"),
+    el("p", { class: "framing-count" }, el("b", {}, String(count)), ` grandeur${count > 1 ? "s" : ""} donnée${count > 1 ? "s" : ""} sur ${ids.length} observables`),
+    el("p", { class: "note", style: "margin-top:0" }, "Une grandeur donnée prend ses valeurs observées à la place de sa formule. Le chiffre est l'erreur propre de la formule tant qu'elle est donnée, son écart à l'observé une fois calculée. Décochez pour la rendre au modèle."),
+    el("div", { class: "framing" }, ...rows.map((r) => {
+      const box = el("input", { type: "checkbox", id: `given-${r.id}`, onchange: () => toggleGiven(r.id) });
+      box.checked = isGiven(r.id);
+      return el("div", { class: "framing-row" }, box, el("label", { for: `given-${r.id}` }, labelOf(r.id)), el("span", { class: "framing-gap", title: isGiven(r.id) ? "Erreur propre de la formule" : "Écart à l'observé" }, r.text));
+    })),
+    el("div", { class: "actions", style: "margin-top:10px" },
+      el("button", { class: "btn", type: "button", disabled: count === ids.length, onclick: () => setGiven(ids) }, "Tout donner"),
+      el("button", { class: "btn", type: "button", disabled: count === 0, onclick: () => setGiven([]) }, "Tout libérer")),
+  ];
+}
+
 function renderResults() {
   const guide = spec.guide ?? [spec.description ?? ""];
   const levers = (spec.view?.levers ?? []).filter((id) => spec.params[id] && !spec.params[id]!.over);
@@ -2370,6 +2443,7 @@ function renderResults() {
     el("h2", {}, "Le modèle en bref"),
     el("p", { class: "intro" }, guide[0] ?? ""),
     ...(guide.length > 1 ? [el("details", { class: "more" }, el("summary", {}, "Lire la suite"), ...guide.slice(1).map((text) => el("p", {}, text)))] : []),
+    ...framingPanel(),
     ...(levers.length ? [
       el("hr", {}),
       el("h2", {}, allPolicy ? "Leviers" : mixed ? "Leviers et hypothèses" : "Réglages principaux"),
