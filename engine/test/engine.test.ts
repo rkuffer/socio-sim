@@ -166,7 +166,7 @@ test("every model in models/ compiles, balances and runs under each of its scena
     for (const id of spec.view?.levers ?? []) assert.ok(spec.params[id] && !spec.params[id]!.over, `${file}: lever "${id}" is not a plain parameter`);
     assert.ok(!spec.view?.start || spec.scenarios?.[spec.view.start], `${file}: unknown start scenario`);
     for (const [name, scenario] of Object.entries(spec.scenarios ?? {})) {
-      const { series } = model.run({ steps: spec.view?.steps ?? 120, overrides: scenario.overrides, events: scenario.events });
+      const { series } = model.run({ steps: spec.view?.steps ?? 120, overrides: scenario.overrides, events: scenario.events, given: scenario.given });
       for (const [key, values] of Object.entries(series))
         assert.ok(values.every(Number.isFinite), `${file} / ${name}: ${key} is not finite`);
     }
@@ -717,4 +717,30 @@ test("given or computed: exports are given under real conditions, GDP is compute
   assert.deepEqual(supply.dormant("exterieur.exports"), ["exterieur.export_price_sensitivity"]);
   // With nothing fed, foreign demand is a belief of the model again.
   assert.equal(run("france_2005_offre", "tendances").origin["exterieur.exports"], "computed");
+});
+
+test("given notions take their observed values and keep what the formula would have made", () => {
+  const spec = loadModel(new URL("models/france_2005_offre.json", root));
+  const framed = spec.scenarios!.cadre!;
+  const model = compileModel(spec);
+  const run = (given: string[]) => model.run({ steps: 21, overrides: framed.overrides, events: framed.events, given });
+  const all = run(framed.given!);
+  // Everything observable is given: GDP is the sum of observed components, year after year.
+  for (const [date, seen] of Object.entries(spec.vars["activite.output"]!.observed!))
+    assert.ok(Math.abs(all.series["activite.output"]![Number(date) - 2005]! / seen - 1) < 1e-3, `GDP ${date}`);
+  const seen2015 = spec.vars["menages.consumption"]!.observed!["2015"]!;
+  assert.equal(all.series["menages.consumption"]![10], seen2015);
+  // The formula's own result is kept aside, and differs from the observed value.
+  assert.ok(Math.abs(all.formula["menages.consumption"]![10]! - seen2015) > 1);
+  assert.deepEqual(Object.keys(all.formula).sort(), [...framed.given!].sort());
+  // Freeing one notion hands it back to its formula, and what reads it follows.
+  const freed = run(framed.given!.filter((id) => id !== "menages.consumption"));
+  assert.ok(Math.abs(freed.series["menages.consumption"]![10]! - seen2015) > 1);
+  assert.ok(Math.abs(freed.series["activite.output"]![10]! - all.series["activite.output"]![10]!) > 1);
+  assert.equal(freed.formula["menages.consumption"], undefined);
+  // What cannot be given: a notion without observed values, a stock held by a sector.
+  assert.throws(() => run(["menages.wealth"]), /pas de valeurs observées/);
+  const held = structuredClone(spec);
+  held.stocks["dette.debt_home"]!.observed = { "2010": 1000 };
+  assert.throws(() => compileModel(held).run({ steps: 21, given: ["dette.debt_home"] }), /détenu ou dû/);
 });

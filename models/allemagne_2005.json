@@ -1,6 +1,6 @@
 {
   "name": "allemagne_2005",
-  "version": 8,
+  "version": 9,
   "title": "Allemagne 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Allemagne recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -11,7 +11,8 @@
   "guide": [
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2005) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
-    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
+    "Le scénario « Cadré par les faits » est le point de départ : tout ce qui est observable (consommation, investissement, emploi, importations, budgets) est donné au modèle à la place de ses formules. Chaque carte montre alors, en trait fin, ce que la formule aurait donné avec de vraies entrées : c'est son erreur propre. L'interrupteur « donné / calculé » d'une grandeur la rend à sa formule ; on voit aussitôt ce que le modèle perd.",
+    "Le scénario « Conditions réelles » libère tout. Il donne seulement au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     "Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de 24 % au départ à 27 % en 2019, puis 30 % en 2022 avec la flambée de l'énergie, et 27,6 % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2005 prolongées » ne lui donne rien : la politique de 2005 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
     "Le PIB et ses composantes, les comptes publics, la dette et la population active viennent de la Banque mondiale et d'Eurostat. Restent posés faute de source lue : le taux d'épargne des ménages, les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt à dix ans viennent de : Eurostat, moyenne annuelle. Le détail est dans data/france_observed.json.",
@@ -84,7 +85,7 @@
       "entreprises.rate_effect",
       "activite.expectation_time"
     ],
-    "start": "reel",
+    "start": "cadre",
     "reference_label": "tendances de 2005 prolongées",
     "money_unit": "Md€",
     "flow_note": "en milliards d'euros par an"
@@ -201,6 +202,32 @@
             "2024": 0.034,
             "2025": 0.037
           }
+        },
+        "employment": {
+          "observed": {
+            "2005": 36.53,
+            "2006": 37.408,
+            "2007": 38.145,
+            "2008": 38.662,
+            "2009": 38.528,
+            "2010": 38.913,
+            "2011": 39.045,
+            "2012": 39.52,
+            "2013": 39.937,
+            "2014": 40.338,
+            "2015": 40.724,
+            "2016": 41.348,
+            "2017": 41.751,
+            "2018": 42.137,
+            "2019": 42.591,
+            "2020": 41.69,
+            "2021": 41.727,
+            "2022": 42.194,
+            "2023": 42.427,
+            "2024": 42.313,
+            "2025": 41.933
+          },
+          "observed_doc": "Déduit : la population active du modèle, moins la part au chômage observée."
         }
       }
     },
@@ -295,7 +322,59 @@
         },
         "retained_share": 0.12544,
         "capital_ratio": 3.07,
-        "depreciation": 0.0247
+        "depreciation": 0.0247,
+        "investment": {
+          "observed": {
+            "2005": 384.4,
+            "2006": 426.6,
+            "2007": 471.5,
+            "2008": 479.4,
+            "2009": 383.5,
+            "2010": 442.4,
+            "2011": 513.7,
+            "2012": 476.0,
+            "2013": 497.4,
+            "2014": 531.1,
+            "2015": 528.3,
+            "2016": 551.8,
+            "2017": 606.8,
+            "2018": 652.5,
+            "2019": 660.7,
+            "2020": 645.2,
+            "2021": 729.2,
+            "2022": 812.6,
+            "2023": 805.2,
+            "2024": 790.9,
+            "2025": 823.7
+          },
+          "observed_doc": "Déduit : ce qui reste du PIB une fois retirés la consommation, les dépenses publiques et le solde des échanges. Il contient donc le logement, les variations de stocks et l'écart statistique."
+        },
+        "retained": {
+          "observed": {
+            "2005": 291.7,
+            "2006": 298.6,
+            "2007": 320.7,
+            "2008": 312.8,
+            "2009": 265.4,
+            "2010": 369.9,
+            "2011": 339.4,
+            "2012": 312.8,
+            "2013": 329.7,
+            "2014": 356.0,
+            "2015": 369.6,
+            "2016": 383.0,
+            "2017": 409.8,
+            "2018": 379.8,
+            "2019": 399.7,
+            "2020": 451.6,
+            "2021": 518.2,
+            "2022": 496.6,
+            "2023": 536.9,
+            "2024": 499.4,
+            "2025": 488.5
+          },
+          "observed_doc": "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés."
+        }
       }
     },
     "etat": {
@@ -348,6 +427,84 @@
             "2024": 0.028,
             "2025": 0.03
           }
+        },
+        "public_spending": {
+          "observed": {
+            "2005": 491.6,
+            "2006": 503.9,
+            "2007": 513.8,
+            "2008": 536.6,
+            "2009": 564.5,
+            "2010": 580.5,
+            "2011": 593.9,
+            "2012": 607.9,
+            "2013": 631.8,
+            "2014": 653.6,
+            "2015": 679.5,
+            "2016": 712.0,
+            "2017": 740.8,
+            "2018": 771.4,
+            "2019": 813.1,
+            "2020": 873.6,
+            "2021": 922.9,
+            "2022": 984.2,
+            "2023": 1028.0,
+            "2024": 1091.5,
+            "2025": 1163.0
+          },
+          "observed_doc": "Consommation et investissement des administrations publiques. Source : Banque mondiale."
+        },
+        "transfers": {
+          "observed": {
+            "2005": 535.0,
+            "2006": 530.2,
+            "2007": 525.4,
+            "2008": 544.7,
+            "2009": 575.2,
+            "2010": 614.3,
+            "2011": 582.2,
+            "2012": 590.4,
+            "2013": 610.8,
+            "2014": 627.3,
+            "2015": 651.0,
+            "2016": 679.3,
+            "2017": 709.3,
+            "2018": 730.1,
+            "2019": 769.3,
+            "2020": 867.7,
+            "2021": 922.2,
+            "2022": 926.1,
+            "2023": 964.8,
+            "2024": 1010.2,
+            "2025": 1057.8
+          },
+          "observed_doc": "Déduit : les dépenses publiques totales, moins la consommation et l'investissement publics, moins les intérêts."
+        },
+        "taxes": {
+          "observed": {
+            "2005": 1011.7,
+            "2006": 1056.6,
+            "2007": 1110.7,
+            "2008": 1143.4,
+            "2009": 1125.5,
+            "2010": 1143.1,
+            "2011": 1221.0,
+            "2012": 1261.1,
+            "2013": 1298.2,
+            "2014": 1350.2,
+            "2015": 1401.5,
+            "2016": 1465.6,
+            "2017": 1529.2,
+            "2018": 1597.8,
+            "2019": 1657.6,
+            "2020": 1612.9,
+            "2021": 1749.1,
+            "2022": 1864.2,
+            "2023": 1935.0,
+            "2024": 2028.1,
+            "2025": 2138.0
+          },
+          "observed_doc": "Les recettes publiques. Source : Eurostat."
         }
       }
     },
@@ -455,6 +612,32 @@
             "2024": 45.9,
             "2025": 49.0
           }
+        },
+        "apparent_rate": {
+          "observed": {
+            "2005": 0.04068,
+            "2006": 0.04047,
+            "2007": 0.04181,
+            "2008": 0.04095,
+            "2009": 0.03613,
+            "2010": 0.03015,
+            "2011": 0.03154,
+            "2012": 0.02873,
+            "2013": 0.02338,
+            "2014": 0.02135,
+            "2015": 0.01952,
+            "2016": 0.01737,
+            "2017": 0.01618,
+            "2018": 0.01524,
+            "2019": 0.01354,
+            "2020": 0.00954,
+            "2021": 0.00871,
+            "2022": 0.01094,
+            "2023": 0.0141,
+            "2024": 0.01704,
+            "2025": 0.01722
+          },
+          "observed_doc": "Déduit : les intérêts versés dans l'année, rapportés à la dette de fin d'année."
         }
       }
     },
@@ -540,6 +723,282 @@
     }
   },
   "scenarios": {
+    "cadre": {
+      "label": "Cadré par les faits",
+      "overrides": {},
+      "events": [
+        {
+          "at": 2005,
+          "set": {
+            "inflation": 0.0044,
+            "activite.labor_growth": 0.0136,
+            "exterieur.world_growth": 0.1264,
+            "etat.tax_share": 0.435,
+            "etat.spending_share": 0.2114,
+            "etat.transfer_share": 0.2085,
+            "dette.base_rate": 0.0335
+          }
+        },
+        {
+          "at": 2006,
+          "set": {
+            "inflation": 0.0184,
+            "activite.labor_growth": 0.0024,
+            "exterieur.world_growth": 0.0742,
+            "etat.tax_share": 0.4355,
+            "etat.spending_share": 0.212,
+            "etat.transfer_share": 0.2033,
+            "dette.base_rate": 0.0376
+          }
+        },
+        {
+          "at": 2007,
+          "set": {
+            "inflation": 0.0095,
+            "activite.labor_growth": 0.0001,
+            "exterieur.world_growth": 0.0168,
+            "etat.tax_share": 0.4369,
+            "etat.spending_share": 0.2109,
+            "etat.transfer_share": 0.1989,
+            "dette.base_rate": 0.0422
+          }
+        },
+        {
+          "at": 2008,
+          "set": {
+            "inflation": 0.0197,
+            "activite.labor_growth": 0.0006,
+            "exterieur.world_growth": -0.1858,
+            "etat.tax_share": 0.4416,
+            "etat.spending_share": 0.2173,
+            "etat.transfer_share": 0.2061,
+            "dette.base_rate": 0.0398
+          }
+        },
+        {
+          "at": 2009,
+          "set": {
+            "inflation": 0.007,
+            "activite.labor_growth": 0.0009,
+            "exterieur.world_growth": 0.1612,
+            "etat.tax_share": 0.4513,
+            "etat.spending_share": 0.2231,
+            "etat.transfer_share": 0.2122,
+            "dette.base_rate": 0.0322
+          }
+        },
+        {
+          "at": 2010,
+          "set": {
+            "inflation": 0.0123,
+            "activite.labor_growth": -0.0081,
+            "exterieur.world_growth": 0.0952,
+            "etat.tax_share": 0.4371,
+            "etat.spending_share": 0.2267,
+            "etat.transfer_share": 0.2264,
+            "dette.base_rate": 0.0274
+          }
+        },
+        {
+          "at": 2011,
+          "set": {
+            "inflation": 0.0144,
+            "activite.labor_growth": 0.0058,
+            "exterieur.world_growth": 0.0302,
+            "etat.tax_share": 0.4445,
+            "etat.spending_share": 0.2301,
+            "etat.transfer_share": 0.2141,
+            "dette.base_rate": 0.0261
+          }
+        },
+        {
+          "at": 2012,
+          "set": {
+            "inflation": 0.02,
+            "activite.labor_growth": 0.0099,
+            "exterieur.world_growth": -0.02,
+            "etat.tax_share": 0.4505,
+            "etat.spending_share": 0.2299,
+            "etat.transfer_share": 0.213,
+            "dette.base_rate": 0.015
+          }
+        },
+        {
+          "at": 2013,
+          "set": {
+            "inflation": 0.019,
+            "activite.labor_growth": 0.0065,
+            "exterieur.world_growth": 0.0225,
+            "etat.tax_share": 0.4529,
+            "etat.spending_share": 0.2311,
+            "etat.transfer_share": 0.2132,
+            "dette.base_rate": 0.0157
+          }
+        },
+        {
+          "at": 2014,
+          "set": {
+            "inflation": 0.0174,
+            "activite.labor_growth": 0.0057,
+            "exterieur.world_growth": 0.0391,
+            "etat.tax_share": 0.4524,
+            "etat.spending_share": 0.2322,
+            "etat.transfer_share": 0.2133,
+            "dette.base_rate": 0.0116
+          }
+        },
+        {
+          "at": 2015,
+          "set": {
+            "inflation": 0.0125,
+            "activite.labor_growth": 0.01,
+            "exterieur.world_growth": -0.0006,
+            "etat.tax_share": 0.454,
+            "etat.spending_share": 0.235,
+            "etat.transfer_share": 0.2163,
+            "dette.base_rate": 0.005
+          }
+        },
+        {
+          "at": 2016,
+          "set": {
+            "inflation": 0.0148,
+            "activite.labor_growth": 0.0064,
+            "exterieur.world_growth": 0.0427,
+            "etat.tax_share": 0.4587,
+            "etat.spending_share": 0.2398,
+            "etat.transfer_share": 0.2209,
+            "dette.base_rate": 0.0009
+          }
+        },
+        {
+          "at": 2017,
+          "set": {
+            "inflation": 0.0187,
+            "activite.labor_growth": 0.0051,
+            "exterieur.world_growth": 0.0188,
+            "etat.tax_share": 0.4588,
+            "etat.spending_share": 0.2434,
+            "etat.transfer_share": 0.2257,
+            "dette.base_rate": 0.0032
+          }
+        },
+        {
+          "at": 2018,
+          "set": {
+            "inflation": 0.0201,
+            "activite.labor_growth": 0.0085,
+            "exterieur.world_growth": 0.0062,
+            "etat.tax_share": 0.4653,
+            "etat.spending_share": 0.2465,
+            "etat.transfer_share": 0.2268,
+            "dette.base_rate": 0.004
+          }
+        },
+        {
+          "at": 2019,
+          "set": {
+            "inflation": 0.0176,
+            "activite.labor_growth": -0.0138,
+            "exterieur.world_growth": -0.1163,
+            "etat.tax_share": 0.4686,
+            "etat.spending_share": 0.2516,
+            "etat.transfer_share": 0.232,
+            "dette.base_rate": -0.0025
+          }
+        },
+        {
+          "at": 2020,
+          "set": {
+            "inflation": 0.027,
+            "activite.labor_growth": -0.0021,
+            "exterieur.world_growth": 0.1329,
+            "etat.tax_share": 0.4674,
+            "etat.spending_share": 0.2683,
+            "etat.transfer_share": 0.259,
+            "dette.base_rate": -0.0051,
+            "menages.consumption_restraint": 0.0605,
+            "activite.idle_share": 0.0293
+          }
+        },
+        {
+          "at": 2021,
+          "set": {
+            "inflation": 0.0641,
+            "activite.labor_growth": 0.0064,
+            "exterieur.world_growth": 0.0985,
+            "etat.tax_share": 0.475,
+            "etat.spending_share": 0.2755,
+            "etat.transfer_share": 0.2684,
+            "dette.base_rate": -0.0037,
+            "menages.consumption_restraint": 0.0471,
+            "activite.idle_share": 0.0216
+          }
+        },
+        {
+          "at": 2022,
+          "set": {
+            "inflation": 0.0669,
+            "activite.labor_growth": 0.0048,
+            "exterieur.world_growth": -0.071,
+            "etat.tax_share": 0.4673,
+            "etat.spending_share": 0.2733,
+            "etat.transfer_share": 0.2511,
+            "dette.base_rate": 0.0114,
+            "menages.consumption_restraint": 0,
+            "activite.idle_share": 0
+          }
+        },
+        {
+          "at": 2023,
+          "set": {
+            "inflation": 0.0311,
+            "activite.labor_growth": 0.0007,
+            "exterieur.world_growth": -0.0417,
+            "etat.tax_share": 0.4586,
+            "etat.spending_share": 0.2653,
+            "etat.transfer_share": 0.2431,
+            "dette.base_rate": 0.0243
+          }
+        },
+        {
+          "at": 2024,
+          "set": {
+            "inflation": 0.0301,
+            "activite.labor_growth": -0.0058,
+            "exterieur.world_growth": -0.0225,
+            "etat.tax_share": 0.4685,
+            "etat.spending_share": 0.2719,
+            "etat.transfer_share": 0.2451,
+            "dette.base_rate": 0.0232
+          }
+        },
+        {
+          "at": 2025,
+          "set": {
+            "inflation": 0.0301,
+            "activite.labor_growth": -0.0058,
+            "exterieur.world_growth": -0.0225,
+            "etat.tax_share": 0.4783,
+            "etat.spending_share": 0.2818,
+            "etat.transfer_share": 0.2492,
+            "dette.base_rate": 0.0259
+          }
+        }
+      ],
+      "given": [
+        "menages.consumption",
+        "entreprises.investment",
+        "entreprises.retained",
+        "activite.employment",
+        "exterieur.imports",
+        "exterieur.exports",
+        "etat.public_spending",
+        "etat.transfers",
+        "etat.taxes",
+        "dette.apparent_rate"
+      ]
+    },
     "reel": {
       "label": "Conditions réelles",
       "overrides": {},

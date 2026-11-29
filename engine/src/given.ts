@@ -30,6 +30,8 @@ export interface ProvenanceOptions {
   steps: number;
   overrides?: Record<string, number>;
   events?: EventSpec[];
+  /** Les grandeurs déclarées données dans le scénario : elles le sont, sans expérience. */
+  given?: string[];
 }
 
 const SHIFT = 0.9; // les croyances non nulles sont réduites de 10 %
@@ -61,12 +63,12 @@ export function provenance(spec: ModelSpec, options: ProvenanceOptions): Provena
       else if (p.value !== undefined) p.value = move(p.value);
     }
     try {
-      return compileModel(copy).run({ steps: options.steps, overrides, events: options.events }).series;
+      return compileModel(copy).run({ steps: options.steps, overrides, events: options.events, given: options.given }).series;
     } catch {
       return null; // un réglage décalé peut rendre le modèle insoluble : on ne conclut alors rien
     }
   };
-  const reference = base.run({ steps: options.steps, overrides: options.overrides, events: options.events }).series;
+  const reference = base.run({ steps: options.steps, overrides: options.overrides, events: options.events, given: options.given }).series;
   const moved = (other: Record<string, Float64Array> | null, id: string) => {
     if (!other) return true;
     const a = reference[id]!, b = other[id]!;
@@ -78,6 +80,7 @@ export function provenance(spec: ModelSpec, options: ProvenanceOptions): Provena
   const origin: Record<string, Origin> = {};
   for (const id of Object.keys(reference))
     origin[id] = !beliefs.length || moved(tilted, id) ? "computed" : moved(woken, id) ? "given_now" : "given";
+  for (const id of options.given ?? []) origin[id] = "given";
 
   const parents = new Map<string, string[]>();
   for (const e of edges) parents.set(e.to, [...(parents.get(e.to) ?? []), e.from]);
@@ -106,7 +109,7 @@ export function provenance(spec: ModelSpec, options: ProvenanceOptions): Provena
     dormant: (id) => climb(id, Infinity, () => false, (n) => beliefs.includes(n) && isZero(n)).filter((belief) => {
       const overrides = { ...options.overrides, [belief]: WAKE };
       try {
-        return moved(base.run({ steps: options.steps, overrides, events: options.events }).series, id);
+        return moved(base.run({ steps: options.steps, overrides, events: options.events, given: options.given }).series, id);
       } catch {
         return false;
       }

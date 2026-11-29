@@ -29,6 +29,8 @@ export interface Reading {
    * la courbe simulée pour juger le modèle ; elles n'entrent pas dans le calcul.
    */
   observed?: Record<string, number>;
+  /** D'où viennent les valeurs observées, quand elles sont déduites d'autres séries plutôt que lues. */
+  observed_doc?: string;
 }
 
 /**
@@ -195,11 +197,16 @@ export interface ModelSpec {
    */
   open_sectors?: string[];
   /**
+   * Les grandeurs données en ce moment : le réglage courant, que l'atelier modifie et qu'un scénario
+   * remplace par sa propre liste. `run()` s'en sert quand on ne lui en passe pas.
+   */
+  given?: string[];
+  /**
    * Un scénario règle des paramètres (`overrides`, qui prennent effet à la date
    * `from` de chaque paramètre, ou dès le départ) et peut programmer des
    * changements datés (`events`).
    */
-  scenarios?: Record<string, { label?: string; overrides: Record<string, number>; events?: EventSpec[] }>;
+  scenarios?: Record<string, { label?: string; overrides: Record<string, number>; events?: EventSpec[]; given?: string[] }>;
 }
 
 export class ModelError extends Error {}
@@ -227,6 +234,11 @@ export interface RunResult {
   groups: Record<string, Float64Array[]>;
   /** Pour les paramètres qui changent au cours du temps : leur valeur à chaque pas. */
   params: Record<string, Float64Array>;
+  /**
+   * Pour les grandeurs données : ce que leur formule aurait rendu à chaque pas, nourrie des valeurs
+   * effectivement utilisées. L'écart avec `series` est l'erreur propre de la formule.
+   */
+  formula: Record<string, Float64Array>;
 }
 
 export interface GraphNode {
@@ -256,6 +268,13 @@ export interface RunOptions {
   events?: EventSpec[];
   /** Limite les séries enregistrées ; par défaut, toutes. */
   record?: string[];
+  /**
+   * Grandeurs données : variables ou stocks qui prennent leur valeur observée (`observed`) à la place
+   * de leur formule, aux dates où elle existe. Aux autres dates, la formule reprend la main.
+   * Une identité comptable ne se donne pas : on donne ses termes. Un stock détenu ou dû par un
+   * secteur non plus : sa variation ne correspondrait plus aux flux.
+   */
+  given?: string[];
 }
 
 export interface CompiledModel {
@@ -354,6 +373,18 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     }
   };
   for (const [name, sc] of Object.entries(spec.scenarios ?? {})) checkEvents(`scenarios.${name}`, sc.events);
+  const checkGiven = (where: string, given: string[] | undefined) => {
+    for (const name of given ?? []) {
+      const item = spec.vars[name] ?? spec.stocks[name];
+      if (!item) throw new ModelError(`${where} : "${name}" n'est ni une variable ni un stock`);
+      if (!Object.keys(item.observed ?? {}).length) throw new ModelError(`${where} : "${name}" n'a pas de valeurs observées à donner`);
+      if (item.over) throw new ModelError(`${where} : "${name}" est détaillée par tranche et ne peut pas être donnée`);
+      const stock = spec.stocks[name];
+      if (stock && (stock.holder || stock.issuer))
+        throw new ModelError(`${where} : "${name}" est détenu ou dû par un secteur ; donnez plutôt les flux qui le font varier`);
+    }
+  };
+  for (const [name, sc] of Object.entries(spec.scenarios ?? {})) checkGiven(`scenarios.${name}.given`, sc.given);
 
   // Une place par nom ; un nom ne peut être déclaré qu'une fois, toutes sections confondues.
   const places = new Map<string, Place>([[TIME, { slot: 0, dim: null }]]);
@@ -427,7 +458,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
 
   const varFns = order.map((n) => {
     const place = places.get(n)!;
-    return { ...place, fn: compileFor(`vars.${n}`, varAst.get(n)!, place.dim) };
+    return { ...place, name: n, fn: compileFor(`vars.${n}`, varAst.get(n)!, place.dim) };
   });
 
   // --- stocks ---
@@ -442,6 +473,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     checkReads(`stocks.${n}.delta`, owner.get(n), stockDeltaAst.get(n)!);
     return {
       ...place,
+      name: n,
       init: compileFor(`stocks.${n}.init`, initAst, place.dim, true),
       delta: compileFor(`stocks.${n}.delta`, stockDeltaAst.get(n)!, place.dim),
     };
@@ -468,6 +500,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
 
   function run(options: RunOptions = {}): RunResult {
     const steps = options.steps ?? 120;
+    const givenNow = options.given ?? spec.given;
     const ctx: Ctx = { s: new Float64Array(scalars), v: columns.map((dim) => new Float64Array(sizeOf(dim))) };
 
     for (const name of Object.keys(options.overrides ?? {}))
@@ -553,6 +586,21 @@ export function compileModel(spec: ModelSpec): CompiledModel {
       };
     });
 
+    // --- grandeurs données ---
+    checkGiven("given", givenNow);
+    const formula: Record<string, Float64Array> = {};
+    const fed = new Map<string, { seen: Float64Array; made: Float64Array }>();
+    for (const name of givenNow ?? []) {
+      const seen = new Float64Array(steps).fill(NaN);
+      for (const [date, value] of Object.entries((spec.vars[name] ?? spec.stocks[name])!.observed!)) {
+        const step = stepOf(spec, Number(date));
+        if (Number.isInteger(step) && step >= 0 && step < steps) seen[step] = value;
+      }
+      fed.set(name, { seen, made: (formula[name] = new Float64Array(steps)) });
+    }
+    const fedVars = varFns.map((v) => fed.get(v.name));
+    const fedStocks = stockFns.map((s) => fed.get(s.name));
+
     const net = new Map<string, number>();
     const gross = new Map<string, number>();
     const scalarDeltas = new Float64Array(stockFns.length);
@@ -562,9 +610,24 @@ export function compileModel(spec: ModelSpec): CompiledModel {
       ctx.s[0] = t;
       for (const p of timelines) ctx.s[p.slot] = p.values[t]!;
       for (const f of fills) if (f.step === t) ctx.v[f.slot]!.fill(f.value);
-      for (const v of varFns) {
+      // Un stock donné arrive tel que l'année précédente l'a laissé : c'est ce que sa formule prédisait.
+      for (let k = 0; k < stockFns.length; k++) {
+        const given = fedStocks[k];
+        if (!given) continue;
+        given.made[t] = ctx.s[stockFns[k]!.slot]!;
+        if (!Number.isNaN(given.seen[t]!)) ctx.s[stockFns[k]!.slot] = given.seen[t]!;
+      }
+      for (let k = 0; k < varFns.length; k++) {
+        const v = varFns[k]!;
         if (!v.dim) ctx.s[v.slot] = v.fn(ctx, 0);
         else for (let i = 0, col = ctx.v[v.slot]!; i < col.length; i++) col[i] = v.fn(ctx, i);
+        // Une variable donnée garde trace de ce que sa formule a rendu, puis cède la place à l'observé :
+        // tout ce qui est calculé après elle lit la valeur observée.
+        const given = fedVars[k];
+        if (given) {
+          given.made[t] = ctx.s[v.slot]!;
+          if (!Number.isNaN(given.seen[t]!)) ctx.s[v.slot] = given.seen[t]!;
+        }
       }
 
       // Euler simultané : toutes les variations sont calculées avant de toucher aux stocks.
@@ -606,7 +669,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
         else for (let i = 0, col = ctx.v[s.slot]!; i < out.length; i++) col[i] = col[i]! + out[i]!;
       }
     }
-    return { steps, series, groups, params: paramSeries };
+    return { steps, series, groups, params: paramSeries, formula };
   }
 
   function graph() {

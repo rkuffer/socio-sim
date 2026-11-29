@@ -118,6 +118,22 @@ events = [{"at": y, "set": {
     "dette.base_rate": r4(RATE[y] / 100),
     **({"menages.consumption_restraint": r4(LOCKDOWN.get(y, 0)), "activite.idle_share": r4(IDLE.get(y, 0))} if y in (2020, 2021, 2022) else {})}} for y in YEARS]
 
+# Scénario « Cadré par les faits » : tout ce qui est observable est donné au modèle à la place de ses formules.
+# Il faut donc une valeur observée pour chaque grandeur, dans le sens que le modèle lui donne.
+SAVING = S("household_saving_rate_pct")
+INVEST = {y: GDP[y] - C[y] - GC[y] - GI[y] - X[y] + M[y] for y in YEARS}                 # ce qui reste du PIB
+SPENDING = {y: GC[y] + GI[y] for y in YEARS}
+TAXES = {y: REV[y] / 100 * GDP[y] for y in YEARS}
+TRANSFERS = {y: SPEND[y] / 100 * GDP[y] - SPENDING[y] - INT[y] for y in YEARS}
+EMPLOYED = {y: lf[y] * (1 - U[y] / 100) for y in YEARS}                                  # avec la population active du modèle
+# Ce que les entreprises gardent : ce qu'il faut pour que le revenu disponible soit celui qu'on déduit de la
+# consommation et du taux d'épargne observés.
+RETAINED = {y: GDP[y] + TRANSFERS[y] + INT[y] * (1 - FOREIGN) - TAXES[y] - C[y] / (1 - SAVING[y] / 100) for y in YEARS if y in SAVING}
+APPARENT = {y: INT[y] / DEBT[y] for y in YEARS}
+GIVEN = ["menages.consumption", "entreprises.investment", "entreprises.retained", "activite.employment", "exterieur.imports", "exterieur.exports",
+         "etat.public_spending", "etat.transfers", "etat.taxes", "dette.apparent_rate"]
+SEEN = lambda series, doc, nd=1: {"observed": {str(y): round(v, nd) for y, v in series.items()}, "observed_doc": doc}
+
 # Variante de diagnostic : on donne aussi au modèle la part importée observée, qu'il ne sait pas expliquer.
 events_trade = [{"at": e["at"], "set": {**e["set"], "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]
 
@@ -128,7 +144,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 8,
+  "version": 9,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -136,7 +152,8 @@ model = {
   "guide": [
     "C'est un test, pas une prévision. Les six blocs sont exactement ceux du modèle France : aucune formule n'a été changée. Seuls le point de départ (les comptes de 2010) et les conditions extérieures diffèrent.",
     "Les points sur les courbes sont les valeurs observées. La fiche de chaque indicateur donne l'écart moyen entre la simulation et ces points.",
-    "Le scénario « Conditions réelles » donne au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
+    "Le scénario « Cadré par les faits » est le point de départ : tout ce qui est observable (consommation, investissement, emploi, importations, budgets) est donné au modèle à la place de ses formules. Chaque carte montre alors, en trait fin, ce que la formule aurait donné avec de vraies entrées : c'est son erreur propre. L'interrupteur « donné / calculé » d'une grandeur la rend à sa formule ; on voit aussitôt ce que le modèle perd.",
+    "Le scénario « Conditions réelles » libère tout. Il donne seulement au modèle, année après année, ce qu'il ne cherche pas à expliquer : la hausse des prix, la population active, la demande étrangère, les taux d'intérêt, les choix budgétaires effectivement faits (recettes, dépenses, prestations), et, pour les confinements de 2020 et 2021, la consommation empêchée et les emplois maintenus sans activité. Le modèle doit alors retrouver le reste : la consommation, l'investissement, les importations, le PIB, le chômage, le déficit et la dette.",
     f"Le modèle suppose qu'une part fixe de la demande est importée. C'est faux sur la période : cette part est passée de {fr(share(START))} % au départ à {fr(share(2019))} % en 2019, puis {fr(share(2022))} % en 2022 avec la flambée de l'énergie, et {fr(share(2025), 1)} % en 2025. Le scénario « Conditions réelles, part importée comprise » la lui donne aussi : il sert à voir ce qui reste à expliquer une fois le commerce extérieur mis de côté.",
     "Le scénario « Tendances de 2010 prolongées » ne lui donne rien : la politique de 2010 est maintenue et tout croît à son rythme moyen. C'est la simulation de référence, en pointillés.",
     "Le PIB et ses composantes, les comptes publics, la dette, le taux d'épargne et la population active viennent SRC_ALL. Restent posés faute de source lue : les indemnités de chômage, la part de la dette détenue à l'étranger, la position extérieure. Les taux d'intérêt à dix ans viennent de : SRC_RATE. Le détail est dans data/france_observed.json.",
@@ -152,7 +169,7 @@ model = {
              {"label": "Échanges avec l'étranger", "items": ["exterieur.exports", "exterieur.imports", "exterieur.trade_ratio"]}],
            # Les budgets sont donnés année par année : les régler n'aurait pas de sens. On met sous la main les croyances du modèle.
            "levers": ["menages.consumption_wealth", "entreprises.investment_speed", "entreprises.rate_effect", "activite.expectation_time"],
-           "start": "reel", "reference_label": "tendances de 2010 prolongées", "money_unit": "Md€", "flow_note": base["view"]["flow_note"]},
+           "start": "cadre", "reference_label": "tendances de 2010 prolongées", "money_unit": "Md€", "flow_note": base["view"]["flow_note"]},
   "sectors": base["sectors"],
   "params": {
     "inflation": {**base["params"]["inflation"], "value": r4(inflation), "doc": "La hausse annuelle des prix du PIB. La valeur de départ est la moyenne observée de 2010 à 2025 ; le scénario « Conditions réelles » donne la hausse de chaque année."},
@@ -165,7 +182,8 @@ model = {
       "employment_0": P(round(E0, 2), "Emploi en 2010", "Le nombre de personnes en emploi en 2010, en millions, mesuré comme dans le modèle 2025 : l'emploi de 2025 ramené à 2010 selon l'évolution observée." if P_["emploi_2025"] else "Le nombre de personnes en emploi en 2010, en millions : la population active moins les chômeurs. Source : SRC_NA."),
       "labor_growth": r4(labor), "unemployment_ref": P(u0, "Chômage de référence", "Le taux de chômage de 2010. Il sert à définir le PIB potentiel."),
       "expected_growth_0": P(r4(trend), "Croissance attendue en 2010", "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient. Posé égal à la moyenne observée de 2010 à 2025."),
-      "output": {"observed": obs(GDP)}, "unemployment_rate": {"observed": obs(U, 0.01, 3)}}},
+      "output": {"observed": obs(GDP)}, "unemployment_rate": {"observed": obs(U, 0.01, 3)},
+      "employment": SEEN(EMPLOYED, "Déduit : la population active du modèle, moins la part au chômage observée.", 3)}},
     "menages": {"use": "blocks/france/menages", "inputs": base["modules"]["menages"]["inputs"], "with": {
       "income_0": P(round(YD, 1), "Revenu disponible des ménages en 2010", "Déduit de la consommation de 2010 et du taux d'épargne SRC_SAVING."),
       "consumption_income": r4(c_y), "consumption": {"observed": obs(C)},
@@ -173,19 +191,25 @@ model = {
       "saving_rate": {"observed": {str(y): round(v / 100, 4) for y, v in S("household_saving_rate_pct").items() if y >= START}}}},
     "entreprises": {"use": "blocks/france/entreprises", "inputs": base["modules"]["entreprises"]["inputs"], "with": {
       "firm_debt_0": P(round(firm_debt, 1), "Créances des ménages sur les entreprises fin 2010", "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."),
-      "retained_share": round(R / Y, 5), "capital_ratio": round(kappa, 3), "depreciation": r4(dep)}},
+      "retained_share": round(R / Y, 5), "capital_ratio": round(kappa, 3), "depreciation": r4(dep),
+      "investment": SEEN(INVEST, "Déduit : ce qui reste du PIB une fois retirés la consommation, les dépenses publiques et le solde des échanges. Il contient donc le logement, les variations de stocks et l'écart statistique."),
+      "retained": SEEN(RETAINED, "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés.")}},
     "etat": {"use": "blocks/france/etat", "inputs": base["modules"]["etat"]["inputs"], "with": {
       "spending_share": {"value": r4(spend_share[START]), "from": START + 1}, "transfer_share": {"value": r4(transfer_share[START]), "from": START + 1},
       "tax_share": {"value": r4(REV[START] / 100), "from": START + 1},
       "benefit_0": P(round(b0, 2), "Indemnité moyenne par chômeur en 2010", f"En milliers d'euros par an. Ordre de grandeur posé : {BENEFITS:.0f} milliards d'indemnités cette année-là."),
-      "deficit_ratio": {"observed": obs(DEF, 0.01, 3)}}},
+      "deficit_ratio": {"observed": obs(DEF, 0.01, 3)},
+      "public_spending": SEEN(SPENDING, "Consommation et investissement des administrations publiques. Source : SRC_NA."),
+      "transfers": SEEN(TRANSFERS, "Déduit : les dépenses publiques totales, moins la consommation et l'investissement publics, moins les intérêts."),
+      "taxes": SEEN(TAXES, "Les recettes publiques. Source : SRC_PUB.")}},
     "dette": {"use": "blocks/france/dette", "inputs": base["modules"]["dette"]["inputs"], "with": {
       "debt_0": P(DEBT[START], "Dette publique fin 2010", f"Ce que les administrations publiques devaient fin 2010 : {DEBT_PCT[START]:.0f} % du PIB. Source : SRC_PUB."),
       "apparent_rate_0": P(r4(INT[START] / DEBT[START]), "Taux payé sur la dette en 2010", "Les intérêts versés en 2010 rapportés à la dette."),
       "base_rate_0": P(r4(RATE[START] / 100), "Taux d'intérêt de marché en 2010", "Le taux des emprunts d'État à dix ans en 2010. Source : SRC_RATE."),
       "base_rate": {"value": r4(RATE[START] / 100), "from": START + 1, "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; source : SRC_RATE."},
       "foreign_share": FOREIGN,
-      "debt_ratio": {"observed": obs(DEBT_PCT, 0.01, 3)}, "public_debt": {"observed": obs(DEBT)}, "interest": {"observed": obs(INT)}}},
+      "debt_ratio": {"observed": obs(DEBT_PCT, 0.01, 3)}, "public_debt": {"observed": obs(DEBT)}, "interest": {"observed": obs(INT)},
+      "apparent_rate": SEEN(APPARENT, "Déduit : les intérêts versés dans l'année, rapportés à la dette de fin d'année.", 5)}},
     "exterieur": {"use": "blocks/france/exterieur", "inputs": base["modules"]["exterieur"]["inputs"], "with": {
       "exports_0": P(X[START], "Exportations de 2010", "Ce que la France a vendu au reste du monde en 2010. Source : SRC_NA."),
       "foreign_assets_0": P(round(foreign_assets, 1), "Avoirs à l'étranger fin 2010", f"Ordre de grandeur posé : une position extérieure totale de la France de {NIIP:.0f} milliards."),
@@ -194,6 +218,7 @@ model = {
   },
   "groups": base["groups"],
   "scenarios": {
+    "cadre": {"label": "Cadré par les faits", "overrides": {}, "events": events, "given": GIVEN},
     "reel": {"label": "Conditions réelles", "overrides": {}, "events": events},
     "reel_commerce": {"label": "Conditions réelles, part importée comprise", "overrides": {}, "events": events_trade},
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
@@ -209,7 +234,7 @@ def dated(node):
             text = text.replace("du modèle France", "du modèle d'origine").replace("La France", "L'" + P_["nom"]).replace("la France", "l'" + P_["nom"]).replace("en France", "en " + P_["nom"]).replace("France", P_["nom"]).replace("du modèle d'origine", "du modèle France")
         return text
     if isinstance(node, list): return [dated(x) for x in node]
-    if isinstance(node, dict): return {k: (dated(v) if k in ("label", "doc", "title", "description", "guide", "reference_label") or isinstance(v, (dict, list)) and k != "observed" else v) for k, v in node.items()}
+    if isinstance(node, dict): return {k: (dated(v) if k in ("label", "doc", "observed_doc", "title", "description", "guide", "reference_label") or isinstance(v, (dict, list)) and k != "observed" else v) for k, v in node.items()}
     return node
 open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(model), ensure_ascii=False, indent=2) + "\n")
 
@@ -221,9 +246,10 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=10, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=11, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
+    "Le scénario « Cadré par les faits » est le point de départ : tout ce qui est observable, hausse des prix comprise, est donné au modèle à la place de ses formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, capital réévalué » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
@@ -263,6 +289,7 @@ mods["exterieur"]["inputs"] = {**mods["exterieur"]["inputs"], "inflation": "acti
 mods["exterieur"]["with"]["world_growth"] = r4(avg(X[START], X[2025]) - sum(pm.values()) / len(pm))
 wor_s = {y: (X[y + 1] / X[y] - 1 if y < 2025 else X[2025] / X[2024] - 1) - pm[y] for y in YEARS}
 supply["scenarios"] = {
+    "cadre": {"label": "Cadré par les faits", "overrides": {}, "given": GIVEN + ["activite.inflation"], "events": []},
     "reel": {"label": "Conditions réelles", "overrides": {}, "events": [
         {"at": e["at"], "set": {**{k: v for k, v in e["set"].items() if k != "inflation"}, "import_price_growth": r4(pm[e["at"]]), "exterieur.world_growth": r4(wor_s[e["at"]]),
                                 "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]},
@@ -286,6 +313,9 @@ mods["menages"]["inputs"] = {**mods["menages"].get("inputs", {}), "inflation": "
 mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=BEFORE["expected_inflation"], price_trend_time=mods["activite"]["with"]["inflation_memory"])
 # Les entreprises révisent la hausse des prix attendue au même rythme que le reste du modèle.
 mods["entreprises"]["with"]["price_trend_time"] = mods["activite"]["with"]["inflation_memory"]
+# Cadré par les faits : les mêmes conditions que « Conditions réelles », avant le recalage des parts budgétaires
+# (les budgets y sont donnés directement en euros).
+supply["scenarios"]["cadre"]["events"] = copy.deepcopy(supply["scenarios"]["reel"]["events"])
 if os.path.exists(path):
     kept = json.load(open(path))
     if "budget_shares" in kept:
