@@ -692,7 +692,7 @@ current formula. **Missed on every count but the one-step errors.**
   collected countries; a guard test records the Italian finding.
 **Fifth case: Sweden 2005–2025 (2026-11-29), same bar as Italy.** GDP passes, the rest does not.
 - All free: GDP within 3.1 % every year but 2022 (−4.4 %). Unemployment falls to 3 % while the
-  observed rate stays near 8 %: the simulated price level is 8 % too low by 2022 (domestic
+  observed rate stays near 8 %: the simulated price level is 9 % too low by 2022 (domestic
   prices under-predicted nearly every year, bias −0.6 point), so volume and jobs are too high.
   Price formula freed alone: level −12.7 %; the dropped candidate does worse here too (−14.2).
 - Own errors: employment 0.6 / 0.4 / 1.0 % (alone 0.8 %: transfers); investment 2.0 / 1.1 / 1.2
