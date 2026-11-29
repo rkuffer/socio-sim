@@ -431,7 +431,45 @@ each refuting the next-simplest explanation:
 - Tooling kept: `calibrate_supply.ts` reports the saving-rate gap as a zero-weight target (an
   independent referee, it never enters the fit), and its mean no longer returns NaN when a series
   stops before the end of the window (France's saving rate ends in 2024).
-Next to test: the demographic lead above (needs an age series for both countries, and for France
+Which lead pays most, decided 2026-11-29 on three measurements (Rodolphe asked Claude to choose
+between demography, the German floor and French employment): **none of the three as stated — the
+price equation**, judged on the cumulated price level.
+- Ceiling of the saving lead: imposing the observed saving rate exactly (propensity recomputed
+  each year, four passes) leaves Germany on the 2 % floor 9 years out of 21 (11 before), and
+  makes France worse (France 2005 GDP gap 2020–2025 2.1 → 3.6, unemployment 1.9 → 2.3). So the
+  line above, "this is the German overheating", is **refuted**: the saving drift is real but
+  correcting it alone removes demand from runs whose volume is already too low. A straight
+  drift of the propensity plus slower investment (speed 0.03, rate effect 0) takes Germany to
+  4 floor years and GDP gap 0.9 % on 2010–2019, but 3.2 % on 2020–2025 — hindsight settings,
+  recorded as a ceiling, not adopted.
+- Decomposition of the GDP gap into price level and volume (price level = simulated yearly
+  rises cumulated against the observed deflator): in France the simulated price level is 3.3 %
+  too high by 2013 and 4.3 % by 2019, nominal GDP about right, so volume is 4 to 6 % too low —
+  that is the French unemployment error of the 2010s (France 2005: 10.6 % simulated in 2019
+  against 8.5 %). In Germany the level is +2 % in 2019 then −4.7 % in 2025: nominal GDP 3 %
+  too low with real output 2 % too high, hence the floor after 2021. The yearly inflation gap
+  (0.5 to 0.7 point) looked fine because it was judged year by year; errors of the same sign
+  cumulate. This revises "price-level lead refuted" (2026-11-28), which was tested on German
+  unemployment of 2008–2013 only.
+- Where the level error is made: around import-price swings, in both countries. The 4 to 5 %
+  rises of 2010–2011 did not reach the GDP deflator (simulated +1.3 / +1.4 points too high in
+  2011–2012 in France, +1.0 / +1.2 in Germany); 2009 is over-predicted by 2.1 in France; the
+  2022 shock passes about right in France with the one-year lag, but Germany is under-predicted
+  in 2021, 2022 and 2024 (−1.5, −2.7, −1.5): prices rose in the same year and stayed high after,
+  while expected inflation (memory 12 years) barely moves (1.3 → 1.6 %).
+- First trial, **bar missed, not adopted** (bar: price-level gap in 2019 under 1.5 % in the French
+  cases, France 2005 unemployment gap 2010–2019 under 1.0, fewer German floor years, nothing
+  worse by 0.5): refitting the four sensitivities on France 2010–2019 with the price level in
+  the loss (`calibrate_supply.ts --level 1`) picks tension 1.2 and export sensitivity 0.5; the
+  2019 level gap only falls from 4.3 to 2.4 %, and out of sample it derails (inflation gap
+  2020–2025 0.5 → 3.4, unemployment 3.6 % simulated in 2021). Fourth refit on France 2010–2019
+  that fails outside it: the formula's import channel is what is wrong, not its settings.
+- Tooling kept: `calibrate_supply.ts` prints the price-level gap per year, `--level W` adds it
+  to the loss, and `--set` now routes the two trade sensitivities to the `exterieur` module.
+Next to test, in this order: the import channel of the price formula (pass-through spread over
+several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
+surge — wages catching up), bar on the price level itself; then the saving drift again, which
+should stop hurting once volume is right; the demographic lead above (needs an age series for both countries, and for France
 to 2050 if `france.json` is to use it); a saving rate that rises with something the model knows (interest rates, the
 real income shock of 2022, or a drift the model must explain), bar on the saving-rate gap
 itself; German unemployment on the floor from 2015 (prices or productivity measure);

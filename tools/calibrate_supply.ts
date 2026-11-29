@@ -30,7 +30,11 @@ const forced = Object.fromEntries((arg("--set") ?? "").split(",").filter(Boolean
 const raw = read(file) as ModelSpec & { calibrated?: unknown; budget_shares?: unknown; data_file?: string };
 const library: Record<string, BlockSpec> = {};
 if (labour) raw.modules!.activite!.use = "blocks/france/activite_emploi";
-Object.assign(raw.modules!.activite!.with!, Object.fromEntries(Object.entries(forced).filter(([k]) => !["real_rate", "rate_effect", "investment_speed", "price_trend_time"].includes(k))));
+const ABROAD = ["import_price_sensitivity", "export_price_sensitivity"];
+Object.assign(raw.modules!.activite!.with!, Object.fromEntries(Object.entries(forced).filter(([k]) => !["real_rate", "rate_effect", "investment_speed", "price_trend_time", ...ABROAD].includes(k))));
+Object.assign(raw.modules!.exterieur!.with!, Object.fromEntries(Object.entries(forced).filter(([k]) => ABROAD.includes(k))));
+// --level 1 ajoute au réglage l'écart du niveau des prix (les erreurs de hausse cumulées), avec ce poids.
+const levelWeight = Number(arg("--level") ?? 0);
 // Ces trois essais sont adoptés depuis le 28 novembre 2026 : le générateur les applique. Les options restent pour rejouer l'essai sur un ancien fichier.
 if (["--rule", "--trough", "--capital"].some((f) => process.argv.includes(f)) && raw.modules!.entreprises!.use.endsWith("entreprises_capital"))
   throw new Error("Ce modèle utilise déjà le capital réévalué, le creux de départ et les anticipations d'avant le départ : --rule, --trough et --capital n'ont plus rien à faire.");
@@ -124,13 +128,23 @@ function gap(series: Record<string, Float64Array>, id: string, name: string, kin
   return kind === "relative" ? 100 * (value / obs(name, year) - 1) : 100 * value - obs(name, year);
 }
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+/**
+ * L'écart du niveau des prix, en % : les erreurs de hausse des prix, cumulées depuis le départ. Une hausse
+ * trop forte de 0,4 point chaque année passe inaperçue année par année et fait 4 % au bout de dix ans.
+ */
+function priceLevelGap(series: Record<string, Float64Array>, year: number): number {
+  let sim = 1, seen = 1;
+  for (let y = START + 1; y <= year; y++) { sim *= 1 + series["activite.inflation"]![y - 1 - START]!; seen *= 1 + obs("gdp_deflator_growth_pct", y) / 100; }
+  return 100 * (sim / seen - 1);
+}
+const levelError = (series: Record<string, Float64Array>, from: number, to: number) => mean(YEARS.filter((y) => y >= from && y <= to).map((y) => Math.abs(priceLevelGap(series, y))));
 function errors(series: Record<string, Float64Array>, from: number, to: number) {
   return Object.fromEntries(TARGETS.map(([id, name, kind]) =>
     [id, mean(YEARS.filter((y) => y >= from && y <= to).map((y) => gap(series, id, name, kind, y)).filter((g): g is number => g !== null && Number.isFinite(g)).map(Math.abs))]));
 }
 const loss = (series: Record<string, Float64Array>) => {
   const e = errors(series, 2010, 2019);
-  return TARGETS.reduce((sum, [id, , , weight]) => sum + weight * e[id]!, 0);
+  return TARGETS.reduce((sum, [id, , , weight]) => sum + weight * e[id]!, 0) + levelWeight * levelError(series, 2010, 2019);
 };
 
 let best: { s: Settings; loss: number } | null = null;
@@ -174,6 +188,7 @@ console.log("écarts moyens 2022-2025 :", JSON.stringify(round(errors(series, 20
 for (const [id, name, kind] of TARGETS)
   console.log(id.padEnd(28), YEARS.map((y) => { const g = gap(series, id, name, kind, y); return g === null ? "  –" : g.toFixed(1); }).join(" "));
 console.log("investissement (pts de PIB)".padEnd(28), YEARS.map((y) => (100 * (series["entreprises.investment"]![y - START]! - (obs("gdp_bn", y) - obs("household_consumption_bn", y) - obs("government_consumption_bn", y) - obs("public_investment_bn", y) - obs("exports_bn", y) + obs("imports_bn", y))) / obs("gdp_bn", y)).toFixed(1)).join(" "));
+console.log("niveau des prix (%)".padEnd(28), YEARS.map((y) => priceLevelGap(series, y).toFixed(1)).join(" "));
 console.log("chômage simulé".padEnd(28), Array.from(series["activite.unemployment_rate"]!, (v) => (100 * v).toFixed(1)).join(" "));
 
 if (process.argv.includes("--write") && (process.argv.includes("--trough") || ruled)) throw new Error("--trough n'écrit rien : c'est un essai.");
