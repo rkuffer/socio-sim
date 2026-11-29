@@ -1034,6 +1034,39 @@ of masking is what keeps them honest.
   capacity ceiling too. It would bound them, but it would also make them supply models in all but
   the price equation, and the demand-led runs are the reference the supply variants are judged
   against. For now the overshoot is measured and shown, not prevented.
+**Price equation, examined under the cross-validation regime and closed at the parameter level
+(2026-11-29, 17:00; Rodolphe: « occupe-toi de l'équation des prix »).** `tools/price_cv.ts`
+carries the protocol, written before any run: criterion = worst cumulated price-level gap,
+formula judged alone; leave-one-out over the eleven cases; adoption if the summed held-out
+error falls and at least six cases improve by more than 0.3 point.
+- **Family 1, refused:** expectations that follow the formula's own last rise faster (grid:
+  memory {2, 3, 6, 12} × surprise weight {0, 0.3, 0.5}). Sum 137.9 → 141.9; six cases improve
+  (Japan 20.0 → 10.7, Spain 24.2 → 15.7, Germany 5.7 → 3.7) but Hungary 14.9 → 23.6, Czechia
+  and the US also degrade: following one's own rises faster is following one's own structural
+  error faster. No fold ever chose a shorter memory.
+- **Family 2, refused:** big surprises re-anchor (memory stays 12 until |made − expected|
+  passes a threshold {1.5 %, 2.5 %}, then {2, 3} years). Nine folds of eleven choose "in
+  place"; held out, Hungary 14.9 → 30.0 and Japan 20.0 → 31.5. Selection unstable, adoption
+  refused — the CV worked exactly as intended.
+- **Why no such family can pass, measured** (`tools/price_required.ts`): the expectation the
+  formula would have needed — required = (observed − import term)/(1 − w) − tension × gap —
+  **rises between the first and second half of the run in all eleven cases** (+0.4 to +3.9
+  points; Czechia and Hungary +3.9, Japan +2.1, Germany +1.3, both French cases +0.5 to
+  +1.0). A one-signed drift across every country and both halves of the 2005–2025 period
+  (the post-2021 surge persisting into the deflator beyond the import channel, plus the
+  catching-up wedge where productivity grows fast) cannot be produced by any anchor, pull,
+  memory or surprise term that reads only the model's own prices. The start anchors also
+  overshoot the first half where a regime had just ended (Spain inscribed 4.1 % against 1.4 %
+  required, Italy 2.9 against 1.7, Hungary 6.5 against 4.7).
+- **What this points to, left as a design decision:** the missing channel is domestic costs —
+  wages following productivity and realized prices, unit labour costs feeding the deflator.
+  This revises the 2026-11-28 note "a wage block is algebraically the present price
+  equation": that equivalence assumed a fixed productivity pass-through, and the eleven-case
+  drift refutes it. A wage/cost block is a structural change (new stocks in the blocks, a
+  wage series per country to collect), so it goes through a design proposal to Rodolphe
+  before anything is built. With today's two CV refusals, the target-pull double refusal and
+  the four earlier refits, the "expectations + tension + import prices" family is explored
+  and documented: the price equation stays as it is until the cost channel exists.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
