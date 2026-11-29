@@ -859,3 +859,27 @@ test("Poland, the seventh case: a counter-example to the adopted investment form
   assert.ok(error > 2.5 && error < 3.6, String(error));
   assert.match(spec.vars["activite.output"]!.unit!, /zł/);
 });
+
+test("the climate model: the engine conserves carbon the way it conserves money, and the sink rate comes from the start year alone", () => {
+  const spec = loadModel(new URL("models/climat.json", root));
+  const steps = spec.view!.steps!, compiled = compileModel(spec);
+  // Le carbone est conservé par construction, et le contrôle du moteur le vérifie : on casse un flux, il refuse.
+  const broken = JSON.parse(JSON.stringify(spec)) as ModelSpec;
+  broken.flows!.find((f) => f.to === "puits")!.value = "absorption_nette * 0.5";
+  assert.throws(() => compileModel(broken).run({ steps: 5 }), AccountingError);
+  // Le taux d'absorption se déduit de la seule année 1959 : rien d'après n'entre dans son calcul.
+  const seen = spec.vars["concentration"]!.observed!;
+  const gtc = spec.params["gtc_par_ppm"]!.value!, pre = spec.params["concentration_preindustrielle"]!.value!;
+  const part = spec.params["part_remanente"]!.value!, puits0 = spec.params["carbone_puits_0"]!.value!;
+  const emitted = spec.params["emissions_fossiles"]!.value! + spec.params["emissions_terres"]!.value!;
+  const expected = (emitted - (seen[1960]! - seen[1959]!) * gtc) / ((seen[1959]! - pre) * gtc - (part / (1 - part)) * puits0);
+  assert.ok(Math.abs(expected - spec.params["taux_absorption"]!.value!) < 1e-4, String(expected));
+  // Émissions observées, rien d'ajusté : la concentration de 2023 tombe à 2 ppm près après 64 ans.
+  const reel = spec.scenarios!.reel!;
+  const run = compiled.run({ steps, events: reel.events });
+  assert.ok(Math.abs(run.series["concentration"]![2023 - 1959]! - seen[2023]!) < 2, String(run.series["concentration"]![2023 - 1959]));
+  // Émissions arrêtées net : la teneur de l'air se stabilise loin au-dessus du niveau préindustriel.
+  const stop = compiled.run({ steps, events: spec.scenarios!.arret!.events }).series["concentration"]!;
+  assert.ok(stop[2100 - 1959]! > 340 && stop[2100 - 1959]! < 390, String(stop[2100 - 1959]));
+  assert.ok(stop[2100 - 1959]! > stop[2080 - 1959]! - 3, "la baisse s'arrête d'elle-même");
+});

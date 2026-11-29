@@ -52,6 +52,7 @@ import blockActiviteEmploi from "../models/blocks/france/activite_emploi.json";
 import blockMenagesPrix from "../models/blocks/france/menages_prix.json";
 import retraitesJson from "../models/retraites.json";
 import villageJson from "../models/village.json";
+import climatJson from "../models/climat.json";
 
 /** Les blocs dont certains modèles sont faits, rangés sous le chemin par lequel un modèle les cite. */
 const BLOCKS = Object.fromEntries(
@@ -63,6 +64,8 @@ const MODELS: Record<string, ModelSpec> = {
   epargne: epargneJson as unknown as ModelSpec,
   village: villageJson as unknown as ModelSpec,
   retraites: retraitesJson as unknown as ModelSpec,
+  // Hors économie : ce qui se conserve ici est du carbone.
+  climat: climatJson as unknown as ModelSpec,
   commons: commonsJson as unknown as ModelSpec,
   commons_deciles: decilesJson as unknown as ModelSpec,
   // Un modèle fait de modules est aplati ici : l'atelier travaille sur le modèle complet, chaque module y est un groupe fermé.
@@ -1254,16 +1257,32 @@ function observedOf(id: string): { step: number; value: number }[] {
 }
 
 /**
+ * Un écart en pourcentage suppose que la grandeur ait un vrai zéro. C'est faux d'une part ou d'un
+ * taux, qu'on lit en points, et faux aussi d'un écart à une référence (un réchauffement se compte
+ * depuis une moyenne choisie) : là, diviser par une valeur proche de zéro donne des pourcentages
+ * énormes qui ne disent rien. On le reconnaît à ce que les valeurs observées frôlent le zéro.
+ */
+function absoluteGap(id: string, observed: { value: number }[]): boolean {
+  if (isShare(id)) return true;
+  const size = observed.map((o) => Math.abs(o.value));
+  return size.length > 0 && Math.min(...size) < 0.1 * Math.max(...size);
+}
+
+/**
  * L'écart moyen entre la simulation et les valeurs observées, dit de la façon la plus parlante :
- * en points pour une part ou un taux, en pourcentage de la valeur observée pour un montant.
+ * en pourcentage de la valeur observée pour un montant, et dans l'unité de la grandeur quand le
+ * pourcentage n'aurait pas de sens (voir `absoluteGap`).
  */
 function observedGap(id: string, cur: Float64Array, observed: { step: number; value: number }[]): string {
   const one = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+  const mean = (f: (o: { step: number; value: number }) => number) => observed.reduce((sum, o) => sum + Math.abs(f(o)), 0) / observed.length;
+  if (!absoluteGap(id, observed)) return `${one.format(100 * mean((o) => cur[o.step]! / o.value - 1))} %`;
   if (isShare(id)) {
-    const points = (100 * observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! - o.value), 0)) / observed.length;
+    const points = 100 * mean((o) => cur[o.step]! - o.value);
     return `${one.format(points)} point${points >= 2 ? "s" : ""}`;
   }
-  return `${one.format((100 * observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! / o.value - 1), 0)) / observed.length)} %`;
+  const gap = mean((o) => cur[o.step]! - o.value);
+  return `${fmt(gap)} ${shareUnit(nodeOf(id)?.unit ?? "")}`.trim();
 }
 /** Une part ou un taux se lit mieux en pourcentage : 0,077 devient 7,7 %. */
 const isShare = (id: string) => /^(part|\/an)/.test(nodeOf(id)?.unit ?? spec.params[id]?.unit ?? "");
@@ -2464,7 +2483,7 @@ function framingPanel(): HTMLElement[] {
   const rows = ids.map((id) => {
     const observed = observedOf(id).filter((o) => o.step > 0);
     const series = isGiven(id) ? madeBy(id) : result.series[id];
-    const gap = series && observed.length ? observed.reduce((sum, o) => sum + Math.abs(isShare(id) ? series[o.step]! - o.value : series[o.step]! / o.value - 1), 0) / observed.length : NaN;
+    const gap = series && observed.length ? observed.reduce((sum, o) => sum + Math.abs(absoluteGap(id, observed) ? series[o.step]! - o.value : series[o.step]! / o.value - 1), 0) / observed.length : NaN;
     return { id, gap, text: series && observed.length ? observedGap(id, series, observed) : "–" };
   });
   const count = rows.filter((r) => isGiven(r.id)).length;

@@ -1,0 +1,2296 @@
+{
+  "name": "climat",
+  "version": 1,
+  "title": "Carbone et température, 1959–2100",
+  "description": "Un modèle hors économie : le carbone s'accumule dans l'air, l'océan et la végétation en reprennent une part, et la température suit avec retard.",
+  "time_unit": "an",
+  "time": {
+    "start": 1959,
+    "steps_per_year": 1
+  },
+  "guide": [
+    "Ce modèle n'a rien d'économique : il sert à voir si le moteur tient sur un système physique. Ce qui s'y conserve est du carbone, pas de l'argent, et le contrôle de cohérence du moteur le vérifie à chaque pas, comme il vérifie ailleurs les comptes d'un pays.",
+    "Trois mécanismes seulement. Le carbone émis s'ajoute à celui qui est déjà dans l'air. L'océan et la végétation en reprennent une part chaque année, et en rendent une part de ce qu'ils ont déjà pris : ils s'équilibrent avec l'air au lieu d'absorber sans fin. Et le CO2 retient la chaleur, ce qui réchauffe la surface — lentement, parce que l'océan profond met des siècles à se mettre à niveau.",
+    "Ces deux équilibres lents sont ce que le modèle apprend. Le scénario « Émissions arrêtées en 2026 » ne ramène pas le climat d'avant : la teneur de l'air redescend d'une cinquantaine de ppm puis s'arrête, loin au-dessus de son niveau préindustriel, et la température se stabilise au lieu de revenir. Rien n'a été réglé pour obtenir ce résultat : il vient de la forme des deux mécanismes.",
+    "Ce qui est donné au modèle : les émissions fossiles, année par année, telles qu'elles ont été mesurées jusqu'en 2025. Ce qu'il calcule : la concentration et la température. Le scénario « Cadré par les faits » lui donne aussi les deux, pour que chaque formule montre son erreur propre.",
+    "Ce qui manque, et qu'il faut savoir avant de lire les courbes : les émissions dues à la déforestation sont posées à une valeur constante faute d'avoir trouvé la série mondiale ; les autres gaz à effet de serre et les aérosols, de signes opposés, ne sont pas représentés ; et la part reprise par l'océan est déduite de la seule année 1959. Un modèle à quatre stocks ne remplace pas un modèle de climat."
+  ],
+  "units": {
+    "GtC": "des milliards de tonnes de carbone.",
+    "GtC/an": "des milliards de tonnes de carbone par an.",
+    "ppm": "des parties par million : le nombre de molécules de CO2 pour un million de molécules d'air sec.",
+    "°C": "des degrés, comptés depuis la moyenne de 1850-1900.",
+    "W/m²": "des watts par mètre carré : l'énergie retenue en plus, par unité de surface de la Terre.",
+    "par an": "une part reprise chaque année.",
+    "an": "des années."
+  },
+  "sectors": {
+    "atmosphere": "Atmosphère",
+    "puits": "Océan et végétation",
+    "dehors": "Sous-sol et forêts"
+  },
+  "open_sectors": [
+    "dehors"
+  ],
+  "params": {
+    "emissions_fossiles": {
+      "value": 2.412,
+      "label": "Émissions fossiles",
+      "doc": "Le carbone rejeté chaque année en brûlant charbon, pétrole et gaz, ciment compris. C'est la grandeur donnée au modèle : les scénarios y inscrivent ce qui a été mesuré, puis ce qu'on veut essayer pour la suite. Source : Global Carbon Project, via Our World in Data.",
+      "unit": "GtC/an",
+      "status": "policy",
+      "min": 0,
+      "max": 15,
+      "step": 0.1
+    },
+    "emissions_terres": {
+      "value": 1.2,
+      "label": "Émissions dues aux terres",
+      "doc": "Le carbone rejeté en défrichant et en déforestant. POSÉ à 1,2 GtC/an, constant : la série mondiale n'a pas été trouvée. C'est environ un dixième du total, et le curseur permet d'en mesurer le poids.",
+      "unit": "GtC/an",
+      "status": "calibrated",
+      "min": 0,
+      "max": 3,
+      "step": 0.1
+    },
+    "taux_absorption": {
+      "value": 0.04024,
+      "label": "Part reprise chaque année",
+      "doc": "La part de l'excès de carbone accumulé dans l'air que l'océan et la végétation reprennent en un an. Déduite de la seule année 1959 : ce qui a été émis cette année-là, moins ce qui est resté dans l'air, rapporté à l'excès d'alors diminué du reflux. Aucune année postérieure n'a servi à la fixer.",
+      "unit": "par an",
+      "status": "calibrated",
+      "min": 0.01,
+      "max": 0.1,
+      "step": 0.002
+    },
+    "part_remanente": {
+      "value": 0.25,
+      "label": "Part qui reste dans l'air à la fin",
+      "doc": "Une fois l'océan et la végétation remis à niveau, la part du carbone émis qui reste dans l'atmosphère. POSÉ à un quart : l'océan n'absorbe pas indéfiniment, il s'équilibre avec l'air. C'est ce qui fait qu'arrêter les émissions ne ramène pas la teneur d'avant.",
+      "unit": "part",
+      "status": "hypothesis",
+      "min": 0.05,
+      "max": 0.5,
+      "step": 0.05
+    },
+    "carbone_puits_0": {
+      "value": 120.0,
+      "label": "Carbone déjà repris en 1959",
+      "doc": "Ce que l'océan et la végétation avaient déjà absorbé avant 1959. POSÉ à 120 GtC, ordre de grandeur non relu dans une source : environ la moitié de ce qui avait été émis depuis le début de l'ère industrielle.",
+      "unit": "GtC",
+      "status": "calibrated",
+      "min": 50,
+      "max": 250,
+      "step": 10
+    },
+    "concentration_preindustrielle": {
+      "value": 278.0,
+      "label": "Concentration préindustrielle",
+      "doc": "La teneur de l'air en CO2 avant l'ère industrielle, mesurée dans les bulles d'air des carottes de glace. Elle sert de point zéro : c'est l'excès au-dessus d'elle qui est repris par l'océan, et qui réchauffe.",
+      "unit": "ppm",
+      "status": "calibrated"
+    },
+    "gtc_par_ppm": {
+      "value": 2.124,
+      "label": "Carbone par ppm",
+      "doc": "Combien de milliards de tonnes de carbone il faut ajouter à l'atmosphère pour en élever la teneur d'une ppm. C'est une conversion d'unités, fixée par la masse de l'atmosphère.",
+      "unit": "GtC",
+      "status": "calibrated"
+    },
+    "forcage_doublement": {
+      "value": 3.71,
+      "label": "Chaleur retenue si le CO2 double",
+      "doc": "L'énergie supplémentaire retenue par la Terre, par mètre carré, si la teneur de l'air en CO2 double. C'est une propriété de la molécule, calculée en laboratoire et par les modèles de rayonnement, et c'est le seul endroit où la physique du CO2 entre dans ce modèle.",
+      "unit": "W/m²",
+      "status": "calibrated",
+      "min": 2.5,
+      "max": 4.5,
+      "step": 0.05
+    },
+    "sensibilite_climat": {
+      "value": 3.3,
+      "label": "Réchauffement final si le CO2 double",
+      "doc": "De combien la Terre se réchauffe, une fois tout stabilisé, si la teneur en CO2 double. C'est le chiffre le plus discuté de la science du climat : le GIEC le situe probablement entre 2,5 et 4 °C. Déplacez le curseur pour voir ce que l'incertitude change.",
+      "unit": "°C",
+      "status": "hypothesis",
+      "min": 1.5,
+      "max": 5,
+      "step": 0.1
+    },
+    "autres_forcages": {
+      "value": 0,
+      "label": "Autres causes, en part du CO2",
+      "doc": "Ce que les autres gaz à effet de serre (méthane, protoxyde d'azote) ajoutent, moins ce que les poussières industrielles renvoient vers l'espace, exprimé en part de l'effet du CO2. À 0, le modèle ne compte que le CO2 et suppose donc que les deux se compensent — ce qui est à peu près vrai sur la période, mais reste une simplification.",
+      "unit": "part",
+      "status": "hypothesis",
+      "min": -0.4,
+      "max": 0.6,
+      "step": 0.05
+    },
+    "capacite_surface": {
+      "value": 7.3,
+      "label": "Inertie de la surface",
+      "doc": "Combien d'énergie il faut accumuler pour réchauffer d'un degré la surface et la couche d'océan qui s'y mélange. C'est elle qui fait que la température ne saute pas d'un coup quand la chaleur retenue augmente.",
+      "unit": "W/m²",
+      "status": "hypothesis",
+      "min": 3,
+      "max": 15,
+      "step": 0.5
+    },
+    "capacite_profonde": {
+      "value": 106,
+      "label": "Inertie de l'océan profond",
+      "doc": "La même chose pour l'océan profond, bien plus massif : il met des siècles à se mettre à niveau, et tant qu'il est en retard il tire la surface vers le bas.",
+      "unit": "W/m²",
+      "status": "hypothesis",
+      "min": 40,
+      "max": 200,
+      "step": 5
+    },
+    "echange_ocean": {
+      "value": 0.73,
+      "label": "Échange avec l'océan profond",
+      "doc": "La vitesse à laquelle la chaleur de la surface descend vers l'océan profond.",
+      "unit": "W/m²",
+      "status": "hypothesis",
+      "min": 0.2,
+      "max": 2,
+      "step": 0.05
+    },
+    "carbone_air_0": {
+      "value": 671.1,
+      "label": "Carbone dans l'air en 1959",
+      "doc": "Ce que contenait l'atmosphère en 1959 : 315.98 ppm mesurés à Mauna Loa, convertis en milliards de tonnes de carbone.",
+      "unit": "GtC",
+      "status": "calibrated"
+    },
+    "temperature_0": {
+      "value": 0.308,
+      "label": "Réchauffement en 1959",
+      "doc": "De combien la Terre s'était déjà réchauffée en 1959 par rapport à la moyenne de 1850-1900. Source : Met Office, HadCRUT 5.",
+      "unit": "°C",
+      "status": "calibrated"
+    },
+    "temperature_profonde_0": {
+      "value": 0.1,
+      "label": "Réchauffement de l'océan profond en 1959",
+      "doc": "POSÉ : l'océan profond avait alors pris une petite part du réchauffement de surface. Aucune mesure n'a été cherchée ; le chiffre pèse peu sur la suite.",
+      "unit": "°C",
+      "status": "hypothesis",
+      "min": 0,
+      "max": 0.4,
+      "step": 0.05
+    }
+  },
+  "stocks": {
+    "carbone_air": {
+      "init": "carbone_air_0",
+      "delta": "emissions_totales - absorption_nette",
+      "holder": "atmosphere",
+      "unit": "GtC",
+      "status": "accounting",
+      "label": "Carbone dans l'air",
+      "doc": "Tout le carbone présent dans l'atmosphère sous forme de CO2. Il augmente de ce qu'on émet et diminue de ce que l'océan et la végétation reprennent. C'est le stock central du modèle."
+    },
+    "carbone_puits": {
+      "init": "carbone_puits_0",
+      "delta": "absorption_nette",
+      "holder": "puits",
+      "unit": "GtC",
+      "status": "accounting",
+      "label": "Carbone repris par l'océan et la végétation",
+      "doc": "Tout le carbone que l'océan et la végétation ont repris à l'atmosphère depuis l'ère industrielle. Plus il est gros, plus ils en rendent : c'est ce reflux qui les empêche d'absorber indéfiniment. Il sert aussi à ce que le carbone soit conservé, et que le moteur puisse le vérifier."
+    },
+    "temperature": {
+      "init": "temperature_0",
+      "delta": "(forcage - retroaction * temperature - echange_ocean * (temperature - temperature_profonde)) / capacite_surface",
+      "unit": "°C",
+      "status": "hypothesis",
+      "label": "Réchauffement",
+      "doc": "De combien la surface de la Terre s'est réchauffée depuis 1850-1900. Elle monte tant que la chaleur retenue dépasse ce que la Terre renvoie en se réchauffant, et ce que l'océan profond lui prend.",
+      "better": "lower",
+      "threshold": 1.5,
+      "observed_doc": "HadCRUT 5 du Met Office, moins la moyenne de 1850-1900 calculée dans la même série.",
+      "observed": {
+        "1959": 0.308,
+        "1960": 0.241,
+        "1961": 0.336,
+        "1962": 0.292,
+        "1963": 0.32,
+        "1964": 0.051,
+        "1965": 0.152,
+        "1966": 0.208,
+        "1967": 0.239,
+        "1968": 0.188,
+        "1969": 0.325,
+        "1970": 0.271,
+        "1971": 0.151,
+        "1972": 0.263,
+        "1973": 0.406,
+        "1974": 0.184,
+        "1975": 0.246,
+        "1976": 0.141,
+        "1977": 0.46,
+        "1978": 0.362,
+        "1979": 0.447,
+        "1980": 0.553,
+        "1981": 0.607,
+        "1982": 0.391,
+        "1983": 0.58,
+        "1984": 0.404,
+        "1985": 0.406,
+        "1986": 0.452,
+        "1987": 0.6,
+        "1988": 0.639,
+        "1989": 0.536,
+        "1990": 0.717,
+        "1991": 0.695,
+        "1992": 0.481,
+        "1993": 0.522,
+        "1994": 0.59,
+        "1995": 0.733,
+        "1996": 0.633,
+        "1997": 0.779,
+        "1998": 0.934,
+        "1999": 0.681,
+        "2000": 0.688,
+        "2001": 0.846,
+        "2002": 0.9,
+        "2003": 0.901,
+        "2004": 0.824,
+        "2005": 0.963,
+        "2006": 0.929,
+        "2007": 0.948,
+        "2008": 0.822,
+        "2009": 0.953,
+        "2010": 1.037,
+        "2011": 0.894,
+        "2012": 0.934,
+        "2013": 0.98,
+        "2014": 1.029,
+        "2015": 1.182,
+        "2016": 1.289,
+        "2017": 1.202,
+        "2018": 1.119,
+        "2019": 1.248,
+        "2020": 1.279,
+        "2021": 1.118,
+        "2022": 1.158,
+        "2023": 1.457,
+        "2024": 1.537,
+        "2025": 1.547
+      }
+    },
+    "temperature_profonde": {
+      "init": "temperature_profonde_0",
+      "delta": "echange_ocean * (temperature - temperature_profonde) / capacite_profonde",
+      "unit": "°C",
+      "status": "hypothesis",
+      "label": "Réchauffement de l'océan profond",
+      "doc": "De combien l'océan profond s'est réchauffé. Il suit la surface avec des siècles de retard, et c'est ce retard qui ralentit le réchauffement de surface."
+    }
+  },
+  "vars": {
+    "emissions_totales": {
+      "expr": "emissions_fossiles + emissions_terres",
+      "unit": "GtC/an",
+      "status": "accounting",
+      "label": "Émissions totales",
+      "doc": "Tout le carbone rejeté dans l'année : les combustibles fossiles et le ciment, plus la déforestation."
+    },
+    "concentration": {
+      "expr": "carbone_air / gtc_par_ppm",
+      "unit": "ppm",
+      "status": "accounting",
+      "label": "Teneur de l'air en CO2",
+      "doc": "La même chose que le carbone dans l'air, exprimée comme on la mesure : en parties par million. C'est le chiffre que donne l'observatoire de Mauna Loa.",
+      "observed_doc": "Moyennes annuelles de Mauna Loa (NOAA). Une seule station : la moyenne mondiale est inférieure de 1 à 2 ppm.",
+      "observed": {
+        "1959": 315.98,
+        "1960": 316.91,
+        "1961": 317.64,
+        "1962": 318.45,
+        "1963": 318.99,
+        "1964": 319.62,
+        "1965": 320.04,
+        "1966": 321.37,
+        "1967": 322.18,
+        "1968": 323.05,
+        "1969": 324.62,
+        "1970": 325.68,
+        "1971": 326.32,
+        "1972": 327.46,
+        "1973": 329.68,
+        "1974": 330.19,
+        "1975": 331.13,
+        "1976": 332.03,
+        "1977": 333.84,
+        "1978": 335.41,
+        "1979": 336.84,
+        "1980": 338.76,
+        "1981": 340.12,
+        "1982": 341.48,
+        "1983": 343.15,
+        "1984": 344.87,
+        "1985": 346.35,
+        "1986": 347.61,
+        "1987": 349.31,
+        "1988": 351.69,
+        "1989": 353.2,
+        "1990": 354.45,
+        "1991": 355.7,
+        "1992": 356.54,
+        "1993": 357.21,
+        "1994": 358.96,
+        "1995": 360.97,
+        "1996": 362.74,
+        "1997": 363.88,
+        "1998": 366.84,
+        "1999": 368.54,
+        "2000": 369.71,
+        "2001": 371.32,
+        "2002": 373.45,
+        "2003": 375.98,
+        "2004": 377.7,
+        "2005": 379.98,
+        "2006": 382.09,
+        "2007": 384.02,
+        "2008": 385.83,
+        "2009": 387.64,
+        "2010": 390.1,
+        "2011": 391.85,
+        "2012": 394.06,
+        "2013": 396.74,
+        "2014": 398.81,
+        "2015": 401.01,
+        "2016": 404.41,
+        "2017": 406.76,
+        "2018": 408.72,
+        "2019": 411.65,
+        "2020": 414.21,
+        "2021": 416.41,
+        "2022": 418.53,
+        "2023": 421.08
+      }
+    },
+    "absorption_nette": {
+      "expr": "taux_absorption * (concentration - concentration_preindustrielle) * gtc_par_ppm - taux_retour * carbone_puits",
+      "unit": "GtC/an",
+      "status": "hypothesis",
+      "label": "Repris par l'océan et la végétation",
+      "doc": "Ce que l'océan et la végétation retirent de l'air chaque année, net de ce qu'ils lui rendent. Ils en reprennent d'autant plus que l'air en contient, et en rendent d'autant plus qu'ils en ont déjà pris. Si les émissions cessent, les deux finissent par s'égaler et l'absorption s'arrête, bien avant que l'air soit revenu à son niveau préindustriel."
+    },
+    "taux_retour": {
+      "expr": "taux_absorption * part_remanente / (1 - part_remanente)",
+      "unit": "par an",
+      "status": "accounting",
+      "label": "Part rendue chaque année",
+      "doc": "La part de ce qu'ils ont repris que l'océan et la végétation rendent à l'air chaque année. Elle se déduit des deux autres : c'est elle qui fixe le point où les deux s'équilibrent."
+    },
+    "forcage": {
+      "expr": "forcage_doublement / log(2) * log(concentration / concentration_preindustrielle) * (1 + autres_forcages)",
+      "unit": "W/m²",
+      "status": "calibrated",
+      "label": "Chaleur retenue en plus",
+      "doc": "L'énergie que la Terre retient en plus, par mètre carré, du fait du CO2 accumulé. Elle croît comme le logarithme de la concentration : chaque doublement ajoute autant que le précédent, ce qui veut dire que les premières tonnes comptent plus que les dernières."
+    },
+    "retroaction": {
+      "expr": "forcage_doublement / sensibilite_climat",
+      "unit": "W/m²",
+      "status": "accounting",
+      "label": "Ce que la Terre renvoie en se réchauffant",
+      "doc": "De combien l'énergie renvoyée vers l'espace augmente quand la Terre se réchauffe d'un degré. C'est l'autre façon d'écrire la sensibilité du climat : plus la Terre renvoie, moins elle se réchauffe."
+    },
+    "rechauffement_equilibre": {
+      "expr": "forcage / retroaction",
+      "unit": "°C",
+      "status": "accounting",
+      "label": "Réchauffement déjà engagé",
+      "doc": "Le réchauffement qui finirait par arriver si la teneur en CO2 restait à son niveau du moment et qu'on laissait tout se stabiliser. L'écart avec la température du moment mesure ce qui est engagé mais pas encore arrivé."
+    }
+  },
+  "flows": [
+    {
+      "from": "dehors",
+      "to": "atmosphere",
+      "value": "emissions_totales",
+      "label": "Émissions"
+    },
+    {
+      "from": "atmosphere",
+      "to": "puits",
+      "value": "absorption_nette",
+      "label": "Repris par l'océan et la végétation"
+    }
+  ],
+  "scenarios": {
+    "cadre": {
+      "label": "Cadré par les faits",
+      "overrides": {},
+      "events": [
+        {
+          "at": 1959,
+          "set": {
+            "emissions_fossiles": 2.412
+          }
+        },
+        {
+          "at": 1960,
+          "set": {
+            "emissions_fossiles": 2.56
+          }
+        },
+        {
+          "at": 1961,
+          "set": {
+            "emissions_fossiles": 2.57
+          }
+        },
+        {
+          "at": 1962,
+          "set": {
+            "emissions_fossiles": 2.662
+          }
+        },
+        {
+          "at": 1963,
+          "set": {
+            "emissions_fossiles": 2.813
+          }
+        },
+        {
+          "at": 1964,
+          "set": {
+            "emissions_fossiles": 2.968
+          }
+        },
+        {
+          "at": 1965,
+          "set": {
+            "emissions_fossiles": 3.099
+          }
+        },
+        {
+          "at": 1966,
+          "set": {
+            "emissions_fossiles": 3.251
+          }
+        },
+        {
+          "at": 1967,
+          "set": {
+            "emissions_fossiles": 3.353
+          }
+        },
+        {
+          "at": 1968,
+          "set": {
+            "emissions_fossiles": 3.54
+          }
+        },
+        {
+          "at": 1969,
+          "set": {
+            "emissions_fossiles": 3.776
+          }
+        },
+        {
+          "at": 1970,
+          "set": {
+            "emissions_fossiles": 4.007
+          }
+        },
+        {
+          "at": 1971,
+          "set": {
+            "emissions_fossiles": 4.168
+          }
+        },
+        {
+          "at": 1972,
+          "set": {
+            "emissions_fossiles": 4.361
+          }
+        },
+        {
+          "at": 1973,
+          "set": {
+            "emissions_fossiles": 4.597
+          }
+        },
+        {
+          "at": 1974,
+          "set": {
+            "emissions_fossiles": 4.572
+          }
+        },
+        {
+          "at": 1975,
+          "set": {
+            "emissions_fossiles": 4.561
+          }
+        },
+        {
+          "at": 1976,
+          "set": {
+            "emissions_fossiles": 4.831
+          }
+        },
+        {
+          "at": 1977,
+          "set": {
+            "emissions_fossiles": 4.967
+          }
+        },
+        {
+          "at": 1978,
+          "set": {
+            "emissions_fossiles": 5.149
+          }
+        },
+        {
+          "at": 1979,
+          "set": {
+            "emissions_fossiles": 5.282
+          }
+        },
+        {
+          "at": 1980,
+          "set": {
+            "emissions_fossiles": 5.244
+          }
+        },
+        {
+          "at": 1981,
+          "set": {
+            "emissions_fossiles": 5.109
+          }
+        },
+        {
+          "at": 1982,
+          "set": {
+            "emissions_fossiles": 5.068
+          }
+        },
+        {
+          "at": 1983,
+          "set": {
+            "emissions_fossiles": 5.124
+          }
+        },
+        {
+          "at": 1984,
+          "set": {
+            "emissions_fossiles": 5.28
+          }
+        },
+        {
+          "at": 1985,
+          "set": {
+            "emissions_fossiles": 5.468
+          }
+        },
+        {
+          "at": 1986,
+          "set": {
+            "emissions_fossiles": 5.549
+          }
+        },
+        {
+          "at": 1987,
+          "set": {
+            "emissions_fossiles": 5.754
+          }
+        },
+        {
+          "at": 1988,
+          "set": {
+            "emissions_fossiles": 5.98
+          }
+        },
+        {
+          "at": 1989,
+          "set": {
+            "emissions_fossiles": 6.064
+          }
+        },
+        {
+          "at": 1990,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1991,
+          "set": {
+            "emissions_fossiles": 6.338
+          }
+        },
+        {
+          "at": 1992,
+          "set": {
+            "emissions_fossiles": 6.149
+          }
+        },
+        {
+          "at": 1993,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1994,
+          "set": {
+            "emissions_fossiles": 6.276
+          }
+        },
+        {
+          "at": 1995,
+          "set": {
+            "emissions_fossiles": 6.425
+          }
+        },
+        {
+          "at": 1996,
+          "set": {
+            "emissions_fossiles": 6.62
+          }
+        },
+        {
+          "at": 1997,
+          "set": {
+            "emissions_fossiles": 6.663
+          }
+        },
+        {
+          "at": 1998,
+          "set": {
+            "emissions_fossiles": 6.64
+          }
+        },
+        {
+          "at": 1999,
+          "set": {
+            "emissions_fossiles": 6.778
+          }
+        },
+        {
+          "at": 2000,
+          "set": {
+            "emissions_fossiles": 6.957
+          }
+        },
+        {
+          "at": 2001,
+          "set": {
+            "emissions_fossiles": 7.004
+          }
+        },
+        {
+          "at": 2002,
+          "set": {
+            "emissions_fossiles": 7.16
+          }
+        },
+        {
+          "at": 2003,
+          "set": {
+            "emissions_fossiles": 7.538
+          }
+        },
+        {
+          "at": 2004,
+          "set": {
+            "emissions_fossiles": 7.803
+          }
+        },
+        {
+          "at": 2005,
+          "set": {
+            "emissions_fossiles": 8.082
+          }
+        },
+        {
+          "at": 2006,
+          "set": {
+            "emissions_fossiles": 8.338
+          }
+        },
+        {
+          "at": 2007,
+          "set": {
+            "emissions_fossiles": 8.596
+          }
+        },
+        {
+          "at": 2008,
+          "set": {
+            "emissions_fossiles": 8.74
+          }
+        },
+        {
+          "at": 2009,
+          "set": {
+            "emissions_fossiles": 8.593
+          }
+        },
+        {
+          "at": 2010,
+          "set": {
+            "emissions_fossiles": 9.088
+          }
+        },
+        {
+          "at": 2011,
+          "set": {
+            "emissions_fossiles": 9.412
+          }
+        },
+        {
+          "at": 2012,
+          "set": {
+            "emissions_fossiles": 9.525
+          }
+        },
+        {
+          "at": 2013,
+          "set": {
+            "emissions_fossiles": 9.618
+          }
+        },
+        {
+          "at": 2014,
+          "set": {
+            "emissions_fossiles": 9.688
+          }
+        },
+        {
+          "at": 2015,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2016,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2017,
+          "set": {
+            "emissions_fossiles": 9.838
+          }
+        },
+        {
+          "at": 2018,
+          "set": {
+            "emissions_fossiles": 10.054
+          }
+        },
+        {
+          "at": 2019,
+          "set": {
+            "emissions_fossiles": 10.107
+          }
+        },
+        {
+          "at": 2020,
+          "set": {
+            "emissions_fossiles": 9.571
+          }
+        },
+        {
+          "at": 2021,
+          "set": {
+            "emissions_fossiles": 10.061
+          }
+        },
+        {
+          "at": 2022,
+          "set": {
+            "emissions_fossiles": 10.219
+          }
+        },
+        {
+          "at": 2023,
+          "set": {
+            "emissions_fossiles": 10.402
+          }
+        },
+        {
+          "at": 2024,
+          "set": {
+            "emissions_fossiles": 10.54
+          }
+        },
+        {
+          "at": 2025,
+          "set": {
+            "emissions_fossiles": 10.635
+          }
+        }
+      ],
+      "given": [
+        "concentration",
+        "temperature"
+      ],
+      "doc": "La concentration et la température prennent leurs valeurs mesurées à la place de leurs formules. Chaque carte montre alors en trait fin ce que la formule aurait donné : c'est son erreur propre, sans les erreurs des autres."
+    },
+    "reel": {
+      "label": "Émissions observées, puis inchangées",
+      "overrides": {},
+      "events": [
+        {
+          "at": 1959,
+          "set": {
+            "emissions_fossiles": 2.412
+          }
+        },
+        {
+          "at": 1960,
+          "set": {
+            "emissions_fossiles": 2.56
+          }
+        },
+        {
+          "at": 1961,
+          "set": {
+            "emissions_fossiles": 2.57
+          }
+        },
+        {
+          "at": 1962,
+          "set": {
+            "emissions_fossiles": 2.662
+          }
+        },
+        {
+          "at": 1963,
+          "set": {
+            "emissions_fossiles": 2.813
+          }
+        },
+        {
+          "at": 1964,
+          "set": {
+            "emissions_fossiles": 2.968
+          }
+        },
+        {
+          "at": 1965,
+          "set": {
+            "emissions_fossiles": 3.099
+          }
+        },
+        {
+          "at": 1966,
+          "set": {
+            "emissions_fossiles": 3.251
+          }
+        },
+        {
+          "at": 1967,
+          "set": {
+            "emissions_fossiles": 3.353
+          }
+        },
+        {
+          "at": 1968,
+          "set": {
+            "emissions_fossiles": 3.54
+          }
+        },
+        {
+          "at": 1969,
+          "set": {
+            "emissions_fossiles": 3.776
+          }
+        },
+        {
+          "at": 1970,
+          "set": {
+            "emissions_fossiles": 4.007
+          }
+        },
+        {
+          "at": 1971,
+          "set": {
+            "emissions_fossiles": 4.168
+          }
+        },
+        {
+          "at": 1972,
+          "set": {
+            "emissions_fossiles": 4.361
+          }
+        },
+        {
+          "at": 1973,
+          "set": {
+            "emissions_fossiles": 4.597
+          }
+        },
+        {
+          "at": 1974,
+          "set": {
+            "emissions_fossiles": 4.572
+          }
+        },
+        {
+          "at": 1975,
+          "set": {
+            "emissions_fossiles": 4.561
+          }
+        },
+        {
+          "at": 1976,
+          "set": {
+            "emissions_fossiles": 4.831
+          }
+        },
+        {
+          "at": 1977,
+          "set": {
+            "emissions_fossiles": 4.967
+          }
+        },
+        {
+          "at": 1978,
+          "set": {
+            "emissions_fossiles": 5.149
+          }
+        },
+        {
+          "at": 1979,
+          "set": {
+            "emissions_fossiles": 5.282
+          }
+        },
+        {
+          "at": 1980,
+          "set": {
+            "emissions_fossiles": 5.244
+          }
+        },
+        {
+          "at": 1981,
+          "set": {
+            "emissions_fossiles": 5.109
+          }
+        },
+        {
+          "at": 1982,
+          "set": {
+            "emissions_fossiles": 5.068
+          }
+        },
+        {
+          "at": 1983,
+          "set": {
+            "emissions_fossiles": 5.124
+          }
+        },
+        {
+          "at": 1984,
+          "set": {
+            "emissions_fossiles": 5.28
+          }
+        },
+        {
+          "at": 1985,
+          "set": {
+            "emissions_fossiles": 5.468
+          }
+        },
+        {
+          "at": 1986,
+          "set": {
+            "emissions_fossiles": 5.549
+          }
+        },
+        {
+          "at": 1987,
+          "set": {
+            "emissions_fossiles": 5.754
+          }
+        },
+        {
+          "at": 1988,
+          "set": {
+            "emissions_fossiles": 5.98
+          }
+        },
+        {
+          "at": 1989,
+          "set": {
+            "emissions_fossiles": 6.064
+          }
+        },
+        {
+          "at": 1990,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1991,
+          "set": {
+            "emissions_fossiles": 6.338
+          }
+        },
+        {
+          "at": 1992,
+          "set": {
+            "emissions_fossiles": 6.149
+          }
+        },
+        {
+          "at": 1993,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1994,
+          "set": {
+            "emissions_fossiles": 6.276
+          }
+        },
+        {
+          "at": 1995,
+          "set": {
+            "emissions_fossiles": 6.425
+          }
+        },
+        {
+          "at": 1996,
+          "set": {
+            "emissions_fossiles": 6.62
+          }
+        },
+        {
+          "at": 1997,
+          "set": {
+            "emissions_fossiles": 6.663
+          }
+        },
+        {
+          "at": 1998,
+          "set": {
+            "emissions_fossiles": 6.64
+          }
+        },
+        {
+          "at": 1999,
+          "set": {
+            "emissions_fossiles": 6.778
+          }
+        },
+        {
+          "at": 2000,
+          "set": {
+            "emissions_fossiles": 6.957
+          }
+        },
+        {
+          "at": 2001,
+          "set": {
+            "emissions_fossiles": 7.004
+          }
+        },
+        {
+          "at": 2002,
+          "set": {
+            "emissions_fossiles": 7.16
+          }
+        },
+        {
+          "at": 2003,
+          "set": {
+            "emissions_fossiles": 7.538
+          }
+        },
+        {
+          "at": 2004,
+          "set": {
+            "emissions_fossiles": 7.803
+          }
+        },
+        {
+          "at": 2005,
+          "set": {
+            "emissions_fossiles": 8.082
+          }
+        },
+        {
+          "at": 2006,
+          "set": {
+            "emissions_fossiles": 8.338
+          }
+        },
+        {
+          "at": 2007,
+          "set": {
+            "emissions_fossiles": 8.596
+          }
+        },
+        {
+          "at": 2008,
+          "set": {
+            "emissions_fossiles": 8.74
+          }
+        },
+        {
+          "at": 2009,
+          "set": {
+            "emissions_fossiles": 8.593
+          }
+        },
+        {
+          "at": 2010,
+          "set": {
+            "emissions_fossiles": 9.088
+          }
+        },
+        {
+          "at": 2011,
+          "set": {
+            "emissions_fossiles": 9.412
+          }
+        },
+        {
+          "at": 2012,
+          "set": {
+            "emissions_fossiles": 9.525
+          }
+        },
+        {
+          "at": 2013,
+          "set": {
+            "emissions_fossiles": 9.618
+          }
+        },
+        {
+          "at": 2014,
+          "set": {
+            "emissions_fossiles": 9.688
+          }
+        },
+        {
+          "at": 2015,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2016,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2017,
+          "set": {
+            "emissions_fossiles": 9.838
+          }
+        },
+        {
+          "at": 2018,
+          "set": {
+            "emissions_fossiles": 10.054
+          }
+        },
+        {
+          "at": 2019,
+          "set": {
+            "emissions_fossiles": 10.107
+          }
+        },
+        {
+          "at": 2020,
+          "set": {
+            "emissions_fossiles": 9.571
+          }
+        },
+        {
+          "at": 2021,
+          "set": {
+            "emissions_fossiles": 10.061
+          }
+        },
+        {
+          "at": 2022,
+          "set": {
+            "emissions_fossiles": 10.219
+          }
+        },
+        {
+          "at": 2023,
+          "set": {
+            "emissions_fossiles": 10.402
+          }
+        },
+        {
+          "at": 2024,
+          "set": {
+            "emissions_fossiles": 10.54
+          }
+        },
+        {
+          "at": 2025,
+          "set": {
+            "emissions_fossiles": 10.635
+          }
+        }
+      ],
+      "doc": "Les émissions mesurées jusqu'en 2025, puis maintenues à ce niveau. Tout le reste est calculé."
+    },
+    "zero_2050": {
+      "label": "Zéro émission en 2050",
+      "overrides": {},
+      "events": [
+        {
+          "at": 1959,
+          "set": {
+            "emissions_fossiles": 2.412
+          }
+        },
+        {
+          "at": 1960,
+          "set": {
+            "emissions_fossiles": 2.56
+          }
+        },
+        {
+          "at": 1961,
+          "set": {
+            "emissions_fossiles": 2.57
+          }
+        },
+        {
+          "at": 1962,
+          "set": {
+            "emissions_fossiles": 2.662
+          }
+        },
+        {
+          "at": 1963,
+          "set": {
+            "emissions_fossiles": 2.813
+          }
+        },
+        {
+          "at": 1964,
+          "set": {
+            "emissions_fossiles": 2.968
+          }
+        },
+        {
+          "at": 1965,
+          "set": {
+            "emissions_fossiles": 3.099
+          }
+        },
+        {
+          "at": 1966,
+          "set": {
+            "emissions_fossiles": 3.251
+          }
+        },
+        {
+          "at": 1967,
+          "set": {
+            "emissions_fossiles": 3.353
+          }
+        },
+        {
+          "at": 1968,
+          "set": {
+            "emissions_fossiles": 3.54
+          }
+        },
+        {
+          "at": 1969,
+          "set": {
+            "emissions_fossiles": 3.776
+          }
+        },
+        {
+          "at": 1970,
+          "set": {
+            "emissions_fossiles": 4.007
+          }
+        },
+        {
+          "at": 1971,
+          "set": {
+            "emissions_fossiles": 4.168
+          }
+        },
+        {
+          "at": 1972,
+          "set": {
+            "emissions_fossiles": 4.361
+          }
+        },
+        {
+          "at": 1973,
+          "set": {
+            "emissions_fossiles": 4.597
+          }
+        },
+        {
+          "at": 1974,
+          "set": {
+            "emissions_fossiles": 4.572
+          }
+        },
+        {
+          "at": 1975,
+          "set": {
+            "emissions_fossiles": 4.561
+          }
+        },
+        {
+          "at": 1976,
+          "set": {
+            "emissions_fossiles": 4.831
+          }
+        },
+        {
+          "at": 1977,
+          "set": {
+            "emissions_fossiles": 4.967
+          }
+        },
+        {
+          "at": 1978,
+          "set": {
+            "emissions_fossiles": 5.149
+          }
+        },
+        {
+          "at": 1979,
+          "set": {
+            "emissions_fossiles": 5.282
+          }
+        },
+        {
+          "at": 1980,
+          "set": {
+            "emissions_fossiles": 5.244
+          }
+        },
+        {
+          "at": 1981,
+          "set": {
+            "emissions_fossiles": 5.109
+          }
+        },
+        {
+          "at": 1982,
+          "set": {
+            "emissions_fossiles": 5.068
+          }
+        },
+        {
+          "at": 1983,
+          "set": {
+            "emissions_fossiles": 5.124
+          }
+        },
+        {
+          "at": 1984,
+          "set": {
+            "emissions_fossiles": 5.28
+          }
+        },
+        {
+          "at": 1985,
+          "set": {
+            "emissions_fossiles": 5.468
+          }
+        },
+        {
+          "at": 1986,
+          "set": {
+            "emissions_fossiles": 5.549
+          }
+        },
+        {
+          "at": 1987,
+          "set": {
+            "emissions_fossiles": 5.754
+          }
+        },
+        {
+          "at": 1988,
+          "set": {
+            "emissions_fossiles": 5.98
+          }
+        },
+        {
+          "at": 1989,
+          "set": {
+            "emissions_fossiles": 6.064
+          }
+        },
+        {
+          "at": 1990,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1991,
+          "set": {
+            "emissions_fossiles": 6.338
+          }
+        },
+        {
+          "at": 1992,
+          "set": {
+            "emissions_fossiles": 6.149
+          }
+        },
+        {
+          "at": 1993,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1994,
+          "set": {
+            "emissions_fossiles": 6.276
+          }
+        },
+        {
+          "at": 1995,
+          "set": {
+            "emissions_fossiles": 6.425
+          }
+        },
+        {
+          "at": 1996,
+          "set": {
+            "emissions_fossiles": 6.62
+          }
+        },
+        {
+          "at": 1997,
+          "set": {
+            "emissions_fossiles": 6.663
+          }
+        },
+        {
+          "at": 1998,
+          "set": {
+            "emissions_fossiles": 6.64
+          }
+        },
+        {
+          "at": 1999,
+          "set": {
+            "emissions_fossiles": 6.778
+          }
+        },
+        {
+          "at": 2000,
+          "set": {
+            "emissions_fossiles": 6.957
+          }
+        },
+        {
+          "at": 2001,
+          "set": {
+            "emissions_fossiles": 7.004
+          }
+        },
+        {
+          "at": 2002,
+          "set": {
+            "emissions_fossiles": 7.16
+          }
+        },
+        {
+          "at": 2003,
+          "set": {
+            "emissions_fossiles": 7.538
+          }
+        },
+        {
+          "at": 2004,
+          "set": {
+            "emissions_fossiles": 7.803
+          }
+        },
+        {
+          "at": 2005,
+          "set": {
+            "emissions_fossiles": 8.082
+          }
+        },
+        {
+          "at": 2006,
+          "set": {
+            "emissions_fossiles": 8.338
+          }
+        },
+        {
+          "at": 2007,
+          "set": {
+            "emissions_fossiles": 8.596
+          }
+        },
+        {
+          "at": 2008,
+          "set": {
+            "emissions_fossiles": 8.74
+          }
+        },
+        {
+          "at": 2009,
+          "set": {
+            "emissions_fossiles": 8.593
+          }
+        },
+        {
+          "at": 2010,
+          "set": {
+            "emissions_fossiles": 9.088
+          }
+        },
+        {
+          "at": 2011,
+          "set": {
+            "emissions_fossiles": 9.412
+          }
+        },
+        {
+          "at": 2012,
+          "set": {
+            "emissions_fossiles": 9.525
+          }
+        },
+        {
+          "at": 2013,
+          "set": {
+            "emissions_fossiles": 9.618
+          }
+        },
+        {
+          "at": 2014,
+          "set": {
+            "emissions_fossiles": 9.688
+          }
+        },
+        {
+          "at": 2015,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2016,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2017,
+          "set": {
+            "emissions_fossiles": 9.838
+          }
+        },
+        {
+          "at": 2018,
+          "set": {
+            "emissions_fossiles": 10.054
+          }
+        },
+        {
+          "at": 2019,
+          "set": {
+            "emissions_fossiles": 10.107
+          }
+        },
+        {
+          "at": 2020,
+          "set": {
+            "emissions_fossiles": 9.571
+          }
+        },
+        {
+          "at": 2021,
+          "set": {
+            "emissions_fossiles": 10.061
+          }
+        },
+        {
+          "at": 2022,
+          "set": {
+            "emissions_fossiles": 10.219
+          }
+        },
+        {
+          "at": 2023,
+          "set": {
+            "emissions_fossiles": 10.402
+          }
+        },
+        {
+          "at": 2024,
+          "set": {
+            "emissions_fossiles": 10.54
+          }
+        },
+        {
+          "at": 2025,
+          "set": {
+            "emissions_fossiles": 10.635
+          }
+        },
+        {
+          "at": 2026,
+          "set": {
+            "emissions_fossiles": 10.21,
+            "emissions_terres": 1.152
+          }
+        },
+        {
+          "at": 2027,
+          "set": {
+            "emissions_fossiles": 9.784,
+            "emissions_terres": 1.104
+          }
+        },
+        {
+          "at": 2028,
+          "set": {
+            "emissions_fossiles": 9.359,
+            "emissions_terres": 1.056
+          }
+        },
+        {
+          "at": 2029,
+          "set": {
+            "emissions_fossiles": 8.933,
+            "emissions_terres": 1.008
+          }
+        },
+        {
+          "at": 2030,
+          "set": {
+            "emissions_fossiles": 8.508,
+            "emissions_terres": 0.96
+          }
+        },
+        {
+          "at": 2031,
+          "set": {
+            "emissions_fossiles": 8.083,
+            "emissions_terres": 0.912
+          }
+        },
+        {
+          "at": 2032,
+          "set": {
+            "emissions_fossiles": 7.657,
+            "emissions_terres": 0.864
+          }
+        },
+        {
+          "at": 2033,
+          "set": {
+            "emissions_fossiles": 7.232,
+            "emissions_terres": 0.816
+          }
+        },
+        {
+          "at": 2034,
+          "set": {
+            "emissions_fossiles": 6.806,
+            "emissions_terres": 0.768
+          }
+        },
+        {
+          "at": 2035,
+          "set": {
+            "emissions_fossiles": 6.381,
+            "emissions_terres": 0.72
+          }
+        },
+        {
+          "at": 2036,
+          "set": {
+            "emissions_fossiles": 5.956,
+            "emissions_terres": 0.672
+          }
+        },
+        {
+          "at": 2037,
+          "set": {
+            "emissions_fossiles": 5.53,
+            "emissions_terres": 0.624
+          }
+        },
+        {
+          "at": 2038,
+          "set": {
+            "emissions_fossiles": 5.105,
+            "emissions_terres": 0.576
+          }
+        },
+        {
+          "at": 2039,
+          "set": {
+            "emissions_fossiles": 4.679,
+            "emissions_terres": 0.528
+          }
+        },
+        {
+          "at": 2040,
+          "set": {
+            "emissions_fossiles": 4.254,
+            "emissions_terres": 0.48
+          }
+        },
+        {
+          "at": 2041,
+          "set": {
+            "emissions_fossiles": 3.829,
+            "emissions_terres": 0.432
+          }
+        },
+        {
+          "at": 2042,
+          "set": {
+            "emissions_fossiles": 3.403,
+            "emissions_terres": 0.384
+          }
+        },
+        {
+          "at": 2043,
+          "set": {
+            "emissions_fossiles": 2.978,
+            "emissions_terres": 0.336
+          }
+        },
+        {
+          "at": 2044,
+          "set": {
+            "emissions_fossiles": 2.552,
+            "emissions_terres": 0.288
+          }
+        },
+        {
+          "at": 2045,
+          "set": {
+            "emissions_fossiles": 2.127,
+            "emissions_terres": 0.24
+          }
+        },
+        {
+          "at": 2046,
+          "set": {
+            "emissions_fossiles": 1.702,
+            "emissions_terres": 0.192
+          }
+        },
+        {
+          "at": 2047,
+          "set": {
+            "emissions_fossiles": 1.276,
+            "emissions_terres": 0.144
+          }
+        },
+        {
+          "at": 2048,
+          "set": {
+            "emissions_fossiles": 0.851,
+            "emissions_terres": 0.096
+          }
+        },
+        {
+          "at": 2049,
+          "set": {
+            "emissions_fossiles": 0.425,
+            "emissions_terres": 0.048
+          }
+        },
+        {
+          "at": 2050,
+          "set": {
+            "emissions_fossiles": 0.0,
+            "emissions_terres": 0.0
+          }
+        }
+      ],
+      "doc": "Les émissions mesurées, puis une baisse en ligne droite jusqu'à zéro en 2050, déforestation comprise."
+    },
+    "arret": {
+      "label": "Émissions arrêtées en 2026",
+      "overrides": {},
+      "events": [
+        {
+          "at": 1959,
+          "set": {
+            "emissions_fossiles": 2.412
+          }
+        },
+        {
+          "at": 1960,
+          "set": {
+            "emissions_fossiles": 2.56
+          }
+        },
+        {
+          "at": 1961,
+          "set": {
+            "emissions_fossiles": 2.57
+          }
+        },
+        {
+          "at": 1962,
+          "set": {
+            "emissions_fossiles": 2.662
+          }
+        },
+        {
+          "at": 1963,
+          "set": {
+            "emissions_fossiles": 2.813
+          }
+        },
+        {
+          "at": 1964,
+          "set": {
+            "emissions_fossiles": 2.968
+          }
+        },
+        {
+          "at": 1965,
+          "set": {
+            "emissions_fossiles": 3.099
+          }
+        },
+        {
+          "at": 1966,
+          "set": {
+            "emissions_fossiles": 3.251
+          }
+        },
+        {
+          "at": 1967,
+          "set": {
+            "emissions_fossiles": 3.353
+          }
+        },
+        {
+          "at": 1968,
+          "set": {
+            "emissions_fossiles": 3.54
+          }
+        },
+        {
+          "at": 1969,
+          "set": {
+            "emissions_fossiles": 3.776
+          }
+        },
+        {
+          "at": 1970,
+          "set": {
+            "emissions_fossiles": 4.007
+          }
+        },
+        {
+          "at": 1971,
+          "set": {
+            "emissions_fossiles": 4.168
+          }
+        },
+        {
+          "at": 1972,
+          "set": {
+            "emissions_fossiles": 4.361
+          }
+        },
+        {
+          "at": 1973,
+          "set": {
+            "emissions_fossiles": 4.597
+          }
+        },
+        {
+          "at": 1974,
+          "set": {
+            "emissions_fossiles": 4.572
+          }
+        },
+        {
+          "at": 1975,
+          "set": {
+            "emissions_fossiles": 4.561
+          }
+        },
+        {
+          "at": 1976,
+          "set": {
+            "emissions_fossiles": 4.831
+          }
+        },
+        {
+          "at": 1977,
+          "set": {
+            "emissions_fossiles": 4.967
+          }
+        },
+        {
+          "at": 1978,
+          "set": {
+            "emissions_fossiles": 5.149
+          }
+        },
+        {
+          "at": 1979,
+          "set": {
+            "emissions_fossiles": 5.282
+          }
+        },
+        {
+          "at": 1980,
+          "set": {
+            "emissions_fossiles": 5.244
+          }
+        },
+        {
+          "at": 1981,
+          "set": {
+            "emissions_fossiles": 5.109
+          }
+        },
+        {
+          "at": 1982,
+          "set": {
+            "emissions_fossiles": 5.068
+          }
+        },
+        {
+          "at": 1983,
+          "set": {
+            "emissions_fossiles": 5.124
+          }
+        },
+        {
+          "at": 1984,
+          "set": {
+            "emissions_fossiles": 5.28
+          }
+        },
+        {
+          "at": 1985,
+          "set": {
+            "emissions_fossiles": 5.468
+          }
+        },
+        {
+          "at": 1986,
+          "set": {
+            "emissions_fossiles": 5.549
+          }
+        },
+        {
+          "at": 1987,
+          "set": {
+            "emissions_fossiles": 5.754
+          }
+        },
+        {
+          "at": 1988,
+          "set": {
+            "emissions_fossiles": 5.98
+          }
+        },
+        {
+          "at": 1989,
+          "set": {
+            "emissions_fossiles": 6.064
+          }
+        },
+        {
+          "at": 1990,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1991,
+          "set": {
+            "emissions_fossiles": 6.338
+          }
+        },
+        {
+          "at": 1992,
+          "set": {
+            "emissions_fossiles": 6.149
+          }
+        },
+        {
+          "at": 1993,
+          "set": {
+            "emissions_fossiles": 6.213
+          }
+        },
+        {
+          "at": 1994,
+          "set": {
+            "emissions_fossiles": 6.276
+          }
+        },
+        {
+          "at": 1995,
+          "set": {
+            "emissions_fossiles": 6.425
+          }
+        },
+        {
+          "at": 1996,
+          "set": {
+            "emissions_fossiles": 6.62
+          }
+        },
+        {
+          "at": 1997,
+          "set": {
+            "emissions_fossiles": 6.663
+          }
+        },
+        {
+          "at": 1998,
+          "set": {
+            "emissions_fossiles": 6.64
+          }
+        },
+        {
+          "at": 1999,
+          "set": {
+            "emissions_fossiles": 6.778
+          }
+        },
+        {
+          "at": 2000,
+          "set": {
+            "emissions_fossiles": 6.957
+          }
+        },
+        {
+          "at": 2001,
+          "set": {
+            "emissions_fossiles": 7.004
+          }
+        },
+        {
+          "at": 2002,
+          "set": {
+            "emissions_fossiles": 7.16
+          }
+        },
+        {
+          "at": 2003,
+          "set": {
+            "emissions_fossiles": 7.538
+          }
+        },
+        {
+          "at": 2004,
+          "set": {
+            "emissions_fossiles": 7.803
+          }
+        },
+        {
+          "at": 2005,
+          "set": {
+            "emissions_fossiles": 8.082
+          }
+        },
+        {
+          "at": 2006,
+          "set": {
+            "emissions_fossiles": 8.338
+          }
+        },
+        {
+          "at": 2007,
+          "set": {
+            "emissions_fossiles": 8.596
+          }
+        },
+        {
+          "at": 2008,
+          "set": {
+            "emissions_fossiles": 8.74
+          }
+        },
+        {
+          "at": 2009,
+          "set": {
+            "emissions_fossiles": 8.593
+          }
+        },
+        {
+          "at": 2010,
+          "set": {
+            "emissions_fossiles": 9.088
+          }
+        },
+        {
+          "at": 2011,
+          "set": {
+            "emissions_fossiles": 9.412
+          }
+        },
+        {
+          "at": 2012,
+          "set": {
+            "emissions_fossiles": 9.525
+          }
+        },
+        {
+          "at": 2013,
+          "set": {
+            "emissions_fossiles": 9.618
+          }
+        },
+        {
+          "at": 2014,
+          "set": {
+            "emissions_fossiles": 9.688
+          }
+        },
+        {
+          "at": 2015,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2016,
+          "set": {
+            "emissions_fossiles": 9.678
+          }
+        },
+        {
+          "at": 2017,
+          "set": {
+            "emissions_fossiles": 9.838
+          }
+        },
+        {
+          "at": 2018,
+          "set": {
+            "emissions_fossiles": 10.054
+          }
+        },
+        {
+          "at": 2019,
+          "set": {
+            "emissions_fossiles": 10.107
+          }
+        },
+        {
+          "at": 2020,
+          "set": {
+            "emissions_fossiles": 9.571
+          }
+        },
+        {
+          "at": 2021,
+          "set": {
+            "emissions_fossiles": 10.061
+          }
+        },
+        {
+          "at": 2022,
+          "set": {
+            "emissions_fossiles": 10.219
+          }
+        },
+        {
+          "at": 2023,
+          "set": {
+            "emissions_fossiles": 10.402
+          }
+        },
+        {
+          "at": 2024,
+          "set": {
+            "emissions_fossiles": 10.54
+          }
+        },
+        {
+          "at": 2025,
+          "set": {
+            "emissions_fossiles": 10.635
+          }
+        },
+        {
+          "at": 2026,
+          "set": {
+            "emissions_fossiles": 0,
+            "emissions_terres": 0
+          }
+        }
+      ],
+      "doc": "Tout s'arrête du jour au lendemain. Physiquement impossible, mais c'est l'essai qui montre le mieux l'inertie : ce qui est déjà émis continue d'agir."
+    }
+  },
+  "view": {
+    "steps": 142,
+    "start": "cadre",
+    "reference_label": "émissions de 1959 prolongées",
+    "money_unit": "GtC",
+    "flow_note": "en milliards de tonnes de carbone par an",
+    "pinned": [
+      "concentration",
+      "temperature",
+      "emissions_totales",
+      "rechauffement_equilibre"
+    ],
+    "indicators": [
+      {
+        "label": "Le climat",
+        "items": [
+          "temperature",
+          "rechauffement_equilibre",
+          "forcage"
+        ]
+      },
+      {
+        "label": "Le carbone",
+        "items": [
+          "concentration",
+          "emissions_totales",
+          "absorption_nette"
+        ]
+      },
+      {
+        "label": "Les stocks",
+        "items": [
+          "carbone_air",
+          "carbone_puits",
+          "temperature_profonde"
+        ]
+      }
+    ],
+    "levers": [
+      "sensibilite_climat",
+      "taux_absorption",
+      "emissions_terres",
+      "autres_forcages",
+      "capacite_surface"
+    ]
+  }
+}
