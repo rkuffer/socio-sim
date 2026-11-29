@@ -41,6 +41,8 @@ import sweden2005Json from "../models/suede_2005.json";
 import sweden2005SupplyJson from "../models/suede_2005_offre.json";
 import spain2005Json from "../models/espagne_2005.json";
 import spain2005SupplyJson from "../models/espagne_2005_offre.json";
+import poland2005Json from "../models/pologne_2005.json";
+import poland2005SupplyJson from "../models/pologne_2005_offre.json";
 import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
 import blockEntreprisesCapital from "../models/blocks/france/entreprises_capital.json";
@@ -83,6 +85,9 @@ const MODELS: Record<string, ModelSpec> = {
   // Une bulle puis un effondrement : l'Espagne, le cas le plus dur.
   espagne_2005: flatten(spain2005Json as unknown as ModelSpec, BLOCKS),
   espagne_2005_offre: flatten(spain2005SupplyJson as unknown as ModelSpec, BLOCKS),
+  // Hors zone euro, en rattrapage : la Pologne, en zlotys.
+  pologne_2005: flatten(poland2005Json as unknown as ModelSpec, BLOCKS),
+  pologne_2005_offre: flatten(poland2005SupplyJson as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;

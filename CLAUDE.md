@@ -176,6 +176,7 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 | `italie_2005.json`, `italie_2005_offre.json` | The fourth case, never looked at before: Italy 2005–2025 | `read_country.py italie`, `read_prestart.py`, `build_backtest.py italie 2005`, `calibrate_supply.ts --model italie_2005_offre --keep --write`; nothing retouched. Posited: benefits 10 bn, foreign share of debt 0.45, net foreign position −250 bn; short-time work 0.95 and 0.49 million FTE (INPS hours as quoted by UIL, 2,040 hours a job; the end of 2021 posited). **The adopted formulas do not transfer** — see "Fourth case" below. Supply variant, all free: GDP mean gap 1.8 / 5.1 / 3.3 %, unemployment 1.7 / 2.9 / 3.3 points. Demand-led: 1.9 / 3.2 / 10.6 %, GDP 17 % too high in 2025, unemployment at zero. |
 | `suede_2005.json`, `suede_2005_offre.json` | The fifth case, outside the euro: Sweden 2005–2025, in kronor | Same chain as Italy, nothing retouched. **Everything but the data is posited**: benefits 35 bn kr, foreign share of debt 0.35, net foreign position −600 bn kr, short-time work 0.12 and 0.03 million FTE. Labour force is 15–64, the unemployment rate 15–74. Supply variant, all free: GDP mean gap 1.4 / 1.4 / 2.2 %, unemployment 0.4 / 2.5 / 4.9 points (3 % simulated against 8 %). Demand-led: 1.2 / 1.7 / 7.9 %. See "Fifth case" below. |
 | `espagne_2005.json`, `espagne_2005_offre.json` | The sixth case: Spain 2005–2025, a boom then a collapse | `read_country.py espagne` (national accounts from Eurostat, labour market from the World Bank: Eurostat's unemployment series starts in 2009), nothing retouched. All posited beyond the data: benefits 14 bn, foreign share of debt 0.45, net foreign position −500 bn, short-time work 0.9 and 0.35 million FTE. **The model prolongs the boom**: supply variant GDP mean gap 4.2 / 24.4 / 17.6 %, unemployment 2.7 / 8.1 / 5.8 points; demand-led 3.9 / 13.2 / 17.4 %. See "Sixth case" below. |
+| `pologne_2005.json`, `pologne_2005_offre.json` | The seventh case: Poland 2005–2025, in zlotys, a catching-up economy outside the euro | `read_country.py pologne` (Eurostat national accounts, World Bank labour market; total capital formation deduced from the identity, not read), nothing retouched. All posited beyond the data: benefits 6 bn zł, foreign share of debt 0.30, net foreign position −450 bn zł, short-time work 0.3 and 0.05 million FTE. Supply variant, all free: GDP mean gap 2.9 / 6.9 / 6.4 %, unemployment 3.9 / 4.6 / 4.3 points. See "Seventh case" below. |
 | `france.json` | France in four sectors, 2025–2050 | Six blocks in `models/blocks/france/` (activite, menages, entreprises, etat, dette, exterieur) plus two general conditions; series are named `module.notion`. Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario: the three budget levers and the market rate declare `from: 2026`. |
 
 ## Known limits and debts
@@ -783,8 +784,40 @@ offsetting consumption too high); unemployment worse in Italy 2010–2019 (2.9 �
 (2.5 → 3.0, 4.9 → 5.3) and Spain after 2020 (5.8 → 7.5), and German unemployment of 2008–2010
 (2.1 → 2.4 points too high). Better: French unemployment in both cases, Italian and Spanish
 GDP, Swedish GDP after 2020. `entreprises_part` stays in the repository, unused.
-Not yet examined among the start anchors: expectations (inflation, growth), the consumed share
-and household wealth (Sweden).
+**Start anchors, second trial: what expected inflation returns to (2026-11-29). Not adopted.**
+Direction criterion written before (in `tools/price_anchor_trial.ts`): the price formula
+replayed alone, the worst cumulated price-level gap worsens in no case (0.3 tolerance); then a
+fresh case, chosen before the runs: Poland. Variants: start at a common value instead of the
+five pre-start years; a yearly pull of the expectation toward a common norm (1.5 or 2 %);
+shorter memory.
+- Six known cases, worst level gap, in place: +5.8 / +7.9 / −5.7 / +10.1 / −12.7 / +24.2 %
+  (France 2010, France 2005, Germany, Italy, Sweden, Spain). Own start with a pull of 0.2 a year
+  toward 1.5 %: +5.4 / +5.4 / −4.1 / −6.1 / −12.5 / +9.0, no case worse; pulls 0.1 and 0.4
+  pass too. A 2 % norm fails France and Germany (+7 to +9). Starting at the norm fails Italy.
+  Memory 3 or 6 passes but gains little. Sweden moves under no variant: its bias is elsewhere.
+- Poland, never seen: in place +12.0 % worst, +2.9 final; pull 0.2 toward 1.5 %: −9.9 / −9.9,
+  yearly error 1.59 against 1.51. Better on the written criterion, but the error only changes
+  sign: Polish prices rise faster than 1.5 % a year. A 2 % norm does better there (worst 7.5).
+  **So the pull is supported, the common norm is not**: 1.5 % is a euro-area number.
+- Lead: the norm is what the country's central bank announces (known beforehand, not
+  hindsight), less the usual gap between consumer prices and the GDP deflator. Needs the
+  targets as data and yet another fresh case.
+**Seventh case: Poland 2005–2025 (2026-11-29), and a counter-example.** Chosen before the price
+trial as its fresh case. All free: GDP 8 to 10 % too high in 2013–2021, unemployment 4 to 9
+points too high in 2014–2020 (12 % simulated against 4 to 9), price level +13 % by 2018. Own
+errors: price rise 1.6 / 1.2 / 1.9 points, employment 2.5 / 1.6 / 0.7 %, investment 2.3 / 1.0 /
+2.9 points of GDP, disposable income 1.7 / 3.3 / 6.7.
+**The investment formula adopted the same day does worse here than the one it replaced**:
+freed alone 3.22 points of GDP against 1.95 (common reference alone, effect 0: 2.37; effect 1,
+2: 2.62, 2.91 — the rate-minus-growth effect goes the wrong way in Poland, where it went the
+right way in Spain). Probable reason, not tested: public investment is 4.5 to 5.7 % of GDP
+there, about twice the other cases, so private investment sits near 16 % with rates below
+growth; a reference on total investment might be the common one. **Kept all the same, on
+Claude's judgment, and flagged to Rodolphe**: over seven cases the adopted formula is better in
+six and the summed error is 13.0 against 18.8; but "worsens in no case" is no longer true, the
+rate effect is not established (one fresh case for, one against), and the direction rule as
+written cannot survive a growing number of cases — to be restated with him.
+Not yet examined among the start anchors: the consumed share and household wealth (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which

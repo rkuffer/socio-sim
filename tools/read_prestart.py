@@ -62,7 +62,7 @@ def collected(name):
         "gdp_deflator_growth_pct": {y: round(v, 3) for y, v in prices.items()},
         "investment_share_pct": {y: round(100 * capital[str(y)] / gdp[str(y)], 2) for y in years},
     }
-OTHERS = {"italie": "italy", "suede": "sweden", "espagne": "spain"}
+OTHERS = {"italie": "italy", "suede": "sweden", "espagne": "spain", "pologne": "poland"}
 others = {key: collected(name) for key, name in OTHERS.items() if os.path.exists(f"data/collected/{name}.json")}
 
 def rule(series, start):

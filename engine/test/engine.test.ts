@@ -846,3 +846,16 @@ test("investment follows the cost of money: adopted on direction (stand-alone er
     assert.ok(Math.abs(alone.series["entreprises.investment"]![0]! / seen[String(start)]! - 1) < 1e-3, `${name}: first year`);
   }
 });
+
+test("Poland, the seventh case: a counter-example to the adopted investment formula (a finding, kept as a guard)", () => {
+  // Jamais regardée quand la formule a été choisie. Ici la formule adoptée fait moins bien que l'ancienne
+  // (1,95 point de PIB, investissement libéré seul) : l'investissement public y pèse le double d'ailleurs,
+  // et l'effet « taux moins croissance » y va dans le mauvais sens.
+  const spec = loadModel(new URL("models/pologne_2005_offre.json", root)), cadre = spec.scenarios!.cadre!;
+  const alone = compileModel(spec).run({ steps: spec.view!.steps!, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
+  const seen = spec.vars["entreprises.investment"]!.observed!, gdp = spec.vars["activite.output"]!.observed!;
+  const gaps = Object.keys(seen).filter((y) => Number(y) > 2005).map((y) => Math.abs(100 * (alone.series["entreprises.investment"]![Number(y) - 2005]! - seen[y]!) / gdp[y]!));
+  const error = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  assert.ok(error > 2.5 && error < 3.6, String(error));
+  assert.match(spec.vars["activite.output"]!.unit!, /zł/);
+});
