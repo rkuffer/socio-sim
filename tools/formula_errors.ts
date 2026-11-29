@@ -47,7 +47,6 @@ const READING: Record<string, "pib" | "points" | "%"> = {
 const LABEL: Record<string, string> = {
   "dette.debt_home": "Dette publique (dette de l'an passé + déficit)",
   "dette.apparent_rate": "Taux moyen payé sur la dette",
-  "activite.employment": "Emploi (production / productivité tendancielle)",
 };
 // Des identités : une fois leurs termes remplacés par l'observé, elles tombent juste par construction.
 const SKIP = new Set(["activite.output", "activite.final_demand", "activite.unemployed", "activite.unemployment_rate", "menages.saving_rate",

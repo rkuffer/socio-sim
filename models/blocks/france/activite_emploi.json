@@ -1,7 +1,7 @@
 {
   "name": "activite_emploi",
-  "label": "Production, emploi et prix",
-  "doc": "La production, l'emploi et les prix, comme dans le bloc avec prix, mais ici l'emploi ne suit pas la production à la seconde : les entreprises embauchent et licencient peu à peu. Et ce qui dure finit par devenir la norme : la productivité habituelle se rapproche lentement de celle qu'on constate.",
+  "label": "Production, prix et emploi progressif",
+  "doc": "La production, les prix et l'emploi. La production suit la demande, les prix réagissent à la tension sur les capacités et aux prix étrangers. L'emploi ne suit la production qu'à moitié dans l'année : les entreprises gardent leurs salariés quand l'activité baisse et tardent à embaucher quand elle repart.",
   "headline": "unemployment_rate",
   "inputs": {
     "productivity_growth": {
@@ -130,24 +130,6 @@
       "label": "Poids des prix étrangers",
       "doc": "La part de la hausse des prix qui vient directement de l'étranger, à travers ce que la France importe. Posée égale à la part importée de la demande."
     },
-    "employment_speed": {
-      "value": 0.4,
-      "min": 0.05,
-      "max": 1,
-      "status": "hypothesis",
-      "unit": "part par an",
-      "label": "Vitesse d'ajustement de l'emploi",
-      "doc": "Quand la production justifierait plus ou moins d'emplois qu'il n'y en a, quelle part de l'écart les entreprises comblent dans l'année. À 1, l'emploi suit la production sans délai ; à 0,3, il faut environ trois ans pour combler l'essentiel de l'écart."
-    },
-    "productivity_drift": {
-      "value": 0.1,
-      "min": 0,
-      "max": 1,
-      "status": "hypothesis",
-      "unit": "part par an",
-      "label": "Dérive de la productivité habituelle",
-      "doc": "À quelle vitesse la productivité que les entreprises tiennent pour normale se rapproche de celle qu'elles constatent. À 0, la norme suit sa tendance quoi qu'il arrive ; plus haut, une période où l'on produit moins par personne finit par devenir la nouvelle norme."
-    },
     "import_price_lag": {
       "value": 0,
       "min": 0,
@@ -183,6 +165,24 @@
       "unit": "part",
       "label": "Emplois maintenus sans activité",
       "doc": "La part des personnes en emploi qui sont payées sans travailler, parce que leur entreprise est à l'arrêt : l'activité partielle. Elles gardent leur emploi et ne produisent pas. À 0,05, il faut 5 % d'emplois de plus pour la même production. C'est ce qui a évité une explosion du chômage en 2020."
+    },
+    "employment_speed": {
+      "value": 0.5,
+      "min": 0.05,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Vitesse d'ajustement de l'emploi",
+      "doc": "La part de l'écart entre l'emploi en place et l'emploi qu'il faudrait pour produire, comblée dans l'année. À 1, l'emploi suit la production sans délai ; à 0,5, la moitié de l'écart est comblée chaque année. La valeur est posée, pas réglée."
+    },
+    "productivity_drift": {
+      "value": 0.1,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Révision de la productivité habituelle",
+      "doc": "Chaque année, les entreprises rapprochent d'autant ce qu'elles tiennent pour la production normale d'une personne de ce qu'elles constatent. À 0, elles s'en tiennent à la tendance de départ. La valeur est posée, pas réglée."
     }
   },
   "stocks": {
@@ -221,10 +221,10 @@
     "productivity": {
       "status": "calibrated",
       "label": "Production par travailleur",
-      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix. Elle grandit chaque année des gains de productivité et de la hausse des prix. Elle se rapproche aussi, lentement, de ce que chaque personne en emploi produit réellement.",
+      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix. Elle grandit chaque année des gains de productivité et de la hausse des prix.",
       "unit": "k€/an",
       "init": "output_0 / employment_0",
-      "delta": "productivity * (productivity_growth + inflation) + productivity_drift * (output / employment - productivity)"
+      "delta": "productivity * (productivity_growth + inflation)"
     },
     "expected_inflation": {
       "unit": "/an",
@@ -234,15 +234,6 @@
       "init": "expected_inflation_0",
       "delta": "(inflation - expected_inflation) / inflation_memory"
     },
-    "employment": {
-      "status": "accounting",
-      "label": "Emploi",
-      "doc": "Le nombre de personnes en emploi, en millions. Il se rapproche peu à peu de ce que la production justifierait, et suit par ailleurs la population active.",
-      "unit": "M",
-      "better": "higher",
-      "init": "employment_0",
-      "delta": "employment * labor_growth + employment_speed * (output / productivity / (1 - idle_share) - employment)"
-    },
     "last_import_price_growth": {
       "init": "last_import_price_growth_0",
       "delta": "import_price_growth - last_import_price_growth",
@@ -250,6 +241,22 @@
       "unit": "/an",
       "label": "Hausse des prix étrangers de l'année précédente",
       "doc": "Simple mémoire : la hausse des prix étrangers de l'an dernier, pour la part qui se répercute avec un an de retard."
+    },
+    "carried_employment": {
+      "init": "employment_0",
+      "delta": "employment * (1 + labor_growth) - carried_employment",
+      "status": "accounting",
+      "unit": "M",
+      "label": "Emploi hérité de l'an passé",
+      "doc": "L'emploi de l'année précédente, augmenté de la croissance de la population active : ce que serait l'emploi si rien ne changeait."
+    },
+    "usual_productivity": {
+      "init": "output_0 / employment_0",
+      "delta": "usual_productivity * (productivity_growth + inflation) + productivity_drift * (output / (employment * (1 - idle_share)) - usual_productivity)",
+      "status": "hypothesis",
+      "unit": "k€/an",
+      "label": "Productivité habituelle",
+      "doc": "Ce que les entreprises tiennent pour la production normale d'une personne au travail, en euros courants. Elle suit la tendance et se rapproche peu à peu de ce qui est constaté. Elle ne sert qu'à l'emploi : le PIB potentiel garde la productivité tendancielle."
     }
   },
   "vars": {
@@ -296,6 +303,14 @@
       "label": "Écart au PIB potentiel",
       "doc": "De combien l'activité dépasse ou manque le niveau normal. Positif, l'économie est en surchauffe ; négatif, elle tourne au ralenti.",
       "unit": "part"
+    },
+    "employment": {
+      "expr": "carried_employment + employment_speed * (output / usual_productivity / (1 - idle_share) - carried_employment)",
+      "status": "hypothesis",
+      "label": "Emploi",
+      "doc": "Le nombre de personnes en emploi, en millions. Il part de l'emploi de l'an passé et fait une partie du chemin vers l'emploi qu'il faudrait pour produire le PIB de l'année à la productivité habituelle.",
+      "unit": "M",
+      "better": "higher"
     },
     "unemployed": {
       "expr": "max(0, labor_force - employment)",

@@ -39,13 +39,14 @@ import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
 import blockEntreprisesCapital from "../models/blocks/france/entreprises_capital.json";
 import blockEntreprisesPart from "../models/blocks/france/entreprises_part.json";
+import blockActiviteEmploi from "../models/blocks/france/activite_emploi.json";
 import blockMenagesPrix from "../models/blocks/france/menages_prix.json";
 import retraitesJson from "../models/retraites.json";
 import villageJson from "../models/village.json";
 
 /** Les blocs dont certains modèles sont faits, rangés sous le chemin par lequel un modèle les cite. */
 const BLOCKS = Object.fromEntries(
-  Object.entries({ activite: blockActivite, menages: blockMenages, entreprises: blockEntreprises, etat: blockEtat, dette: blockDette, exterieur: blockExterieur, activite_offre: blockActiviteOffre, exterieur_offre: blockExterieurOffre, entreprises_capital: blockEntreprisesCapital, entreprises_part: blockEntreprisesPart, menages_prix: blockMenagesPrix })
+  Object.entries({ activite: blockActivite, menages: blockMenages, entreprises: blockEntreprises, etat: blockEtat, dette: blockDette, exterieur: blockExterieur, activite_offre: blockActiviteOffre, exterieur_offre: blockExterieurOffre, entreprises_capital: blockEntreprisesCapital, entreprises_part: blockEntreprisesPart, activite_emploi: blockActiviteEmploi, menages_prix: blockMenagesPrix })
     .map(([name, block]) => [`blocks/france/${name}`, block as unknown as BlockSpec]));
 
 /** Les modèles proposés, du plus simple au plus riche. L'interface ne sait rien de leur sujet. */

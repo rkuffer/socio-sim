@@ -250,15 +250,15 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=12, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=13, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
-    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, part investie » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
+    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, prix et emploi progressif », « Reste du monde, avec prix », « Entreprises, part investie » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
     "Les anticipations de départ ne regardent pas la suite : la hausse des prix et la croissance attendues en 2010 sont les moyennes des cinq années précédentes, et la part habituelle de l'investissement est celle de ces mêmes années.",
-    "Le pays ne peut pas produire plus que ce que sa population active permet : quand la demande dépasse ce plafond, le surplus est importé. L'investissement est une part du PIB attendu, celle de l'an passé, qui revient lentement vers sa part habituelle.",
+    "Le pays ne peut pas produire plus que ce que sa population active permet : quand la demande dépasse ce plafond, le surplus est importé. L'investissement est une part du PIB attendu, celle de l'an passé, qui revient lentement vers sa part habituelle. L'emploi ne suit la production qu'à moitié dans l'année.",
     "La hausse des prix étrangers met un an à passer dans les prix intérieurs : les prix importés ont bondi en 2022, les prix intérieurs en 2023. Ce retard est posé, pas réglé.",
     "Quatre sensibilités ont été réglées sur les années FIT_FROM à 2019 du test qui part de FIT_FROM. Les années 2020 à 2025 n'ont pas servi au réglage : c'est sur elles qu'il faut juger.",
     "Les points sur les courbes sont les valeurs observées. Une croissance datée d'une année est celle qui mène à l'année suivante.",
@@ -270,7 +270,11 @@ supply["params"] = {
 }
 supply["groups"]["conditions"]["doc"] = "Ce qui s'impose à tous les acteurs à la fois : les gains de productivité et les prix étrangers. Tous les modules peuvent les lire."
 mods = supply["modules"]
-mods["activite"]["use"] = "blocks/france/activite_offre"
+# Emploi progressif : il ne comble dans l'année que la moitié de l'écart avec l'emploi qu'il faudrait pour produire,
+# et la productivité que les entreprises tiennent pour normale se rapproche lentement de ce qu'elles constatent.
+# Les deux valeurs sont posées, les mêmes partout ; jugée sur son erreur propre, la formule fait mieux dans les trois cas.
+mods["activite"]["use"] = "blocks/france/activite_emploi"
+mods["activite"]["with"].update(employment_speed=0.5, productivity_drift=0.1)
 # Les prix étrangers passent dans les prix intérieurs avec un an de retard (constaté en 2022-2023).
 mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r4(PM[START] / 100), expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
                                 inflation={"observed": {str(y): round(DEFL[y + 1] / 100, 4) for y in YEARS[:-1]}})
@@ -304,7 +308,7 @@ supply["scenarios"] = {
 }
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
 supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.employment"]
-supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.share_return", "activite.unemployment_floor"]
+supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.share_return", "activite.employment_speed", "activite.unemployment_floor"]
 supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
 # Ce que le réglage a fixé est gardé d'une génération à l'autre.
 # Les sensibilités sont toujours celles réglées sur le cas 2010 : un autre départ ne les retouche pas.

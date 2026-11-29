@@ -574,31 +574,37 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   const supply = run("allemagne_2005_offre.json");
   // GDP holds: within 5 % every year but 2020, the lockdown year (6 %).
   assert.ok(supply.gdp.every((g, k) => Math.abs(g) < (k === 15 ? 0.065 : 0.05)), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
-  // Unemployment follows the fall of 2005-2013 within 2 points (it used to stay 4 to 5 points too high)...
-  assert.ok(supply.unemployment.slice(0, 9).every((g) => Math.abs(g) < 0.02), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
-  // ...then the model overheats: it reaches the 2 % floor in 2017 (2015 with the capital-target investment) and
-  // sits on it from 2020, 1 to 2 points below what was observed.
-  assert.ok(supply.unemployment[12]! < -0.015 && supply.unemployment[20]! < -0.015);
+  // Unemployment stays within 2.1 points every year (it used to stay 4 to 5 points too high until 2013)...
+  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.021), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
+  // ...and since employment adjusts gradually it no longer falls to the 2 % floor: within 1 point from 2015 on.
+  // The fall of 2007-2014 is now followed too slowly (1.5 to 2 points too high).
+  assert.ok(supply.unemployment.slice(10).every((g) => Math.abs(g) < 0.01));
+  assert.ok(supply.unemployment[3]! > 0.015 && supply.unemployment[8]! > 0.015);
   // The demand-led blocks end 12 % too high, as they do for France.
   assert.ok(run("allemagne_2005.json").gdp[20]! > 0.10);
 });
 
-test("the gradual-employment block drops in for the production block (tried, not adopted)", () => {
-  const raw = JSON.parse(readFileSync(new URL("models/allemagne_2005_offre.json", root), "utf8")) as ModelSpec;
-  const library: Record<string, BlockSpec> = {};
-  raw.modules!.activite!.use = "blocks/france/activite_emploi";
-  for (const { use } of Object.values(raw.modules!)) library[use] = JSON.parse(readFileSync(new URL(`models/${use}.json`, root), "utf8")) as BlockSpec;
-  const spec = flatten(raw, library);
-  const run = compileModel(spec).run({ steps: 21, events: spec.scenarios!.reel!.events }).series;
-  // Same ports, books still balanced; employment is now a stock that starts on its observed value.
-  assert.ok(spec.stocks["activite.employment"] && !spec.vars["activite.employment"]);
-  assert.ok(Math.abs(run["activite.unemployment_rate"]![0]! - 0.112) < 0.001);
-  // Why it was not adopted: with the speeds fitted on France, German unemployment gets worse, not better.
-  const observed = spec.vars["activite.unemployment_rate"]!.observed!;
-  const meanGap = (series: Record<string, Float64Array>) => Array.from({ length: 10 }, (_, k) => Math.abs(series["activite.unemployment_rate"]![5 + k]! - observed[String(2010 + k)]!)).reduce((a, b) => a + b, 0) / 10;
-  const adopted = loadModel(new URL("models/allemagne_2005_offre.json", root));
-  const gap = meanGap(run), reference = meanGap(compileModel(adopted).run({ steps: 21, events: adopted.scenarios!.reel!.events }).series);
-  assert.ok(gap > reference, `mean unemployment gap 2010-2019: ${gap} against ${reference}`);
+test("gradual employment: own error under the bar in the three supply cases, and Germany leaves the floor", () => {
+  // The bar was written before trying: own error under 1 % and bias under 0.5 %, nothing set per country
+  // (half the gap closed each year, usual productivity revised by a tenth: posited, the same everywhere).
+  for (const file of ["france_2010_offre", "france_2005_offre", "allemagne_2005_offre"]) {
+    const raw = JSON.parse(readFileSync(new URL(`models/${file}.json`, root), "utf8")) as ModelSpec;
+    const settings = raw.modules!.activite!.with as Record<string, number>;
+    assert.equal(raw.modules!.activite!.use, "blocks/france/activite_emploi");
+    assert.deepEqual([settings.employment_speed, settings.productivity_drift], [0.5, 0.1]);
+    const spec = loadModel(new URL(`models/${file}.json`, root)), framed = spec.scenarios!.cadre!, start = spec.time!.start!;
+    const run = compileModel(spec).run({ steps: spec.view!.steps!, events: framed.events, given: framed.given });
+    const seen = spec.vars["activite.employment"]!.observed!;
+    const gaps = Object.keys(seen).filter((y) => Number(y) > start).map((y) => 100 * (run.formula["activite.employment"]![Number(y) - start]! / seen[y]! - 1));
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    assert.ok(mean(gaps.map(Math.abs)) < 1, `${file}: own error ${mean(gaps.map(Math.abs))}`);
+    assert.ok(Math.abs(mean(gaps)) < 0.5, `${file}: bias ${mean(gaps)}`);
+    // The first year still lands on the accounts.
+    assert.ok(Math.abs(run.formula["activite.employment"]![0]! / seen[String(start)]! - 1) < 1e-3);
+    // All free, simulated unemployment never touches the 2 % floor (Germany sat on it 7 years out of 21).
+    const free = compileModel(spec).run({ steps: spec.view!.steps!, events: spec.scenarios!.reel!.events }).series["activite.unemployment_rate"]!;
+    assert.ok(Math.min(...free) > 0.025, `${file}: lowest unemployment ${Math.min(...free)}`);
+  }
 });
 
 test("the revalued-capital block drops in for the firms block (tried; the supply variants now use the invested-share block)", () => {
