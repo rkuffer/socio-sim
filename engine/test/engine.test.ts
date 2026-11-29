@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { AccountingError, compileModel, ModelError, type ModelSpec, type RunResult } from "../src/engine.ts";
 import { loadModel } from "../src/load.ts";
+import { provenance } from "../src/given.ts";
 import { type BlockSpec, flatten } from "../src/modules.ts";
 import { compile, ExprError, parse } from "../src/expr.ts";
 
@@ -696,4 +697,24 @@ test("graph export lists every node and the stock feedback loops", () => {
   assert.ok(has("social_target", "social_capital", "changes"));
   assert.ok(has("social_capital", "motivation_target", "reads"));
   assert.ok(nodes.every((n) => n.kind !== "param" || n.status), "every parameter carries a status");
+});
+
+test("given or computed: exports are given under real conditions, GDP is computed", () => {
+  const run = (file: string, name: string) => {
+    const spec = loadModel(new URL(`models/${file}.json`, root));
+    const scenario = spec.scenarios![name]!;
+    return provenance(spec, { steps: spec.view?.steps ?? 21, overrides: scenario.overrides, events: scenario.events });
+  };
+  // Demand-led back-test: exports only replay the observed growth of foreign demand.
+  const demand = run("france_2005", "reel");
+  assert.equal(demand.origin["exterieur.exports"], "given");
+  assert.equal(demand.origin["activite.output"], "computed");
+  assert.equal(demand.origin["activite.unemployment_rate"], "computed");
+  assert.ok(demand.leansOn("activite.output", 3).includes("exterieur.exports"));
+  // Supply variant: exports could react to prices, but that sensitivity is fitted at zero.
+  const supply = run("france_2005_offre", "reel");
+  assert.equal(supply.origin["exterieur.exports"], "given_now");
+  assert.deepEqual(supply.dormant("exterieur.exports"), ["exterieur.export_price_sensitivity"]);
+  // With nothing fed, foreign demand is a belief of the model again.
+  assert.equal(run("france_2005_offre", "tendances").origin["exterieur.exports"], "computed");
 });

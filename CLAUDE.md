@@ -26,7 +26,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
 ## Layout
 
 - `engine/` — TypeScript engine, no dependencies at run time. `src/expr.ts` (formula language),
-  `src/engine.ts` (compile and run), `src/modules.ts` (blocks and flattening), `src/load.ts`
+  `src/engine.ts` (compile and run), `src/modules.ts` (blocks and flattening), `src/given.ts` (given or computed), `src/load.ts`
   (reads a model and its blocks from disk), `src/cli.ts`, `test/engine.test.ts`.
 - `ui/` — the workbench: `app.ts` (plain TypeScript and SVG, no framework), `index.template.html`,
   `build.mjs` (esbuild bundles engine, UI and models into one self-contained `dist/index.html`).
@@ -78,6 +78,17 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   a curve with observed points is drawn neutral (no favourable/unfavourable colour) and its card
   gives the mean gap to the observed. Deferred by Rodolphe: comparing scenarios side by side
   (readability). Known flaw: in the German models some `doc` texts still say "en France".
+- **Given or computed** (2026-11-29, `engine/src/given.ts`, `provenance(spec, {steps, overrides, events})`).
+  In a looped model structure cannot tell, so it is an experiment: rerun with every belief shifted
+  (×0.9; a second run also wakes beliefs set at zero, to 0.05) and see which curves did not move.
+  A belief is a param read by formulas, not `policy`, with no dated values; params read only by
+  stock `init` are the starting point. `given` = unmoved; `given_now` = unmoved only while a zero
+  belief stays zero (`dormant(id)` names it: exports in the supply models, price sensitivity 0);
+  `computed` otherwise, and `leansOn(id, depth)` lists the given notions and fed params within
+  `depth` formulas. Shown only in models carrying `observed` points: result cards (a "donné au
+  modèle" mark replaces the mean gap; computed cards name up to four fed sources) and the notion
+  card in the Modèle view. Tested on the 2005 back-tests. No share is computed ("GDP is 60 % given"
+  cannot be said).
 - **Bump a model's `version` whenever a built-in model changes.** A saved draft of an older version
   is then set aside as "(votre version précédente)" instead of hiding the new model.
 

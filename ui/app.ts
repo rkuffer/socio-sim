@@ -18,6 +18,7 @@ import {
   type Status,
 } from "../engine/src/engine.ts";
 import { type BlockSpec, flatten } from "../engine/src/modules.ts";
+import { type Provenance, provenance } from "../engine/src/given.ts";
 import blockActivite from "../models/blocks/france/activite.json";
 import blockDette from "../models/blocks/france/dette.json";
 import blockEntreprises from "../models/blocks/france/entreprises.json";
@@ -167,6 +168,7 @@ function adopt(candidate: ModelSpec): string | null {
   try {
     const compiled = compileModel(candidate);
     const run = compiled.run({ steps: STEPS });
+    origins = undefined;
     spec = candidate;
     model = compiled;
     result = run;
@@ -178,9 +180,47 @@ function adopt(candidate: ModelSpec): string | null {
   }
 }
 
+/**
+ * Donné ou calculé : n'a de sens que face à des faits, donc dans un modèle qui porte des valeurs
+ * observées. Calculé à la demande, et refait après chaque simulation.
+ */
+let origins: Provenance | null | undefined;
+function originsNow(): Provenance | null {
+  if (origins !== undefined) return origins;
+  origins = null;
+  if (runError || ![...Object.values(spec.vars), ...Object.values(spec.stocks)].some((item) => item.observed)) return null;
+  try {
+    origins = provenance(spec, { steps: STEPS });
+  } catch {
+    origins = null;
+  }
+  return origins;
+}
+/** Ce qu'il faut dire de l'origine d'une courbe, ou rien si la question ne se pose pas. */
+function originNote(id: string): { given: boolean; text: string; title?: string } | null {
+  const known = originsNow();
+  const origin = known?.origin[id];
+  if (!known || !origin) return null;
+  if (origin === "given")
+    return { given: true, text: "La courbe restitue des chiffres fournis au modèle : elle ne dépend d'aucune de ses hypothèses et ne teste rien." };
+  if (origin === "given_now") {
+    const asleep = known.dormant(id).map((belief) => `« ${labelOf(belief)} »`);
+    return { given: true, text: `La courbe restitue des chiffres fournis au modèle, tant que ${asleep.join(" et ") || "certains réglages"} ${asleep.length > 1 ? "restent" : "reste"} à zéro.` };
+  }
+  const sources = known.leansOn(id, 3).map(labelOf);
+  if (!sources.length) return { given: false, text: "Calculé par le modèle, sans donnée fournie à proximité." };
+  const shown = sources.slice(0, 4).map((label) => label.charAt(0).toLowerCase() + label.slice(1));
+  return {
+    given: false,
+    text: `Calculé par le modèle, à partir notamment de données fournies : ${shown.join(", ")}${sources.length > 4 ? "…" : "."}`,
+    ...(sources.length > 4 ? { title: sources.join(" · ") } : {}),
+  };
+}
+
 /** Relance la simulation après un simple changement de valeur. */
 let lastRunMs = 1;
 function rerun() {
+  origins = undefined;
   try {
     const started = performance.now();
     result = model.run({ steps: STEPS });
@@ -1207,6 +1247,7 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
   plot.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); tip.hidden = true; });
 
   const unit = [percent ? shareUnit(nodeOf(id)?.unit ?? "") : nodeOf(id)?.unit, nodeOf(id)?.over ? "moyenne" : ""].filter(Boolean).join(" · ");
+  const from = wide ? originNote(id) : null;
   return el(
     "div",
     { class: "chart" },
@@ -1215,13 +1256,16 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
       { class: "chart-head" },
       el("button", { class: "name", type: "button", onclick: () => select(id) }, labelOf(id)),
       el("span", { class: "unit" }, unit),
+      from?.given && el("span", { class: "given", title: "Ne dépend d'aucune hypothèse du modèle" }, "donné au modèle"),
       final !== 0 && el("span", { class: `verdict ${VERDICT_CLASS[final]}`, title: `En fin de simulation, comparé ${reading!.against}` },
         final > 0 ? "✓ favorable" : "✕ défavorable"),
       removable && el("button", { class: "x", type: "button", "aria-label": `Retirer ${labelOf(id)}`, onclick: () => togglePin(id) }, "×"),
     ),
     plot,
     tip,
-    observed.length > 0 && wide && el("p", { class: "gap" }, "Écart moyen à l'observé : ", el("b", {}, observedGap(id, cur, observed))),
+    // L'écart à l'observé d'une courbe donnée vaut zéro par construction : l'afficher passerait pour une réussite.
+    observed.length > 0 && wide && !from?.given && el("p", { class: "gap" }, "Écart moyen à l'observé : ", el("b", {}, observedGap(id, cur, observed))),
+    from && el("p", { class: "origin", ...(from.title ? { title: from.title } : {}) }, from.text),
     observed.length > 0 && !removable && !wide && el("p", { class: "note" },
       `Les points sont les ${observed.length > 1 ? `${observed.length} valeurs observées` : "valeurs observées (une seule ici)"}. Écart moyen avec la simulation : ${fmt(observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! - o.value), 0) / observed.length)}.`),
   );
@@ -1810,8 +1854,10 @@ function explanation(node: GraphNode): HTMLElement[] {
     area.focus();
   };
   show();
+  const from = node.kind === "param" ? null : originNote(id);
   return [
     docBox,
+    ...(from ? [el("p", { class: "origin" }, from.given && el("b", {}, "Donné au modèle. "), from.text)] : []),
     el("details", { class: "facts" },
       el("summary", {}, "Comment lire cette fiche"),
       el("dl", {}, ...facts.flatMap(([term, text]) => [el("dt", {}, term), el("dd", {}, text)]))),
