@@ -585,8 +585,38 @@ too high). GDP is unchanged, as expected: employment feeds back on demand only t
 Left in the formula: the trend of productivity is still a period mean, known only afterwards.
 Own errors now, per period (`formula_errors.ts`): investment 0.6–1.7 points of GDP, consumption
 0.6–1.7 with a bias of +0.8 / +1.1 in France 2005 and Germany, price rise 0.5–1.3 point,
-employment 0.4–0.8 %. **Consumption is now the worst formula.**
-Next to test, on own error, in the order of the ranking: consumption (the drift), the price rise; then the import channel of the price formula (pass-through spread over
+employment 0.4–0.8 %. **Consumption is now the worst formula** (see below: examined, nothing found).
+**Consumption, examined on own error 2026-11-29: bar not met, nothing adopted.** Bar written
+before: own error under 0.8 point of GDP in the three cases (0.5 / 0.9 / 1.1 over the years where
+disposable income is observed), bias under 0.4, nothing per country, no hindsight; then freed alone,
+no worse on GDP. For this formula one-step and stand-alone errors are the same thing unless it
+reads its own past. Five leads, all refuted or inconclusive (points of GDP, France 2010 / France
+2005 / Germany, stand-alone, bias in brackets; current formula 0.52 (−0.13) / 0.92 (+0.77) /
+1.09 (+1.04)):
+- Habit (last year's consumed share weighing 0.3 to 0.7): better one-step, not alone — 0.61 to
+  1.25 / 0.86 to 1.17 / 0.75 to 0.98. A habit cannot create a drift once it feeds on itself.
+- Weight of wealth (0.02, 0.01, 0, with the income share recalibrated on the first year — the
+  morning's test had not recalibrated it and proved nothing): each step down improves Germany
+  and France 2005 a little and worsens France 2010 as much (0 gives 0.82 (−0.55) / 0.86 (+0.59) /
+  0.83 (+0.58)). In France 2010 the wealth term is what follows the rise of the consumed share.
+- Interest rate, nominal or real (0.3 to 1 % of consumption per point): worse everywhere.
+- Price awareness (adopted 2026-11-29 on free-run GDP): on own error it is a wash, 0.52 against
+  0.50 without, 0.92 against 1.02, 1.09 against 0.97. Kept, with that caveat.
+- **Demography, the discriminating test announced this morning, fails.** Share of people aged 65
+  and over (World Bank `SP.POP.65UP.TO.ZS`, read 2026-11-29: France 16.4 % in 2005, 16.8 in 2010,
+  22.5 in 2025; Germany 18.9 in 2005, 20.6 in 2010, 23.7 in 2025). The slope of the required
+  consumed share against it is +0.10 % per point in France from 2010, −0.56 in France from 2005,
+  −0.98 in Germany: opposite signs for the same country depending on the start year. A common
+  coefficient of 0.8 % per point gives 1.15 (−1.12) / 0.67 (−0.10) / 0.49 (+0.19). The 50–64
+  share was not tested (twelve World Bank calls, one at a time).
+What this settles: the French "drift" is mostly a start-year effect (the consumed share was high
+in 2005, 86.0 %, and low in 2010, 84.2 %, against about 85.5 % through the 2010s), which is why
+the two French cases have biases of opposite sign; only Germany has a real fall (83.6 % in 2005,
+82 % in 2018, 80 % after 2022), and both countries a step down after 2020 that nothing the
+model knows explains. Anchoring the share on the years before the start, as for investment,
+would help France 2005, hurt Germany (its pre-start saving was lower still) and unbalance
+France 2010: not tried further. Consumption stays as it is.
+Next to test, on own error: the price rise; then the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which
 should stop hurting once volume is right; the demographic lead above (needs an age series for both countries, and for France
