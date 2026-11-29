@@ -212,10 +212,10 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=7, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
-              description="Le même test, avec trois blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
+supply.update(name=f"{KEY}_{START}_offre", version=8, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+              description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
-    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec trois blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix » et « Entreprises, capital réévalué ». Les trois autres sont inchangés.",
+    "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, capital réévalué » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     f"La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période ({fr(share(START))} % au départ, {fr(share(2022))} % en 2022, {fr(share(2025), 1)} % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
     "Les anticipations de départ ne regardent pas la suite : la hausse des prix et la croissance attendues en 2010 sont les moyennes des cinq années précédentes, et l'investissement de 2010 est comparé à sa part habituelle de ces mêmes années.",
@@ -269,6 +269,10 @@ if os.path.exists(fitted):
     for module, names in ref.get("calibrated", {}).items():
         for name in names: mods[module]["with"][name] = ref["modules"][module]["with"][name]
     supply["calibrated"] = ref.get("calibrated", {})
+# Ménages attentifs aux prix : quand les prix viennent d'accélérer, ils comptent que leurs revenus suivront.
+mods["menages"]["use"] = "blocks/france/menages_prix"
+mods["menages"]["inputs"] = {**mods["menages"].get("inputs", {}), "inflation": "activite.inflation"}
+mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=BEFORE["expected_inflation"], price_trend_time=mods["activite"]["with"]["inflation_memory"])
 # Les entreprises révisent la hausse des prix attendue au même rythme que le reste du modèle.
 mods["entreprises"]["with"]["price_trend_time"] = mods["activite"]["with"]["inflation_memory"]
 if os.path.exists(path):

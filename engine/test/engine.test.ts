@@ -502,11 +502,11 @@ test("the 2010 France model reuses the same blocks, starts on the 2010 accounts 
   assert.ok(gap(2025) > 0.05, "after 2020 the model produces too much: fixed import share, no supply side");
 });
 
-test("the supply-side variant swaps three blocks and, given the import share, lands within the bar on GDP", () => {
+test("the supply-side variant swaps four blocks and, given the import share, lands within the bar on GDP", () => {
   const demand = JSON.parse(readFileSync(new URL("models/france_2010.json", root), "utf8")) as ModelSpec;
   const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
   const swapped = Object.keys(demand.modules!).filter((m) => demand.modules![m]!.use !== supply.modules![m]!.use);
-  assert.deepEqual(swapped.sort(), ["activite", "entreprises", "exterieur"]);
+  assert.deepEqual(swapped.sort(), ["activite", "entreprises", "exterieur", "menages"]);
   const gaps = (file: string) => {
     const spec = loadModel(new URL(`models/${file}`, root));
     const run = short(compileModel(spec).run({ steps: 16, events: spec.scenarios!.reel!.events }).series);

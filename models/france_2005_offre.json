@@ -1,15 +1,15 @@
 {
   "name": "france_2005_offre",
-  "version": 7,
+  "version": 8,
   "title": "France 2005–2025, avec un côté offre",
-  "description": "Le même test, avec trois blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
+  "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
   "time": {
     "start": 2005,
     "steps_per_year": 1
   },
   "guide": [
-    "C'est le même test que « France 2005–2025, à l'épreuve des faits », avec trois blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix » et « Entreprises, capital réévalué ». Les trois autres sont inchangés.",
+    "C'est le même test que « France 2005–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, capital réévalué » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
     "La hausse des prix n'est plus donnée au modèle : il la calcule, à partir de la hausse attendue, de la tension sur les capacités (production au-dessus ou au-dessous du potentiel) et des prix étrangers. Ce sont les prix étrangers qu'on lui donne, année par année, avec la population active, la demande étrangère, les taux et les budgets votés.",
     "La part importée de la demande est donnée elle aussi, année par année. Elle a beaucoup bougé sur la période (22 % au départ, 28 % en 2022, 25,5 % en 2025), pour des raisons que le modèle ne représente pas : ce que la France achète a changé, ses chaînes de production se sont internationalisées, l'énergie a flambé. Le modèle ne prétend donc pas expliquer le commerce extérieur ; on juge ce qu'il vaut sur le reste.",
     "Les anticipations de départ ne regardent pas la suite : la hausse des prix et la croissance attendues en 2005 sont les moyennes des cinq années précédentes, et l'investissement de 2005 est comparé à sa part habituelle de ces mêmes années.",
@@ -196,7 +196,7 @@
       }
     },
     "menages": {
-      "use": "blocks/france/menages",
+      "use": "blocks/france/menages_prix",
       "inputs": {
         "expected_growth_0": "activite.expected_growth_0",
         "debt_home": "dette.debt_home",
@@ -207,7 +207,8 @@
         "retained": "entreprises.retained",
         "transfers": "etat.transfers",
         "interest_home": "dette.interest_home",
-        "taxes": "etat.taxes"
+        "taxes": "etat.taxes",
+        "inflation": "activite.inflation"
       },
       "with": {
         "income_0": {
@@ -240,7 +241,10 @@
             "2024": 1595.5,
             "2025": 1615.4
           }
-        }
+        },
+        "price_awareness": 1,
+        "price_trend_0": 0.0187,
+        "price_trend_time": 12
       }
     },
     "entreprises": {
@@ -559,8 +563,8 @@
             "activite.labor_growth": 0.0069,
             "exterieur.world_growth": 0.0013,
             "etat.tax_share": 0.5064,
-            "etat.spending_share": 0.27757,
-            "etat.transfer_share": 0.23252,
+            "etat.spending_share": 0.27755,
+            "etat.transfer_share": 0.2325,
             "dette.base_rate": 0.043,
             "import_price_growth": 0.0379,
             "exterieur.import_share": 0.2266
@@ -572,8 +576,8 @@
             "activite.labor_growth": 0.0085,
             "exterieur.world_growth": -0.0755,
             "etat.tax_share": 0.5078,
-            "etat.spending_share": 0.27926,
-            "etat.transfer_share": 0.237,
+            "etat.spending_share": 0.27922,
+            "etat.transfer_share": 0.23696,
             "dette.base_rate": 0.0425,
             "import_price_growth": -0.0623,
             "exterieur.import_share": 0.2307
@@ -585,8 +589,8 @@
             "activite.labor_growth": 0.0042,
             "exterieur.world_growth": 0.071,
             "etat.tax_share": 0.5061,
-            "etat.spending_share": 0.28152,
-            "etat.transfer_share": 0.23794,
+            "etat.spending_share": 0.2815,
+            "etat.transfer_share": 0.23792,
             "dette.base_rate": 0.0364,
             "import_price_growth": 0.0376,
             "exterieur.import_share": 0.2084
@@ -598,8 +602,8 @@
             "activite.labor_growth": 0.0006,
             "exterieur.world_growth": 0.0426,
             "etat.tax_share": 0.5056,
-            "etat.spending_share": 0.28615,
-            "etat.transfer_share": 0.24123,
+            "etat.spending_share": 0.28612,
+            "etat.transfer_share": 0.2412,
             "dette.base_rate": 0.0312,
             "import_price_growth": 0.0541,
             "exterieur.import_share": 0.2234
@@ -611,8 +615,8 @@
             "activite.labor_growth": 0.0083,
             "exterieur.world_growth": 0.0237,
             "etat.tax_share": 0.5171,
-            "etat.spending_share": 0.28274,
-            "etat.transfer_share": 0.23977,
+            "etat.spending_share": 0.28283,
+            "etat.transfer_share": 0.23985,
             "dette.base_rate": 0.033,
             "import_price_growth": 0.017,
             "exterieur.import_share": 0.237
@@ -624,8 +628,8 @@
             "activite.labor_growth": 0.0052,
             "exterieur.world_growth": 0.0373,
             "etat.tax_share": 0.5272,
-            "etat.spending_share": 0.27907,
-            "etat.transfer_share": 0.23883,
+            "etat.spending_share": 0.27916,
+            "etat.transfer_share": 0.23891,
             "dette.base_rate": 0.0252,
             "import_price_growth": -0.0142,
             "exterieur.import_share": 0.2384
@@ -637,8 +641,8 @@
             "activite.labor_growth": 0.0011,
             "exterieur.world_growth": 0.0395,
             "etat.tax_share": 0.5365,
-            "etat.spending_share": 0.27802,
-            "etat.transfer_share": 0.24316,
+            "etat.spending_share": 0.27807,
+            "etat.transfer_share": 0.24321,
             "dette.base_rate": 0.0221,
             "import_price_growth": -0.0186,
             "exterieur.import_share": 0.238
@@ -650,8 +654,8 @@
             "activite.labor_growth": 0.0031,
             "exterieur.world_growth": 0.077,
             "etat.tax_share": 0.5382,
-            "etat.spending_share": 0.27544,
-            "etat.transfer_share": 0.24573,
+            "etat.spending_share": 0.27549,
+            "etat.transfer_share": 0.24578,
             "dette.base_rate": 0.0164,
             "import_price_growth": -0.0232,
             "exterieur.import_share": 0.2393
@@ -663,8 +667,8 @@
             "activite.labor_growth": 0.0018,
             "exterieur.world_growth": 0.0299,
             "etat.tax_share": 0.5371,
-            "etat.spending_share": 0.27153,
-            "etat.transfer_share": 0.2475,
+            "etat.spending_share": 0.27164,
+            "etat.transfer_share": 0.24761,
             "dette.base_rate": 0.0083,
             "import_price_growth": -0.0223,
             "exterieur.import_share": 0.2413
@@ -676,8 +680,8 @@
             "activite.labor_growth": 0.0019,
             "exterieur.world_growth": 0.032,
             "etat.tax_share": 0.5362,
-            "etat.spending_share": 0.2722,
-            "etat.transfer_share": 0.24724,
+            "etat.spending_share": 0.2724,
+            "etat.transfer_share": 0.24743,
             "dette.base_rate": 0.0046,
             "import_price_growth": 0.0213,
             "exterieur.import_share": 0.2415
@@ -689,8 +693,8 @@
             "activite.labor_growth": 0.0053,
             "exterieur.world_growth": 0.0266,
             "etat.tax_share": 0.543,
-            "etat.spending_share": 0.27611,
-            "etat.transfer_share": 0.25626,
+            "etat.spending_share": 0.27638,
+            "etat.transfer_share": 0.25654,
             "dette.base_rate": 0.0079,
             "import_price_growth": 0.0204,
             "exterieur.import_share": 0.2486
@@ -702,8 +706,8 @@
             "activite.labor_growth": -0.0001,
             "exterieur.world_growth": 0.029,
             "etat.tax_share": 0.5405,
-            "etat.spending_share": 0.27411,
-            "etat.transfer_share": 0.248,
+            "etat.spending_share": 0.27446,
+            "etat.transfer_share": 0.24834,
             "dette.base_rate": 0.0075,
             "import_price_growth": 0.0027,
             "exterieur.import_share": 0.2531
@@ -715,8 +719,8 @@
             "activite.labor_growth": -0.0057,
             "exterieur.world_growth": -0.153,
             "etat.tax_share": 0.5295,
-            "etat.spending_share": 0.27705,
-            "etat.transfer_share": 0.24607,
+            "etat.spending_share": 0.27741,
+            "etat.transfer_share": 0.2464,
             "dette.base_rate": 0.0011,
             "import_price_growth": -0.0194,
             "exterieur.import_share": 0.2511
@@ -728,8 +732,8 @@
             "activite.labor_growth": 0.0203,
             "exterieur.world_growth": 0.1128,
             "etat.tax_share": 0.5277,
-            "etat.spending_share": 0.27881,
-            "etat.transfer_share": 0.27721,
+            "etat.spending_share": 0.27916,
+            "etat.transfer_share": 0.27758,
             "dette.base_rate": -0.0016,
             "menages.consumption_restraint": 0.068,
             "activite.idle_share": 0.0534,
@@ -743,8 +747,8 @@
             "activite.labor_growth": 0.0127,
             "exterieur.world_growth": 0.0636,
             "etat.tax_share": 0.5288,
-            "etat.spending_share": 0.28885,
-            "etat.transfer_share": 0.27476,
+            "etat.spending_share": 0.28922,
+            "etat.transfer_share": 0.27514,
             "dette.base_rate": -0.0001,
             "menages.consumption_restraint": 0.0521,
             "activite.idle_share": 0.0214,
@@ -758,8 +762,8 @@
             "activite.labor_growth": 0.0099,
             "exterieur.world_growth": 0.02,
             "etat.tax_share": 0.5367,
-            "etat.spending_share": 0.29105,
-            "etat.transfer_share": 0.26708,
+            "etat.spending_share": 0.29149,
+            "etat.transfer_share": 0.26751,
             "dette.base_rate": 0.0167,
             "menages.consumption_restraint": 0,
             "activite.idle_share": 0,
@@ -773,8 +777,8 @@
             "activite.labor_growth": 0.0116,
             "exterieur.world_growth": 0.0331,
             "etat.tax_share": 0.5139,
-            "etat.spending_share": 0.28761,
-            "etat.transfer_share": 0.25826,
+            "etat.spending_share": 0.28799,
+            "etat.transfer_share": 0.25862,
             "dette.base_rate": 0.0301,
             "import_price_growth": -0.0103,
             "exterieur.import_share": 0.2655
@@ -786,8 +790,8 @@
             "activite.labor_growth": 0.0097,
             "exterieur.world_growth": 0.024,
             "etat.tax_share": 0.5122,
-            "etat.spending_share": 0.29199,
-            "etat.transfer_share": 0.26119,
+            "etat.spending_share": 0.29213,
+            "etat.transfer_share": 0.26132,
             "dette.base_rate": 0.0297,
             "import_price_growth": -0.0116,
             "exterieur.import_share": 0.2556
@@ -799,8 +803,8 @@
             "activite.labor_growth": 0.0097,
             "exterieur.world_growth": 0.024,
             "etat.tax_share": 0.5224,
-            "etat.spending_share": 0.29107,
-            "etat.transfer_share": 0.25928,
+            "etat.spending_share": 0.2912,
+            "etat.transfer_share": 0.25941,
             "dette.base_rate": 0.0337,
             "import_price_growth": -0.0116,
             "exterieur.import_share": 0.255
@@ -834,80 +838,80 @@
       "etat.transfer_share": 0.22567
     },
     "2007": {
-      "etat.spending_share": 0.27757,
-      "etat.transfer_share": 0.23252
+      "etat.spending_share": 0.27755,
+      "etat.transfer_share": 0.2325
     },
     "2008": {
-      "etat.spending_share": 0.27926,
-      "etat.transfer_share": 0.237
+      "etat.spending_share": 0.27922,
+      "etat.transfer_share": 0.23696
     },
     "2009": {
-      "etat.spending_share": 0.28152,
-      "etat.transfer_share": 0.23794
+      "etat.spending_share": 0.2815,
+      "etat.transfer_share": 0.23792
     },
     "2010": {
-      "etat.spending_share": 0.28615,
-      "etat.transfer_share": 0.24123
+      "etat.spending_share": 0.28612,
+      "etat.transfer_share": 0.2412
     },
     "2011": {
-      "etat.spending_share": 0.28274,
-      "etat.transfer_share": 0.23977
+      "etat.spending_share": 0.28283,
+      "etat.transfer_share": 0.23985
     },
     "2012": {
-      "etat.spending_share": 0.27907,
-      "etat.transfer_share": 0.23883
+      "etat.spending_share": 0.27916,
+      "etat.transfer_share": 0.23891
     },
     "2013": {
-      "etat.spending_share": 0.27802,
-      "etat.transfer_share": 0.24316
+      "etat.spending_share": 0.27807,
+      "etat.transfer_share": 0.24321
     },
     "2014": {
-      "etat.spending_share": 0.27544,
-      "etat.transfer_share": 0.24573
+      "etat.spending_share": 0.27549,
+      "etat.transfer_share": 0.24578
     },
     "2015": {
-      "etat.spending_share": 0.27153,
-      "etat.transfer_share": 0.2475
+      "etat.spending_share": 0.27164,
+      "etat.transfer_share": 0.24761
     },
     "2016": {
-      "etat.spending_share": 0.2722,
-      "etat.transfer_share": 0.24724
+      "etat.spending_share": 0.2724,
+      "etat.transfer_share": 0.24743
     },
     "2017": {
-      "etat.spending_share": 0.27611,
-      "etat.transfer_share": 0.25626
+      "etat.spending_share": 0.27638,
+      "etat.transfer_share": 0.25654
     },
     "2018": {
-      "etat.spending_share": 0.27411,
-      "etat.transfer_share": 0.248
+      "etat.spending_share": 0.27446,
+      "etat.transfer_share": 0.24834
     },
     "2019": {
-      "etat.spending_share": 0.27705,
-      "etat.transfer_share": 0.24607
+      "etat.spending_share": 0.27741,
+      "etat.transfer_share": 0.2464
     },
     "2020": {
-      "etat.spending_share": 0.27881,
-      "etat.transfer_share": 0.27721
+      "etat.spending_share": 0.27916,
+      "etat.transfer_share": 0.27758
     },
     "2021": {
-      "etat.spending_share": 0.28885,
-      "etat.transfer_share": 0.27476
+      "etat.spending_share": 0.28922,
+      "etat.transfer_share": 0.27514
     },
     "2022": {
-      "etat.spending_share": 0.29105,
-      "etat.transfer_share": 0.26708
+      "etat.spending_share": 0.29149,
+      "etat.transfer_share": 0.26751
     },
     "2023": {
-      "etat.spending_share": 0.28761,
-      "etat.transfer_share": 0.25826
+      "etat.spending_share": 0.28799,
+      "etat.transfer_share": 0.25862
     },
     "2024": {
-      "etat.spending_share": 0.29199,
-      "etat.transfer_share": 0.26119
+      "etat.spending_share": 0.29213,
+      "etat.transfer_share": 0.26132
     },
     "2025": {
-      "etat.spending_share": 0.29107,
-      "etat.transfer_share": 0.25928
+      "etat.spending_share": 0.2912,
+      "etat.transfer_share": 0.25941
     }
   }
 }
