@@ -616,7 +616,43 @@ the two French cases have biases of opposite sign; only Germany has a real fall 
 model knows explains. Anchoring the share on the years before the start, as for investment,
 would help France 2005, hurt Germany (its pre-start saving was lower still) and unbalance
 France 2010: not tried further. Consumption stays as it is.
-Next to test, on own error: the price rise; then the import channel of the price formula (pass-through spread over
+**Price rise, examined on own error 2026-11-29: bar missed, nothing adopted, one candidate kept
+for an out-of-sample test.** Bar written before: the formula freed alone (it feeds on its own past
+rises; output gap, unemployment and foreign prices given) keeps the cumulated price-level gap
+under 2.5 % every year in the three cases, yearly error under 0.6 point, nothing per country.
+Current formula, alone: yearly error 0.64 / 0.70 / 0.76 point; price level, worst gap then final
+gap, +5.8 / +3.5 %, +7.9 / +6.1 %, −5.7 / −5.7 % (France 2010, France 2005, Germany).
+- The yearly error hardly moves whatever is tried (0.55 to 0.75 one-step): about 0.6 point a year
+  is noise this kind of formula does not reach. The level drift comes from a small bias of
+  constant sign.
+- **The import channel is not the cause** (this corrects the morning's reading). Passing half or
+  a quarter of foreign prices makes France worse (+9.7 and +10.6 % for France 2005); spreading
+  the pass-through over two or three years changes nothing; a threshold (only swings beyond 4 or
+  6 % pass) worsens France and helps Germany a little.
+- Where the French bias comes from, averaged over 2010–2019 with observed inputs: observed rise
+  1.08 % a year, formula 1.36 to 1.40 = expected 1.36 to 1.47 (the 12-year memory keeps it
+  there) + tension +0.09 to +0.14 + foreign −0.14 to −0.16. **The tension has the wrong sign**:
+  the measured output gap is +1.2 to +1.8 % while unemployment (9.6 %) is above its reference
+  (8.9 or 9.3 %), because potential output uses a productivity trend that is too low for those
+  years. In Germany the same measure says +7 to +9 % (unemployment falling from 11 to 3.4 %),
+  which at tension 0.1 adds 0.6 to 0.7 point a year and happens to help. Germany 2020–2024:
+  observed 4.38 % a year, formula 3.07 — domestic prices rose far more than foreign prices
+  passed through explain.
+- A stronger tension on the output gap (0.3, 0.5) explodes Germany (+21 %, +47 %).
+- Candidate, best of a grid of nineteen: tension read on unemployment (0.1 × (reference −
+  unemployment)), last year's rise weighing 0.3 in what is expected, memory 6 years. Alone:
+  yearly error 0.63 / 0.63 / 0.59; level +4.3 / +1.3 %, +5.4 / +2.2 %, +3.1 / −1.5 %. Better
+  than the current formula in the three cases, still outside the bar (the French hump of the
+  2010s remains), and its three pieces each help one country only (unemployment tension helps
+  France and worsens Germany to −7.1 %; persistence or the shorter memory helps Germany and
+  leaves France as it is). Chosen with the three cases in view, it is not adopted: it should be
+  judged on a case never looked at.
+Rodolphe's impression (2026-11-29): with everything freed, the curves now run parallel to the
+observed ones far more than a few iterations ago. Agreed, with the caveats given to him: much of
+demand is fed, trends are easy, and the posited values were kept after seeing these three cases.
+**Next: a fourth case never looked at** (Italy or Spain from 2005, or France 1995–2005), run
+without touching anything, to judge the adopted formulas and this price candidate.
+Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which
 should stop hurting once volume is right; the demographic lead above (needs an age series for both countries, and for France
