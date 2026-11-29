@@ -855,7 +855,33 @@ Claude's judgment, and flagged to Rodolphe**: over seven cases the adopted formu
 six and the summed error is 13.0 against 18.8; but "worsens in no case" is no longer true, the
 rate effect is not established (one fresh case for, one against), and the direction rule as
 written cannot survive a growing number of cases — to be restated with him.
-Not yet examined among the start anchors: the consumed share and household wealth (Sweden).
+**Consumption aiming at a wealth target, suggested by the climate model: refuted before being
+built (2026-11-29).** The carbon sink was fixed by making the destination of the relaxation depend
+on an accumulated stock rather than on a constant; consumption has the same fragile shape (a fixed
+propensity, wealth entering only as a level at 0.03). The measurement that would license the build
+(`tools/consumption_wealth_trial.ts`, part 1): in the framed run, the share of expected income
+households would have had to consume, against their wealth-to-income ratio, case by case.
+- Slopes: +0.049 / +0.010 / +0.014 / +0.022 / **−0.074** / +0.056 / **−0.068** (France 2010,
+  France 2005, Germany, Italy, Sweden, Spain, Poland). Opposite signs. Intercepts 0.54 to 1.03.
+  Wealth ratios 1.1 (Poland) to 8.1 (Italy) times income. No common pair exists, so a wealth
+  target with values common to all countries cannot be written. Not built.
+- **Why, and it matters more than the trial**: the model's `wealth` is not household wealth. It is
+  `public debt held at home + firm debt + net foreign assets` — what other sectors owe residents,
+  dominated by the public debt, which is why Italy comes out "rich" and Poland "poor".
+  Against Eurostat (`nasa_10_f_bs`, S14, consolidated, read 2026-11-29; part 2 of the tool), in
+  multiples of GDP: France 2010 model 3.97 against 2.04 gross assets and 1.34 net financial
+  position, 2024 model 3.82 against 2.40 and 1.69; Germany 2005 model 3.85 against 1.75 and 1.08,
+  2024 model 3.64 against 2.10 and 1.61. Two to three times too large on either concept, and
+  **moving the wrong way**: measured wealth gains 0.35 to 0.53 point of GDP over the period while
+  the model's loses 0.15 to 0.21. The model has no equity at market value and no pension claims,
+  which is most of what grew.
+- What this settles: any wealth mechanism is built on sand until `menages.wealth` means something
+  measurable. Two ways out, both bigger than a formula: carry households' financial assets as a
+  stock of their own with revaluation (equity prices), or stop calling this variable wealth and
+  give the consumption function another anchor. Also refutes, in passing, the hope I had raised
+  that this would explain the German saving drift: the measured ratio rises there, so a target
+  gap narrows, which pushes consumption up, not down.
+Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which
