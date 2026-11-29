@@ -1165,6 +1165,29 @@ equities, replace the model's "wealth"); the engine part is built, the block is 
   (Italy 2.17 → 3.53, Japan 0.85 → 1.41, both with a large public debt held at home); the share
   measure, taken relative to the first year, could not see that. A lesson on method: a measure
   outside the model licenses a build only after the model itself has judged it.
+**Change of regime, agreed with Rodolphe (2026-11-29, 18:20): build on what is consensual first,
+keep history as the target and as a witness, not as the judge of each piece.** His point: in a
+system that feeds on itself no single formula fixes every case, and a true mechanism can worsen
+the scores by unmasking another error (the housing split did exactly that). Eleven countries over
+twenty years cannot arbitrate between mechanisms; and economic theory is partly belief, so it
+must not steer silently either. Three levels, to be kept apart in every model:
+1. **Accounting** — true by definition, no school disputes it: every expense is someone's income,
+   a stock is the sum of its flows, every financial asset is someone's debt, sector balances sum
+   to zero. Enters freely; the engine checks it. Status `accounting`.
+2. **Structures and institutions** — facts one can describe and measure: who pays what to whom
+   under which rule (tax bases, benefits, pensions), dwellings exist and wear out, people age one
+   year a year, debts have maturities, income splits into wages and profits. Enter because they
+   are true, with measured values; required only: accounts balance, no witness wakes, no massive
+   damage to the back-tests. A cost in the scores is recorded as an error revealed elsewhere.
+   Status `calibrated`.
+3. **Behaviours** — where schools diverge (how much households spend, what firms invest, how
+   prices and wages are set, what adjusts when plans do not match). No neutral choice exists and a
+   model without behaviour does not move. So: the simplest documented rule, status `hypothesis`
+   with a slider; interchangeable blocks where schools diverge (the demand-led and supply families
+   are already that); numbers chosen on data stay under the cross-validation rule above.
+The eleven back-tests are replayed at every version as a dashboard. A third check is to be built:
+responses to levers within the ranges the literature gives. Caveat told to Rodolphe: even level 2
+orients by what it leaves out; saying what is missing is part of each block's `doc`.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
