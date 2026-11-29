@@ -1067,6 +1067,28 @@ error falls and at least six cases improve by more than 0.3 point.
   before anything is built. With today's two CV refusals, the target-pull double refusal and
   the four earlier refits, the "expectations + tension + import prices" family is explored
   and documented: the price equation stays as it is until the cost channel exists.
+**Cost channel, measured before any design (2026-11-29, 17:15; `tools/price_costs.ts`,
+compensation of employees D1 in `data/collected/compensation.json`, Eurostat and OECD).**
+- The drift of the required expectation is carried by unit labour costs (D1 / real GDP): drift
+  of ULC growth between halves against required drift, points — France 2010 1.0 / 1.0, Germany
+  1.2 / 1.2, Spain 2.9 / 2.5, Poland 3.4 / 3.3, Hungary 5.4 / 5.4, US 1.3 / 1.5, Czechia 3.7 /
+  4.5. Caveat: partly accounting — where the wage share of GDP is stable, the deflator follows
+  ULC by construction.
+- Ceiling (observed ULC in place of the expectation, formula judged alone — what a perfect wage
+  model would give, not a model): summed worst price-level gap 141.1 → 100.9 (−28 %). Large gains
+  in seven cases (Japan 26.7 → 3.7, Spain 23.3 → 6.8, Czechia 13.1 → 4.2, Sweden 12.5 → 4.8,
+  France 2010 5.8 → 2.4, Italy 7.2 → 4.4, France 2005 7.7 → 5.0); worse in four — exactly those
+  where the wage share moved (Germany +4.1 points, Poland +4.5, Hungary −3.0, US −3.0): there
+  margins, not wages, carried the deflator. ("In place" sums 141.1 here against 137.9 in
+  `price_cv.ts`: three early years are dropped for lack of pre-start productivity.)
+- **The simplest wage postulate fails badly**, values posited before the run: wages per head rise
+  with last year's prices (the formula's own) plus the past three years' productivity → summed
+  gap 212.3; adding unemployment pressure (β = 0.5) makes wages and prices spiral (907.7). A
+  wage equation fully indexed on the model's own prices inherits and amplifies their error.
+- Reading: the cost channel is the right place, but its value is bounded (about −28 % of the
+  price-level error even if wages were perfect) and its difficulty is the wage equation itself
+  (partial indexation, productivity sharing) plus the behaviour of margins in four cases out of
+  eleven. Reported to Rodolphe with the household balance sheet as the alternative.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
