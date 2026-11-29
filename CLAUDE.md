@@ -47,7 +47,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root). What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -466,6 +466,39 @@ price equation**, judged on the cumulated price level.
   that fails outside it: the formula's import channel is what is wrong, not its settings.
 - Tooling kept: `calibrate_supply.ts` prints the price-level gap per year, `--level W` adds it
   to the loss, and `--set` now routes the two trade sensitivities to the `exterieur` module.
+**Method changed by Rodolphe (2026-11-29, late morning): start from a model framed by observed
+figures and free mechanisms one at a time**, instead of imagining mechanisms that steer a free
+simulation toward the observations. Reason, visible in everything above: in a free run a
+formula's error mixes its own with those of its inputs, errors offset (three cases found),
+cumulate unseen (the price level) and get absorbed by refits that then fail elsewhere.
+First instrument: `tools/formula_errors.ts` (`cd engine && node ../tools/formula_errors.ts
+[model ...]`). It replays a model year by year, replacing every observable notion by its
+observed value as soon as it is computed; what the formula had just computed is its own error.
+Unobserved notions (capital, wealth, expectations) stay computed, from observed inputs. Trend
+productivity is deliberately not replaced (it is the model's belief). Fed formulas (budget,
+exports) and identities are left out. Own error, mean absolute, per period (France 2010 from
+2010; the other two from 2005), then bias, then the same notion's gap in the free run:
+- Private investment (points of GDP): France 2010 0.9 / 1.0, bias +0.2, free 0.9; France 2005
+  2.5 / 2.1 / 3.6, bias −2.5, free 2.7; Germany 1.4 / 2.0 / 2.0, bias +0.5, free 2.0. **The
+  worst formula in all three cases**, and its error is its own (same size as in the free run).
+  Caveat: observed investment is the residual of GDP, so it carries inventories and housing.
+- Employment = output / trend productivity (%; about as many points of unemployment): France
+  2010 2.4 / 0.7, bias +1.7, free 0.9; France 2005 1.4 / 1.8 / 0.6, bias +1.1, free 1.8;
+  Germany 2.0 / 0.9 / 1.2, bias 0.0, free 1.2. In France 2010 the formula alone is 2.4 % off
+  in 2010–2019 while the free run shows 0.9: its excess of jobs is hidden by the volume
+  shortfall that the price drift creates — a fourth pair of offsetting errors.
+- Household consumption (points of GDP): 0.6 / 0.8, bias −0.1; 0.8 / 0.7 / 1.6, bias +0.8;
+  0.9 / 1.0 / 1.7, bias +1.1 (the thriftiness drift).
+- Price rise (points a year): 0.6 / 0.5; 1.0 / 0.7 / 0.5; 0.5 / 0.5 / 1.3, bias −0.4 in
+  Germany. Same size as in the free run: the price error is the formula's own, not inherited.
+- Disposable income 0.4 to 0.9 point of GDP (bias −0.3 to −0.5: the fixed retained share);
+  imports 0.1 to 0.5 (1.3 in Germany 2020–2025) with the share given; public debt as last
+  year's debt plus the deficit 0.5 to 2.1 points of GDP a year (stock-flow adjustments the
+  model does not have; cumulated, 2.2 / 6.1 / 9.8 in the free runs); rate paid on debt 0.1 to
+  0.3 point.
+Not done yet: the device in the engine (a computed notion declared given for a scenario, taking
+its observed values instead of its formula, with a residual per accounting identity) — a change
+to the model format, to be designed with Rodolphe before building.
 Next to test, in this order: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
 surge — wages catching up), bar on the price level itself; then the saving drift again, which
