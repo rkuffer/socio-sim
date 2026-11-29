@@ -1,6 +1,6 @@
 {
   "name": "suede_2005_offre",
-  "version": 15,
+  "version": 16,
   "title": "Suède 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -1351,7 +1351,7 @@
             "activite.labor_growth": 0.0148,
             "exterieur.world_growth": 0.0184,
             "etat.tax_share": 0.5038,
-            "etat.spending_share": 0.33763,
+            "etat.spending_share": 0.33762,
             "etat.transfer_share": 0.18571,
             "dette.base_rate": 0.0153,
             "menages.consumption_restraint": 0,
@@ -1487,7 +1487,7 @@
       "etat.transfer_share": 0.19122
     },
     "2022": {
-      "etat.spending_share": 0.33763,
+      "etat.spending_share": 0.33762,
       "etat.transfer_share": 0.18571
     },
     "2023": {

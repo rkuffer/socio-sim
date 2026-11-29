@@ -50,12 +50,12 @@
         275,
         280
       ],
-      "min": 0,
+      "min": 20,
       "max": 550,
       "unit": "h/trim.",
       "status": "calibrated",
       "label": "Heures de travail de départ",
-      "doc": "Le nombre d'heures travaillées par trimestre avant la réforme, en moyenne sur tous les adultes de la tranche, y compris ceux qui ne travaillent pas. C'est ce qui distingue le plus le bas de l'échelle : on y trouve surtout des retraités modestes, des chômeurs et des temps partiels, donc peu d'heures. La moyenne nationale, environ 210 heures par trimestre, correspond à 850 heures par an et par adulte.",
+      "doc": "Le nombre d'heures travaillées par trimestre avant la réforme, en moyenne sur tous les adultes de la tranche, y compris ceux qui ne travaillent pas. C'est ce qui distingue le plus le bas de l'échelle : on y trouve surtout des retraités modestes, des chômeurs et des temps partiels, donc peu d'heures. La moyenne nationale, environ 210 heures par trimestre, correspond à 850 heures par an et par adulte. Le curseur ne descend pas à zéro : sans heures travaillées il n'y a plus de salaires, et les comptes du modèle n'ont plus de sens.",
       "group": "population"
     },
     "compliance_0": {
@@ -821,10 +821,10 @@
       "group": "niveau"
     },
     "hours_gap": {
-      "expr": "at(hours_contrib, 1) / at(hours_contrib, 10)",
+      "expr": "if(at(hours_contrib, 10) > 0, at(hours_contrib, 1) / at(hours_contrib, 10), 0)",
       "status": "accounting",
       "label": "Heures données par D1 rapportées à la tranche 90-99",
-      "doc": "Le temps donné aux communs par la tranche la plus modeste, comparé à la plus aisée. En dessous de 1, les communs sont surtout l'affaire du haut de l'échelle, ce qui limite le brassage social.",
+      "doc": "Le temps donné aux communs par la tranche la plus modeste, comparé à la plus aisée. En dessous de 1, les communs sont surtout l'affaire du haut de l'échelle, ce qui limite le brassage social. Vaut zéro si le dernier décile ne contribue plus en heures du tout, faute de quoi le rapport n'aurait pas de valeur.",
       "unit": "rapport",
       "better": "higher",
       "group": "temps"
@@ -1058,7 +1058,7 @@
     "indice de Gini": "un indice d'inégalité : 0 si tout le monde a autant, proche de 1 si une seule tranche a tout.",
     "rapport": "combien de fois une valeur en contient une autre."
   },
-  "version": 5,
+  "version": 6,
   "groups": {
     "population": {
       "label": "Population et revenus",

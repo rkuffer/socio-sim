@@ -881,6 +881,34 @@ households would have had to consume, against their wealth-to-income ratio, case
   give the consumption function another anchor. Also refutes, in passing, the hope I had raised
   that this would explain the German saving drift: the measured ratio rises there, so a target
   gap narrows, which pushes consumption up, not down.
+**Out-of-regime test, the one the game's users will perform (2026-11-29).** Every trial so far
+judged the models where history took them. `tools/stress_test.ts` instead pushes each workbench
+slider to both its bounds, then crosses them two at a time (`PAIRS=all`), and keeps only what is
+absurd — a number that is no longer one, a negative output or employment, an unemployment rate
+outside [0, 1] — never what is merely implausible. 61 395 simulations over every model.
+- **208 absurd results, from four causes only.** (1) `entreprises.investment_speed` at its old
+  maximum 0.3, in the demand-led back-tests: the investment-demand loop diverges and output
+  oscillates between −14 000 and +12 000 bn in Italy. It is a pair effect — 0.3 alone is fine
+  everywhere; worst pair (with `consumption_income` 0.95, Italy) holds to 0.18. (2)
+  `activite.price_tension` at its old maximum 1.5, in the supply models: the price-capacity loop
+  diverges (a price level of 1e25). It breaks at 1.1 in Italy, 1.3 in Sweden and France 2005,
+  1.5 in Germany and Spain, and holds at 0.9 everywhere. **This explains the refits that
+  "derailed out of sample" (2026-11-29, morning): one picked tension 1.2, past the stability
+  boundary.** (3) `work_hours_0` at 0 in `commons_deciles`: no hours worked, no wages, the
+  accounting refuses. (4) `hours_gap` divided by a top decile contributing no hours at all.
+- **The backbone is clean**: `france.json` shows no absurdity over 2 450 trials, and so do
+  `climat`, `village`, `retraites`, `epargne`, `commons`. The supply variants are far more robust
+  than the demand-led ones (the capacity ceiling bounds them), their one weakness being the price
+  tension.
+- Fixed by **bounding the sliders where the model stops meaning anything**, each bound measured,
+  not guessed: `investment_speed` max 0.3 → 0.15 (inscribed value 0.06), `price_tension` 1.5 →
+  0.9 (inscribed 0.1 to 0.3), `work_hours_0` min 0 → 20, and `hours_gap` returns 0 when its
+  denominator does. A slider is a promise that the value is usable; past these points the model
+  has nothing to say, and saying so is honest, not a patch. Re-run: **0 absurd over the same
+  61 395 simulations.** A test does the single-slider sweep (2 475 runs, 2 seconds) as a guard.
+- Left standing, and not a defect of the test: 11 286 flagged runs, nearly all "unemployment
+  pinned at the 2 % floor" in the demand-led back-tests (Poland 2 215, Germany 1 987, Spain
+  1 827). The known pathology, now quantified: it is reachable from a large share of settings.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

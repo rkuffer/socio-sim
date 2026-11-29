@@ -69,10 +69,10 @@
       "value": 0.06,
       "status": "hypothesis",
       "label": "Vitesse d'ajustement de l'investissement",
-      "doc": "Quand les entreprises ont moins de capital qu'il n'en faut pour la production attendue, quelle part de l'écart elles comblent dans l'année. Plus elle est haute, plus l'investissement amplifie les à-coups de l'activité.",
+      "doc": "Quand les entreprises ont moins de capital qu'il n'en faut pour la production attendue, quelle part de l'écart elles comblent dans l'année. Plus elle est haute, plus l'investissement amplifie les à-coups de l'activité. Au-delà d'environ 0,18 la boucle investissement-demande diverge (mesuré sur l'Italie 2005) : le curseur s'arrête avant.",
       "unit": "/an",
       "min": 0,
-      "max": 0.3
+      "max": 0.15
     },
     "rate_effect": {
       "value": 2,

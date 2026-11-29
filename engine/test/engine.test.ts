@@ -883,3 +883,38 @@ test("the climate model: the engine conserves carbon the way it conserves money,
   assert.ok(stop[2100 - 1959]! > 340 && stop[2100 - 1959]! < 390, String(stop[2100 - 1959]));
   assert.ok(stop[2100 - 1959]! > stop[2080 - 1959]! - 3, "la baisse s'arrête d'elle-même");
 });
+
+test("every slider of every model stays in a region where the model means something", () => {
+  // Les tests rétrospectifs jugent les modèles là où l'histoire les a menés ; un utilisateur de
+  // l'atelier pousse les curseurs. Ce test pousse chacun à ses deux bornes et refuse l'absurde :
+  // un nombre qui n'en est plus un, une production ou un emploi négatifs, un chômage hors de
+  // [0, 1]. tools/stress_test.ts fait la même chose en croisant aussi les curseurs deux à deux.
+  const impossible: [RegExp, number, number][] = [
+    [/unemployment_rate$/, 0, 1],
+    [/(^|\.)(output|real_output|potential|capacity|employment|labor_force|productivity|usual_productivity|consumption|expected_income|price_level|concentration|carbone_air)$/, 0, Infinity],
+  ];
+  const files = readdirSync(new URL("models/", root)).filter((f) => f.endsWith(".json"));
+  assert.ok(files.length >= 20, String(files.length));
+  for (const file of files) {
+    const spec = loadModel(new URL(`models/${file}`, root));
+    if (!spec.scenarios) continue;
+    const key = ["reel", "inchange", "tendances"].find((k) => spec.scenarios![k]) ?? Object.keys(spec.scenarios)[0]!;
+    const sc = spec.scenarios[key]!, steps = spec.view?.steps ?? 20, compiled = compileModel(spec);
+    const detailed = new Set(Object.entries({ ...spec.vars, ...spec.stocks }).filter(([, n]) => n.over).map(([id]) => id));
+    for (const [id, p] of Object.entries(spec.params)) {
+      if (p.min === undefined || p.max === undefined) continue;
+      for (const edge of [p.min, p.max]) {
+        const where = `${file} ${key} ${id}=${edge}`;
+        const r = compiled.run({ steps, overrides: { ...sc.overrides, [id]: edge }, events: sc.events });
+        for (const [notion, series] of Object.entries(r.series)) {
+          if (detailed.has(notion)) continue;
+          assert.ok(Array.from(series).every(Number.isFinite), `${where} : ${notion} n'est plus un nombre`);
+          for (const [rule, lo, hi] of impossible) {
+            if (!rule.test(notion)) continue;
+            assert.ok(Math.min(...series) >= lo - 1e-9 && Math.max(...series) <= hi, `${where} : ${notion} sort de [${lo}, ${hi}]`);
+          }
+        }
+      }
+    }
+  }
+});

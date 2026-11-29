@@ -1,6 +1,6 @@
 {
   "name": "pologne_2005_offre",
-  "version": 15,
+  "version": 16,
   "title": "Pologne 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -1352,7 +1352,7 @@
             "exterieur.world_growth": 0.0614,
             "etat.tax_share": 0.3988,
             "etat.spending_share": 0.2433,
-            "etat.transfer_share": 0.21977,
+            "etat.transfer_share": 0.21978,
             "dette.base_rate": 0.0605,
             "menages.consumption_restraint": 0,
             "activite.idle_share": 0,
@@ -1367,7 +1367,7 @@
             "exterieur.world_growth": 0.019,
             "etat.tax_share": 0.4166,
             "etat.spending_share": 0.26205,
-            "etat.transfer_share": 0.22487,
+            "etat.transfer_share": 0.22488,
             "dette.base_rate": 0.058,
             "import_price_growth": -0.0544,
             "exterieur.import_share": 0.3427
@@ -1379,7 +1379,7 @@
             "activite.labor_growth": -0.0052,
             "exterieur.world_growth": 0.0462,
             "etat.tax_share": 0.4278,
-            "etat.spending_share": 0.28529,
+            "etat.spending_share": 0.2853,
             "etat.transfer_share": 0.23921,
             "dette.base_rate": 0.0553,
             "import_price_growth": -0.0196,
@@ -1392,8 +1392,8 @@
             "activite.labor_growth": -0.0052,
             "exterieur.world_growth": 0.0462,
             "etat.tax_share": 0.4361,
-            "etat.spending_share": 0.3016,
-            "etat.transfer_share": 0.24696,
+            "etat.spending_share": 0.30161,
+            "etat.transfer_share": 0.24697,
             "dette.base_rate": 0.0552,
             "import_price_growth": -0.0196,
             "exterieur.import_share": 0.321
@@ -1488,19 +1488,19 @@
     },
     "2022": {
       "etat.spending_share": 0.2433,
-      "etat.transfer_share": 0.21977
+      "etat.transfer_share": 0.21978
     },
     "2023": {
       "etat.spending_share": 0.26205,
-      "etat.transfer_share": 0.22487
+      "etat.transfer_share": 0.22488
     },
     "2024": {
-      "etat.spending_share": 0.28529,
+      "etat.spending_share": 0.2853,
       "etat.transfer_share": 0.23921
     },
     "2025": {
-      "etat.spending_share": 0.3016,
-      "etat.transfer_share": 0.24696
+      "etat.spending_share": 0.30161,
+      "etat.transfer_share": 0.24697
     }
   }
 }
