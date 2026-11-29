@@ -869,7 +869,16 @@ growth; a reference on total investment might be the common one. **Kept all the 
 Claude's judgment, and flagged to Rodolphe**: over seven cases the adopted formula is better in
 six and the summed error is 13.0 against 18.8; but "worsens in no case" is no longer true, the
 rate effect is not established (one fresh case for, one against), and the direction rule as
-written cannot survive a growing number of cases — to be restated with him.
+written cannot survive a growing number of cases — restated below.
+**Adoption rule, restated with Rodolphe's agreement (2026-11-29, 16:00): a formula is adopted
+when, judged alone (freed alone, the rest given), on conditions written before the runs:
+(1) the summed error over all known cases falls, (2) a majority of cases improve, and (3) a
+fresh case, named before the runs and never used to choose anything, improves.** This replaces
+"worsens in no case", which a single atypical country could veto. The free runs are still
+reported with their costs and still do not veto.
+**Fresh case for the price-norm trial, named before any run: Czechia** (koruna, inflation-
+targeting central bank outside the euro, full Eurostat coverage — the UK was the alternative
+but Eurostat coverage breaks around Brexit).
 **Consumption aiming at a wealth target, suggested by the climate model: refuted before being
 built (2026-11-29).** The carbon sink was fixed by making the destination of the relaxation depend
 on an accumulated stock rather than on a constant; consumption has the same fragile shape (a fixed
