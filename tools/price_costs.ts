@@ -26,8 +26,11 @@ const CASES = ["france_2010", "france_2005", "allemagne_2005", "italie_2005", "s
                "espagne_2005", "pologne_2005", "tchequie_2005", "hongrie_2005", "japon_2005", "etatsunis_2005"];
 const D1 = JSON.parse(readFileSync(new URL("../data/collected/compensation.json", import.meta.url), "utf8")).d1 as Record<string, Record<string, number>>;
 const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-const sums = { place: 0, ceiling: 0, rule0: 0, rule5: 0 };
-console.log("cas".padEnd(16) + "dérive requise  dérive CSU  part salaires     pire écart : en place  plafond  salaires β=0  β=0,5");
+const sums = { place: 0, ceiling: 0, rule0: 0, rule5: 0, cv: 0 };
+// 5. (ajout 17 h 40) l'équation estimée par tools/wage_equation.ts, avec pour chaque cas les
+//    coefficients estimés SANS lui (validation croisée) : w = g + α + a·π₋₁(formule) + β·(u − u_ref).
+const FOLDS = JSON.parse(readFileSync("/tmp/wage_folds.json", "utf8")) as Record<string, number[]>;
+console.log("cas".padEnd(16) + "dérive requise  dérive CSU  part salaires     pire écart : en place  plafond  salaires β=0  β=0,5  estimée");
 for (const name of CASES) {
   const spec = loadModel(new URL(`../models/${name}_offre.json`, import.meta.url));
   const country = name.replace(/_\d{4}$/, "");
@@ -73,12 +76,15 @@ for (const name of CASES) {
   const pastProd = (y: number) => mean([prod(y - 1), prod(y - 2), prod(y - 3)]);
   const rule = (beta: number) => worst((_t, y, lastMade) => (1 + lastMade + pastProd(y) + beta * (uref - u[y]! / 100)) / (1 + prod(y)) - 1);
   const r0 = rule(0), r5 = rule(0.5);
+  const [fa, fb, fc] = FOLDS[name]!;
+  const rcv = worst((_t, y, lastMade) => (1 + fa! + fb! * lastMade + pastProd(y) + fc! * (u[y]! / 100 - uref)) / (1 + prod(y)) - 1);
+  sums.cv += rcv;
   sums.place += place; sums.ceiling += ceiling; sums.rule0 += r0; sums.rule5 += r5;
   const share = (y: number) => 100 * d1[y]! / gdp[y]!;
   const last = usable[usable.length - 1]!;
   console.log(name.padEnd(16) + drift(req).toFixed(1).padStart(8) + " pt" + drift(csu).toFixed(1).padStart(10) + " pt"
     + `   ${share(start).toFixed(1)} → ${share(last).toFixed(1)} %`.padEnd(20)
-    + place.toFixed(1).padStart(14) + ceiling.toFixed(1).padStart(9) + r0.toFixed(1).padStart(13) + r5.toFixed(1).padStart(8));
+    + place.toFixed(1).padStart(14) + ceiling.toFixed(1).padStart(9) + r0.toFixed(1).padStart(13) + r5.toFixed(1).padStart(8) + rcv.toFixed(1).padStart(8));
 }
 console.log(`\nSomme des pires écarts : en place ${sums.place.toFixed(1)}, plafond (CSU observés) ${sums.ceiling.toFixed(1)}, ` +
-  `salaires β=0 ${sums.rule0.toFixed(1)}, β=0,5 ${sums.rule5.toFixed(1)}.`);
+  `salaires β=0 ${sums.rule0.toFixed(1)}, β=0,5 ${sums.rule5.toFixed(1)}, estimée (validation croisée) ${sums.cv.toFixed(1)}.`);

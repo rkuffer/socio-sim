@@ -1089,6 +1089,20 @@ compensation of employees D1 in `data/collected/compensation.json`, Eurostat and
   price-level error even if wages were perfect) and its difficulty is the wage equation itself
   (partial indexation, productivity sharing) plus the behaviour of margins in four cases out of
   eleven. Reported to Rodolphe with the household balance sheet as the alternative.
+- **A common wage equation exists, and closing it on the model's prices brings back a common
+  inflation anchor** (`tools/wage_equation.ts`, same evening; Rodolphe: "privilégie l'option qui
+  nous rapproche le plus de notre objectif"). On observed data only, wage per head growth minus
+  past productivity = α + a × last year's inflation + β × (unemployment − reference): all cases
+  α 0.79 point, a 0.66, β −0.14, and **each leave-one-out fold gives nearly the same values**
+  (a 0.56 to 0.70, β −0.13 to −0.17). Out of sample it beats the naive rule only a little (summed
+  mean absolute error 20.6 against 22.1 points): yearly wage growth is noisy, about 2 points.
+  Fed into the price formula judged alone, each case with the coefficients estimated without it:
+  summed worst price-level gap **272.5**, worse than the formula in place (141.1) and than the
+  naive rule (212.3). Reason, algebraic: with partial indexation and a constant, prices settle
+  where π = α + aπ, that is α / (1 − a) ≈ 2.3 % a year for every country — the common-norm
+  family already refuted (Japan 26.7 → 33.4, Spain 23.3 → 44.3). The observed unit labour costs
+  of the ceiling carry the inflation level; a wage equation cannot supply it. **What sets the
+  price level is the nominal anchor, not the cost channel**: the cost block is not built.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
