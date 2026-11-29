@@ -1,7 +1,7 @@
 {
   "name": "entreprises_ecart",
   "label": "Entreprises, part investie et coût de l'argent",
-  "doc": "Essai. Comme « Entreprises, part investie », mais la part vers laquelle l'investissement revient n'est plus fixe : elle baisse quand emprunter coûte plus cher que la croissance récente ne rapporte, et monte dans le cas inverse.",
+  "doc": "Ce que les entreprises investissent et comment elles le financent. L'investissement est une part du PIB attendu : la part de l'an passé, qui revient lentement vers une part visée. Cette part visée dépend du coût de l'argent : elle baisse quand emprunter coûte plus cher que la croissance récente ne rapporte, et monte dans le cas inverse.",
   "headline": "investment",
   "inputs": {
     "output_0": {
@@ -56,8 +56,8 @@
       "max": 0.3,
       "status": "calibrated",
       "unit": "part du PIB",
-      "label": "Part habituelle de l'investissement",
-      "doc": "La part du PIB investie quand emprunter coûte exactement ce que la croissance rapporte. Posée à 18 %, la même pour tous les pays essayés : ce n'est plus une moyenne propre au pays."
+      "label": "Part investie de référence",
+      "doc": "La part du PIB investie quand emprunter coûte exactement ce que la croissance rapporte. Posée à 18 %, la même pour tous les pays : ce n'est pas une moyenne propre au pays."
     },
     "investment_share_0": {
       "value": 0.18,
@@ -108,8 +108,8 @@
       "value": 0,
       "status": "calibrated",
       "unit": "par an",
-      "label": "Écart de départ entre taux et croissance attendue",
-      "doc": "Le taux des emprunts moins la croissance attendue, l'année de départ. La part habituelle de l'investissement est celle qui va avec cet écart. Mis à 0 dans l'essai retenu : la référence est alors « taux = croissance », la même partout."
+      "label": "Écart de référence entre taux et croissance",
+      "doc": "L'écart entre le taux des emprunts et la croissance pour lequel la part visée est la part de référence. À 0 : la référence est « taux = croissance »."
     },
     "felt_growth_0": {
       "value": 0.027,

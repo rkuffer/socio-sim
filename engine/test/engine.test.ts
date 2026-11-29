@@ -574,11 +574,12 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   const supply = run("allemagne_2005_offre.json");
   // GDP holds: within 5 % every year but 2020, the lockdown year (6 %).
   assert.ok(supply.gdp.every((g, k) => Math.abs(g) < (k === 15 ? 0.065 : 0.05)), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
-  // Unemployment stays within 2.1 points every year (it used to stay 4 to 5 points too high until 2013)...
-  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.021), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
+  // Unemployment stays within 2.5 points every year (it used to stay 4 to 5 points too high until 2013;
+  // 2.1 before investment followed the cost of money, which slows the recovery of 2008-2010)...
+  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.025), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
   // ...and since employment adjusts gradually it no longer falls to the 2 % floor: within 1 point from 2015 on.
   // The fall of 2007-2014 is now followed too slowly (1.5 to 2 points too high).
-  assert.ok(supply.unemployment.slice(10).every((g) => Math.abs(g) < 0.01));
+  assert.ok(supply.unemployment.slice(10).every((g) => Math.abs(g) < 0.011));
   assert.ok(supply.unemployment[3]! > 0.015 && supply.unemployment[8]! > 0.015);
   // The demand-led blocks end 12 % too high, as they do for France.
   assert.ok(run("allemagne_2005.json").gdp[20]! > 0.10);
@@ -633,7 +634,7 @@ test("the revalued-capital block drops in for the firms block (tried; the supply
   assert.ok(meanGap("allemagne_2005", "reel_commerce", true, 2006, 2013) < 0.015);
   // The supply variants used it until investment was judged on its own error (see the next test).
   const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
-  assert.equal(supply.modules!.entreprises!.use, "blocks/france/entreprises_part");
+  assert.equal(supply.modules!.entreprises!.use, "blocks/france/entreprises_ecart");
 });
 
 test("the start-year trough block equals the firms block when the trough is zero", () => {
@@ -778,17 +779,17 @@ test("Italy, the fourth case, run with nothing retouched: the adopted formulas d
   const years = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
   // Réglages : ceux de la France 2010, comme pour les autres cas.
   assert.equal(spec.params["activite.price_tension"]!.value, loadModel(new URL("models/france_2010_offre.json", root)).params["activite.price_tension"]!.value);
-  // Tout libre : dans les années 2010, le PIB est 5 % trop haut.
+  // Tout libre : dans les années 2010, le PIB est 3,6 % trop haut (5 % avant que l'investissement suive le coût de l'argent).
   const reel = spec.scenarios!.reel!;
   const free = compiled.run({ steps, overrides: reel.overrides, events: reel.events });
   const gap = mean(years(2010, 2019).map((y) => Math.abs(free.series["activite.output"]![y - 2005]! / gdp[y]! - 1)));
-  assert.ok(gap > 0.04 && gap < 0.06, String(gap));
+  assert.ok(gap > 0.03 && gap < 0.045, String(gap));
   // L'investissement libéré seul : la part investie italienne ne revient pas à sa valeur habituelle après 2011.
   const cadre = spec.scenarios!.cadre!;
   const alone = compiled.run({ steps, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
   const invest = seen("entreprises.investment");
   const off = mean(years(2012, 2019).map((y) => (alone.series["entreprises.investment"]![y - 2005]! - invest[y]!) / gdp[y]!));
-  assert.ok(off > 0.04, String(off));
+  assert.ok(off > 0.03, String(off));
 });
 
 test("a model reuses blocks written for France: view.wording rewrites what people read, never the formulas", () => {
@@ -821,6 +822,27 @@ test("Spain, the sixth case, nothing retouched: the model prolongs the boom of 2
   const free = compileModel(spec).run({ steps, overrides: reel.overrides, events: reel.events });
   const gdp = spec.vars["activite.output"]!.observed!;
   const gaps = Array.from({ length: 10 }, (_, k) => free.series["activite.output"]![5 + k]! / gdp[2010 + k]! - 1);
-  // PIB 20 à 33 % trop haut de 2010 à 2019 : anticipations (7,5 % de croissance) et part investie lues sur 2000-2005.
-  assert.ok(Math.min(...gaps) > 0.15, String(Math.min(...gaps)));
+  // PIB 11 à 23 % trop haut de 2010 à 2019 (20 à 33 % avant que l'investissement suive le coût de l'argent) :
+  // les anticipations de départ (7,5 % de croissance) sont lues sur 2000-2005.
+  assert.ok(Math.min(...gaps) > 0.09, String(Math.min(...gaps)));
+});
+
+test("investment follows the cost of money: adopted on direction (stand-alone error, six cases) and on a case never looked at", () => {
+  // Règle adoptée avec Rodolphe le 29 novembre 2026 à la place d'un seuil : la formule jugée seule ne se dégrade dans
+  // aucun cas, et elle est confirmée sur un cas qui n'a pas servi à la choisir (l'Espagne). Les plafonds ci-dessous
+  // sont l'erreur de l'ancienne formule (part habituelle propre au pays), en points de PIB, investissement libéré seul.
+  const before: Record<string, number> = { france_2010: 0.90, france_2005: 1.43, allemagne_2005: 1.20, italie_2005: 3.24, suede_2005: 2.08, espagne_2005: 7.99 };
+  for (const [name, old] of Object.entries(before)) {
+    const raw = JSON.parse(readFileSync(new URL(`models/${name}_offre.json`, root), "utf8")) as ModelSpec;
+    const firms = raw.modules!.entreprises!.with as Record<string, unknown>;
+    // Rien n'est propre au pays : mêmes quatre valeurs partout.
+    assert.deepEqual([firms.usual_share, firms.gap_effect, firms.growth_memory, firms.share_return, firms.rate_growth_gap_0], [0.18, 3, 2, 0.25, 0]);
+    const spec = loadModel(new URL(`models/${name}_offre.json`, root)), start = spec.time!.start!, cadre = spec.scenarios!.cadre!;
+    const alone = compileModel(spec).run({ steps: spec.view!.steps!, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
+    const seen = spec.vars["entreprises.investment"]!.observed!, gdp = spec.vars["activite.output"]!.observed!;
+    const gaps = Object.keys(seen).filter((y) => Number(y) > start).map((y) => Math.abs(100 * (alone.series["entreprises.investment"]![Number(y) - start]! - seen[y]!) / gdp[y]!));
+    const error = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    assert.ok(error < old, `${name}: ${error} against ${old}`);
+    assert.ok(Math.abs(alone.series["entreprises.investment"]![0]! / seen[String(start)]! - 1) < 1e-3, `${name}: first year`);
+  }
 });

@@ -282,7 +282,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=13 if KEY == "france" else 14, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=15, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -314,17 +314,20 @@ mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r
 BEFORE = json.load(open("data/pre_start.json"))["rule"][f"{KEY}_{START}"]
 mods["activite"]["with"]["expected_inflation_0"] = BEFORE["expected_inflation"]
 mods["activite"]["with"]["expected_growth_0"] = P(BEFORE["expected_growth"], "Croissance attendue en 2010", "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2010.")
-# Entreprises : l'investissement est une part du PIB attendu, celle de l'an passé, qui revient lentement vers la
-# part habituelle (celle des cinq années d'avant le départ). Jugée sur son erreur propre, cette formule fait mieux
-# que le capital visé dans les trois cas (tools/formula_errors.ts). Le retour de 0,25 par an est posé, pas réglé.
-usual_share = I / Y / (1 - BEFORE["investment_slack"])
-RETURN = 0.25
-mods["entreprises"]["use"] = "blocks/france/entreprises_part"
+# Entreprises : l'investissement est une part du PIB attendu, celle de l'an passé, qui revient lentement vers une
+# part visée. Cette part visée n'est plus lue sur le passé du pays (l'Italie, la Suède et l'Espagne ont montré qu'une
+# part « habituelle » n'est pas une constante) : c'est 18 % du PIB quand emprunter coûte ce que la croissance rapporte,
+# moins quand le taux dépasse la croissance que les entreprises viennent de vivre, plus dans le cas inverse.
+# Les quatre valeurs (18 %, effet 3, mémoire 2 ans, retour 0,25) sont posées, les mêmes partout.
+usual_share = I / Y / (1 - BEFORE["investment_slack"])   # ne sert plus qu'à l'usure du capital, pour mémoire
+RETURN, NORM, GAP_EFFECT, GROWTH_MEMORY = 0.25, 0.18, 3, 2
+target_0 = NORM * (1 - GAP_EFFECT * (RATE[START] / 100 - BEFORE["expected_growth"]))
+mods["entreprises"]["use"] = "blocks/france/entreprises_ecart"
 mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "inflation": "activite.inflation"}
 mods["entreprises"]["with"].update(
-    usual_share=P(r4(usual_share), "Part habituelle de l'investissement", "La part du PIB investie en temps ordinaire : la moyenne des cinq années qui précèdent 2010."),
-    share_return=RETURN,
-    investment_share_0=P(round((I / Y - RETURN * usual_share) / (1 - RETURN), 5), "Part investie héritée en 2010", "Choisie pour que l'investissement de 2010 soit celui des comptes."),
+    usual_share=NORM, share_return=RETURN, gap_effect=GAP_EFFECT, growth_memory=GROWTH_MEMORY, rate_growth_gap_0=0,
+    felt_growth_0=P(BEFORE["expected_growth"], "Croissance ressentie en 2010", "La croissance du PIB, prix compris, des cinq années qui mènent à 2010."),
+    investment_share_0=P(round((I / Y - RETURN * target_0) / (1 - RETURN), 5), "Part investie héritée en 2010", "Choisie pour que l'investissement de 2010 soit celui des comptes."),
     depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."))
 mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
 mods["exterieur"]["use"] = "blocks/france/exterieur_offre"
@@ -340,7 +343,7 @@ supply["scenarios"] = {
 }
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
 supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.employment"]
-supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.share_return", "activite.employment_speed", "activite.unemployment_floor"]
+supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.gap_effect", "activite.employment_speed", "activite.unemployment_floor"]
 supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
 # Ce que le réglage a fixé est gardé d'une génération à l'autre.
 # Les sensibilités sont toujours celles réglées sur le cas 2010 : un autre départ ne les retouche pas.
