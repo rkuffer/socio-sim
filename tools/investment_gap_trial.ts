@@ -32,7 +32,7 @@ function build(name: string, k: number | null, ret = 0.25): ModelSpec {
   return flatten(raw, library);
 }
 const f = (v: number) => v.toFixed(2).padStart(5);
-const NAMES = ["france_2010_offre", "france_2005_offre", "allemagne_2005_offre", "italie_2005_offre", "suede_2005_offre"];
+const NAMES = ["france_2010_offre", "france_2005_offre", "allemagne_2005_offre", "italie_2005_offre", "suede_2005_offre", "espagne_2005_offre"];
 console.log("par cas : erreur propre | libéré seul : invest (pts PIB), PIB % | tout libre : PIB %, chômage pts");
 for (const k of [null, ...KS]) {
   const cells: string[] = [];

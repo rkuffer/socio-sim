@@ -14,6 +14,7 @@ from read_eurostat import main, edp, yields
 PAYS = {
     "italie": {"file": "italy", "eurostat": "Italy", "geo": "IT", "name": "Italian"},
     "suede": {"file": "sweden", "eurostat": "Sweden", "geo": "SE", "name": "Swedish"},
+    "espagne": {"file": "spain", "eurostat": "Spain", "geo": "ES", "name": "Spanish"},
 }
 key = next((a for a in sys.argv[1:] if a in PAYS), None)
 if key is None: sys.exit("pays attendu : " + ", ".join(PAYS))
@@ -42,7 +43,7 @@ if "worldbank" in raw:
     NATIONAL = "National accounts from the World Bank"
 else:
     # Tout Eurostat : comptes nationaux (nama_10_gdp) et marché du travail (enquête emploi).
-    na, lab = raw["eurostat_national_accounts"], raw["eurostat_labour"]
+    na, lab = raw["eurostat_national_accounts"], raw.get("eurostat_labour") or raw["labour"]
     def eurostat(name, code, unit):
         series[name] = {"unit": unit, "source": f"Eurostat, nama_10_gdp, {code.replace('.', ', ')}, read {raw['read']} (data of {na['updated']}) — {na['url']}",
                         "values": {y: round(v / 1000, 1) for y, v in sorted(na["series"][code].items()) if int(y) >= FIRST}}
@@ -55,12 +56,16 @@ else:
     deflator = {y: na["series"]["B1GQ.CP_MNAC"][y] / na["series"]["B1GQ.CLV20_MNAC"][y] for y in na["series"]["B1GQ.CP_MNAC"]}
     series["gdp_deflator_growth_pct"] = {"unit": "% per year", "source": "DEDUCED: GDP at current prices divided by GDP in chain-linked volumes (Eurostat, nama_10_gdp), year on year",
                                          "values": {y: round((deflator[y] / deflator[str(int(y) - 1)] - 1) * 100, 3) for y in sorted(deflator) if str(int(y) - 1) in deflator and int(y) >= FIRST}}
-    series["labour_force_m"] = {"unit": "million people aged 15 to 64, labour force survey", "source": f"Eurostat, lfsi_emp_a, persons in the labour force, read {raw['read']} (data of {lab['updated']}). {lab['note']}",
-                                "values": {y: round(v / 1000, 3) for y, v in sorted(lab["labour_force_ths"].items())}}
-    series["unemployment_rate_pct"] = {"unit": "% of the labour force aged 15 to 74, labour force survey", "source": f"Eurostat, une_rt_a, read {raw['read']} (data of {lab['updated']})",
-                                       "values": dict(sorted(lab["unemployment_rate_pct"].items()))}
+    if "eurostat_labour" in raw:
+        lf_unit, u_unit = "million people aged 15 to 64, labour force survey", "% of the labour force aged 15 to 74, labour force survey"
+        lf_source, u_source = f"Eurostat, lfsi_emp_a, persons in the labour force, read {raw['read']} (data of {lab['updated']}). {lab['note']}", f"Eurostat, une_rt_a, read {raw['read']} (data of {lab['updated']})"
+    else:
+        lf_unit, u_unit = lab["lf_unit"], lab["u_unit"]
+        lf_source = u_source = f"{lab['source']}, read {raw['read']} (database updated {lab['updated']})"
+    series["labour_force_m"] = {"unit": lf_unit, "source": lf_source, "values": {y: round(v / 1000, 3) for y, v in sorted(lab["labour_force_ths"].items()) if int(y) >= FIRST}}
+    series["unemployment_rate_pct"] = {"unit": u_unit, "source": u_source, "values": {y: v for y, v in sorted(lab["unemployment_rate_pct"].items()) if int(y) >= FIRST}}
     price = {y: na["series"]["P7.CP_MNAC"][y] / na["series"]["P7.CLV20_MNAC"][y] for y in na["series"]["P7.CP_MNAC"]}
-    NATIONAL = "National accounts and labour market from Eurostat"
+    NATIONAL = "National accounts from Eurostat, labour market from " + ("Eurostat" if "eurostat_labour" in raw else "the World Bank")
 series["import_price_growth_pct"] = {"unit": "% per year", "source": "DEDUCED: imports at current prices divided by imports at constant prices, year on year",
                                      "values": {y: round((price[y] / price[str(int(y) - 1)] - 1) * 100, 3) for y in sorted(price) if int(y) > FIRST}}
 

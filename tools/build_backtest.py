@@ -52,6 +52,12 @@ PAYS = {
               "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
               "activite_partielle": {2020: 0.12, 2021: 0.03}},
 }
+# Espagne. Posé, ordres de grandeur non relus dans une source : 14 Md€ d'indemnités de chômage, 45 % de la dette publique
+# détenue à l'étranger, position extérieure nette de −500 Md€ en 2005 ; chômage partiel (ERTE) de 0,9 puis 0,35 million
+# d'équivalents temps plein.
+PAYS["espagne"] = {"nom": "Espagne", "data": "data/spain_observed.json", "posé": {2005: (14.0, 0.45, -500.0)}, "emploi_2025": None,
+                   "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
+                   "activite_partielle": {2020: 0.9, 2021: 0.35}}
 for pays in PAYS.values():   # les blocs sont écrits pour la France : ce qu'il faut y lire à la place
     if pays["nom"] != "France": pays.setdefault("tournures", {"La France": "L'" + pays["nom"], "la France": "l'" + pays["nom"], "en France": "en " + pays["nom"]})
 args = sys.argv[1:]

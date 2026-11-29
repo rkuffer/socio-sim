@@ -1,5 +1,5 @@
 {
-  "about": "Observed Swedish series for a back-test. National accounts and labour market from Eurostat; public accounts, debt, bond yields and the household saving rate from Eurostat. In billion kronor.",
+  "about": "Observed Swedish series for a back-test. National accounts from Eurostat, labour market from Eurostat; public accounts, debt, bond yields and the household saving rate from Eurostat. In billion kronor.",
   "collected": "2026-11-29",
   "note": "Written by tools/read_country.py from data/collected/ and data/eurostat/. Do not edit by hand.",
   "series": {

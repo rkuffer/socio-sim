@@ -175,6 +175,7 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 | `allemagne_2005.json`, `allemagne_2005_offre.json` | Another country: Germany 2005–2025, same blocks | `build_backtest.py allemagne 2005`; no formula changed, and the supply variant keeps the four sensitivities fitted on France (`calibrate_supply.ts --model allemagne_2005_offre --keep`). National accounts from the World Bank (one revision behind Eurostat after 2012, up to 1.3 %), public accounts, debt and yields from Eurostat. Posited: benefits 50 bn, foreign share of debt 0.40, net foreign position +250 bn. Supply variant (with the one-year delay on foreign prices): GDP within 5 % every year except 2020 (6 %), mean gap 1.1 % on 2005–2009, 2.5 % on 2010–2019, 2.5 % on 2020–2025. **Unemployment did not transfer** until version 5: 4 to 5 points too high in 2010–2013. **Version 5:** GDP mean gap 1.1 / 2.4 / 2.5 %, unemployment gap 0.5 / 1.3 / 1.4 points (was 1.9 / 3.2 / 2.0), within 1.5 points every year to 2013; from 2015 simulated unemployment sits on the 2 % floor (observed 3 to 4.6 %): the model overheats, private investment 2 to 4 points of GDP too high in 2013–2019, and the ceiling hides it. Demand-led: GDP 12–15 % too high at the end. |
 | `italie_2005.json`, `italie_2005_offre.json` | The fourth case, never looked at before: Italy 2005–2025 | `read_country.py italie`, `read_prestart.py`, `build_backtest.py italie 2005`, `calibrate_supply.ts --model italie_2005_offre --keep --write`; nothing retouched. Posited: benefits 10 bn, foreign share of debt 0.45, net foreign position −250 bn; short-time work 0.95 and 0.49 million FTE (INPS hours as quoted by UIL, 2,040 hours a job; the end of 2021 posited). **The adopted formulas do not transfer** — see "Fourth case" below. Supply variant, all free: GDP mean gap 1.8 / 5.1 / 3.3 %, unemployment 1.7 / 2.9 / 3.3 points. Demand-led: 1.9 / 3.2 / 10.6 %, GDP 17 % too high in 2025, unemployment at zero. |
 | `suede_2005.json`, `suede_2005_offre.json` | The fifth case, outside the euro: Sweden 2005–2025, in kronor | Same chain as Italy, nothing retouched. **Everything but the data is posited**: benefits 35 bn kr, foreign share of debt 0.35, net foreign position −600 bn kr, short-time work 0.12 and 0.03 million FTE. Labour force is 15–64, the unemployment rate 15–74. Supply variant, all free: GDP mean gap 1.4 / 1.4 / 2.2 %, unemployment 0.4 / 2.5 / 4.9 points (3 % simulated against 8 %). Demand-led: 1.2 / 1.7 / 7.9 %. See "Fifth case" below. |
+| `espagne_2005.json`, `espagne_2005_offre.json` | The sixth case: Spain 2005–2025, a boom then a collapse | `read_country.py espagne` (national accounts from Eurostat, labour market from the World Bank: Eurostat's unemployment series starts in 2009), nothing retouched. All posited beyond the data: benefits 14 bn, foreign share of debt 0.45, net foreign position −500 bn, short-time work 0.9 and 0.35 million FTE. **The model prolongs the boom**: supply variant GDP mean gap 4.2 / 24.4 / 17.6 %, unemployment 2.7 / 8.1 / 5.8 points; demand-led 3.9 / 13.2 / 17.4 %. See "Sixth case" below. |
 | `france.json` | France in four sectors, 2025–2050 | Six blocks in `models/blocks/france/` (activite, menages, entreprises, etat, dette, exterieur) plus two general conditions; series are named `module.notion`. Starts on the Insee 2025 accounts (tested). Demand-led: no prices, wages or capacity limit, so fiscal effort leaves unemployment permanently higher. 2025 is identical in every scenario: the three budget levers and the market rate declare `from: 2026`. |
 
 ## Known limits and debts
@@ -736,6 +737,30 @@ growth − reference gap))`, felt growth being realised nominal growth smoothed 
   low usual share was offsetting consumption too high.
 - Caveat: 18 %, effect 3 and memory 2 were chosen with the five cases in view. A sixth case
   would be the test.
+**Sixth case: Spain 2005–2025 (2026-11-29), and the out-of-sample test of the investment trial.**
+Rodolphe validated adding it. Anchors read on 2000–2005: expected inflation 4.1 %, expected
+nominal growth 7.5 %, private investment 25 % of GDP with a usual share close to it.
+- All free: GDP +17 to +33 % in 2009–2019, price level +30 % by 2018, unemployment 14 points
+  too low in 2011–2013 (12 % simulated against 26 %). The largest failure of the six, and the
+  purest form of the lesson: the start anchors carry a boom forward.
+- Own errors, the worst of the six: disposable income 3.5 / 6.6 / 4.2 points of GDP, investment
+  3.1 / 1.9 / 1.6, consumption 1.5 / 1.9 / 3.5, price rise 1.4 / 1.2 / 1.8 points, employment
+  2.1 / 1.7 / 1.8 %. Freed alone: investment 8.0 points (9 to 16 too high in 2009–2015, GDP
+  5.6 % off), **employment 3.6 %** — gradual employment, the one formula that had passed in
+  five cases, does not hold in Spain, where jobs follow output far more closely.
+- **Investment trial, on this case it had never seen** (`entreprises_ecart`, common reference
+  18 %, memory 2): investment freed alone 8.0 → 3.7 with the common reference alone (effect 0),
+  3.4 / 3.2 / 3.1 at effect 2 / 3 / 4; GDP freed alone 5.6 → 2.6. With Spain's own usual share
+  as reference: 4.9. So out of sample the common reference is confirmed strongly, the
+  rate-minus-growth effect weakly but in the right direction. Still 5 to 8 points too high in
+  2009–2013: nothing in the formula makes a share fall from 25 % to 13 % in five years.
+  All free the trial takes Spanish GDP from 18.5 to 10.5 % mean gap.
+Method, Rodolphe's question (2026-11-29): why reject on a threshold fixed beforehand rather than
+keep what goes in the right direction? Answer given, **nothing changed for now**: the bar is
+there to stop post-hoc rationalising, its level is arbitrary; a better pair would be a direction
+criterion written beforehand (the formula judged alone worsens in no case) plus a case never
+looked at. The free-run clause of the last bar was inconsistent with the morning's adoption of
+the investment share (a better piece unmasks errors the old one offset). He has not ruled.
 Not yet examined among the start anchors: expectations (inflation, growth), the consumed share
 and household wealth (Sweden).
 Then: the import channel of the price formula (pass-through spread over

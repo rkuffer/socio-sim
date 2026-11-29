@@ -814,3 +814,13 @@ test("Sweden, the fifth case and the first outside the euro, nothing retouched: 
   const late = mean(years.filter((y) => y >= 2020).map((y) => seen("activite.unemployment_rate")[y]! - free.series["activite.unemployment_rate"]![y - 2005]!));
   assert.ok(late > 0.04, String(late));
 });
+
+test("Spain, the sixth case, nothing retouched: the model prolongs the boom of 2000-2005 (a finding, kept as a guard)", () => {
+  const spec = loadModel(new URL("models/espagne_2005_offre.json", root));
+  const steps = spec.view!.steps!, reel = spec.scenarios!.reel!;
+  const free = compileModel(spec).run({ steps, overrides: reel.overrides, events: reel.events });
+  const gdp = spec.vars["activite.output"]!.observed!;
+  const gaps = Array.from({ length: 10 }, (_, k) => free.series["activite.output"]![5 + k]! / gdp[2010 + k]! - 1);
+  // PIB 20 à 33 % trop haut de 2010 à 2019 : anticipations (7,5 % de croissance) et part investie lues sur 2000-2005.
+  assert.ok(Math.min(...gaps) > 0.15, String(Math.min(...gaps)));
+});

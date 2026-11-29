@@ -4,7 +4,8 @@
     "france": "Insee, comptes nationaux annuels base 2020, tableaux 1.101 et 1.103 — data/insee/T_1101_1103.xlsx",
     "germany": "World Bank, World Development Indicators (NY.GDP.MKTP.CN, NY.GDP.DEFL.KD.ZG, NE.GDI.TOTL.ZS), read 28 November 2026",
     "italy": "World Bank or Eurostat national accounts, as collected — data/collected/italy.json",
-    "sweden": "World Bank or Eurostat national accounts, as collected — data/collected/sweden.json"
+    "sweden": "World Bank or Eurostat national accounts, as collected — data/collected/sweden.json",
+    "spain": "World Bank or Eurostat national accounts, as collected — data/collected/spain.json"
   },
   "note": "investment_share_pct: France, private investment as the residual used in the back-tests; Germany and the countries added later, total gross capital formation, public included (components before 2004 were not collected).",
   "series": {
@@ -128,6 +129,32 @@
         "2004": 21.16,
         "2005": 21.28
       }
+    },
+    "spain": {
+      "gdp_bn": {
+        "2000": 647.57,
+        "2001": 700.96,
+        "2002": 749.74,
+        "2003": 802.68,
+        "2004": 860.06,
+        "2005": 928.12
+      },
+      "gdp_deflator_growth_pct": {
+        "2000": 3.413,
+        "2001": 4.162,
+        "2002": 4.092,
+        "2003": 4.004,
+        "2004": 3.912,
+        "2005": 4.213
+      },
+      "investment_share_pct": {
+        "2000": 26.67,
+        "2001": 26.48,
+        "2002": 26.71,
+        "2003": 27.53,
+        "2004": 28.3,
+        "2005": 29.4
+      }
     }
   },
   "rule": {
@@ -155,6 +182,11 @@
       "expected_inflation": 0.0145,
       "expected_growth": 0.0398,
       "investment_slack": 0.0197
+    },
+    "espagne_2005": {
+      "expected_inflation": 0.0408,
+      "expected_growth": 0.0746,
+      "investment_slack": -0.0834
     }
   }
 }
