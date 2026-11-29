@@ -1,6 +1,6 @@
 {
   "name": "italie_2005_offre",
-  "version": 18,
+  "version": 19,
   "title": "Italie 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -115,7 +115,7 @@
       "label": "Gains de productivité",
       "doc": "De combien augmente chaque année ce que produit une personne en emploi, hors hausse des prix. C'est la moyenne observée de 2005 à 2025, gardée constante : elle sert à définir le PIB potentiel.",
       "unit": "/an",
-      "min": 0,
+      "min": -0.00685,
       "max": 0.025,
       "group": "conditions"
     },
@@ -147,12 +147,16 @@
         "output_0": {
           "value": 1499.1,
           "label": "PIB de 2005",
-          "doc": "La richesse produite en Italie en 2005, en milliards d'euros. Source : Banque mondiale."
+          "doc": "La richesse produite en Italie en 2005, en milliards d'euros. Source : Banque mondiale.",
+          "min": 1250.0,
+          "max": 1750.0
         },
         "employment_0": {
           "value": 22.55,
           "label": "Emploi en 2005",
-          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Banque mondiale."
+          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Banque mondiale.",
+          "min": 18.5,
+          "max": 25.9
         },
         "labor_growth": 0.0024,
         "unemployment_ref": {
@@ -272,7 +276,11 @@
           }
         },
         "price_tension": 0.1,
-        "inflation_memory": 12
+        "inflation_memory": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "menages": {
@@ -294,7 +302,9 @@
         "income_0": {
           "value": 1054.1,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut)."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut).",
+          "min": 800.0,
+          "max": 1330.0
         },
         "consumption_income": 0.5926,
         "consumption": {
@@ -349,7 +359,11 @@
         },
         "price_awareness": 1,
         "price_trend_0": 0.0285,
-        "price_trend_time": 12
+        "price_trend_time": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "entreprises": {
@@ -589,7 +603,9 @@
         "debt_0": {
           "value": 1591.7,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 106 % du PIB. Source : Eurostat."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 106 % du PIB. Source : Eurostat.",
+          "min": 1150.0,
+          "max": 2070.0
         },
         "apparent_rate_0": {
           "value": 0.0422,
@@ -725,7 +741,9 @@
         "exports_0": {
           "value": 367.5,
           "label": "Exportations de 2005",
-          "doc": "Ce que l'Italie a vendu au reste du monde en 2005. Source : Banque mondiale."
+          "doc": "Ce que l'Italie a vendu au reste du monde en 2005. Source : Banque mondiale.",
+          "min": 255.0,
+          "max": 473.0
         },
         "foreign_assets_0": {
           "value": 466.3,

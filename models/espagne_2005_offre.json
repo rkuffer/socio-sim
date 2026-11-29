@@ -1,6 +1,6 @@
 {
   "name": "espagne_2005_offre",
-  "version": 18,
+  "version": 19,
   "title": "Espagne 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -147,12 +147,16 @@
         "output_0": {
           "value": 928.1,
           "label": "PIB de 2005",
-          "doc": "La richesse produite en Espagne en 2005, en milliards d'euros. Source : Eurostat."
+          "doc": "La richesse produite en Espagne en 2005, en milliards d'euros. Source : Eurostat.",
+          "min": 776.0,
+          "max": 1090.0
         },
         "employment_0": {
           "value": 19.29,
           "label": "Emploi en 2005",
-          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat."
+          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat.",
+          "min": 15.8,
+          "max": 22.1
         },
         "labor_growth": 0.0077,
         "unemployment_ref": {
@@ -163,7 +167,9 @@
         "expected_growth_0": {
           "value": 0.0746,
           "label": "Croissance attendue en 2005",
-          "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2005."
+          "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2005.",
+          "min": 0.0,
+          "max": 0.0896
         },
         "output": {
           "observed": {
@@ -272,7 +278,11 @@
           }
         },
         "price_tension": 0.1,
-        "inflation_memory": 12
+        "inflation_memory": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "menages": {
@@ -294,7 +304,9 @@
         "income_0": {
           "value": 591.9,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut)."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut).",
+          "min": 449.0,
+          "max": 748.0
         },
         "consumption_income": 0.8273,
         "consumption": {
@@ -349,7 +361,11 @@
         },
         "price_awareness": 1,
         "price_trend_0": 0.0408,
-        "price_trend_time": 12
+        "price_trend_time": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "entreprises": {
@@ -367,14 +383,22 @@
         "firm_debt_0": {
           "value": 1779.1,
           "label": "Créances des ménages sur les entreprises fin 2005",
-          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."
+          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu.",
+          "min": 824.0,
+          "max": 2640.0
         },
         "retained_share": 0.12753,
-        "capital_ratio": 1.917,
+        "capital_ratio": {
+          "value": 1.917,
+          "min": 1.17,
+          "max": 5.0
+        },
         "depreciation": {
           "value": 0.0875,
           "label": "Usure du capital",
-          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."
+          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire.",
+          "min": 0.005,
+          "max": 0.106
         },
         "investment": {
           "observed": {
@@ -461,11 +485,15 @@
         },
         "transfer_share": {
           "value": 0.1373,
-          "from": 2006
+          "from": 2006,
+          "min": 0.0873,
+          "max": 0.35
         },
         "tax_share": {
           "value": 0.3967,
-          "from": 2006
+          "from": 2006,
+          "min": 0.342,
+          "max": 0.62
         },
         "benefit_0": {
           "value": 7.21,
@@ -589,7 +617,9 @@
         "debt_0": {
           "value": 393.5,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 42 % du PIB. Source : Eurostat."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 42 % du PIB. Source : Eurostat.",
+          "min": 285.0,
+          "max": 512.0
         },
         "apparent_rate_0": {
           "value": 0.0412,
@@ -725,12 +755,16 @@
         "exports_0": {
           "value": 231.5,
           "label": "Exportations de 2005",
-          "doc": "Ce que l'Espagne a vendu au reste du monde en 2005. Source : Eurostat."
+          "doc": "Ce que l'Espagne a vendu au reste du monde en 2005. Source : Eurostat.",
+          "min": 161.0,
+          "max": 298.0
         },
         "foreign_assets_0": {
           "value": -322.9,
           "label": "Avoirs à l'étranger fin 2005",
-          "doc": "Ordre de grandeur posé : une position extérieure totale de l'Espagne de -500 milliards."
+          "doc": "Ordre de grandeur posé : une position extérieure totale de l'Espagne de -500 milliards.",
+          "min": -484.0,
+          "max": -161.0
         },
         "world_growth": 0.0293,
         "import_share": 0.2293,

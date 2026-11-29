@@ -1,6 +1,6 @@
 {
   "name": "france_2005_offre",
-  "version": 18,
+  "version": 19,
   "title": "France 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -142,7 +142,9 @@
         "output_0": {
           "value": 1762.0,
           "label": "PIB de 2005",
-          "doc": "La richesse produite en France en 2005, en milliards d'euros. Source : Insee."
+          "doc": "La richesse produite en France en 2005, en milliards d'euros. Source : Insee.",
+          "min": 1470.0,
+          "max": 2060.0
         },
         "employment_0": {
           "value": 26.71,
@@ -267,7 +269,11 @@
           }
         },
         "price_tension": 0.1,
-        "inflation_memory": 12
+        "inflation_memory": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "menages": {
@@ -289,7 +295,9 @@
         "income_0": {
           "value": 1112.5,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Insee)."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Insee).",
+          "min": 844.0,
+          "max": 1410.0
         },
         "consumption_income": 0.7001,
         "consumption": {
@@ -343,7 +351,11 @@
         },
         "price_awareness": 1,
         "price_trend_0": 0.0187,
-        "price_trend_time": 12
+        "price_trend_time": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "entreprises": {
@@ -361,7 +373,9 @@
         "firm_debt_0": {
           "value": 4740.9,
           "label": "Créances des ménages sur les entreprises fin 2005",
-          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."
+          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu.",
+          "min": 2200.0,
+          "max": 7030.0
         },
         "retained_share": 0.11375,
         "capital_ratio": 2.691,
@@ -582,7 +596,9 @@
         "debt_0": {
           "value": 1201.5,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 68 % du PIB. Source : Insee."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 68 % du PIB. Source : Insee.",
+          "min": 869.0,
+          "max": 1560.0
         },
         "apparent_rate_0": {
           "value": 0.0413,
@@ -718,7 +734,9 @@
         "exports_0": {
           "value": 496.3,
           "label": "Exportations de 2005",
-          "doc": "Ce que la France a vendu au reste du monde en 2005. Source : Insee."
+          "doc": "Ce que la France a vendu au reste du monde en 2005. Source : Insee.",
+          "min": 344.0,
+          "max": 639.0
         },
         "foreign_assets_0": {
           "value": 540.7,

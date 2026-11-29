@@ -1,6 +1,6 @@
 {
   "name": "pologne_2005_offre",
-  "version": 18,
+  "version": 19,
   "title": "Pologne 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -124,8 +124,8 @@
       "label": "Gains de productivité",
       "doc": "De combien augmente chaque année ce que produit une personne en emploi, hors hausse des prix. C'est la moyenne observée de 2005 à 2025, gardée constante : elle sert à définir le PIB potentiel.",
       "unit": "/an",
-      "min": 0,
-      "max": 0.025,
+      "min": 0.0,
+      "max": 0.0343,
       "group": "conditions"
     },
     "import_price_growth": {
@@ -156,18 +156,24 @@
         "output_0": {
           "value": 993.3,
           "label": "PIB de 2005",
-          "doc": "La richesse produite en Pologne en 2005, en milliards de zlotys. Source : Eurostat."
+          "doc": "La richesse produite en Pologne en 2005, en milliards de zlotys. Source : Eurostat.",
+          "min": 830.0,
+          "max": 1160.0
         },
         "employment_0": {
           "value": 14.39,
           "label": "Emploi en 2005",
-          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat."
+          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat.",
+          "min": 11.8,
+          "max": 16.5
         },
         "labor_growth": 0.002,
         "unemployment_ref": {
           "value": 0.17592,
           "label": "Chômage de référence",
-          "doc": "Le taux de chômage de 2005. Il sert à définir le PIB potentiel."
+          "doc": "Le taux de chômage de 2005. Il sert à définir le PIB potentiel.",
+          "min": 0.04,
+          "max": 0.196
         },
         "expected_growth_0": {
           "value": 0.0573,
@@ -281,7 +287,11 @@
           }
         },
         "price_tension": 0.1,
-        "inflation_memory": 12
+        "inflation_memory": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "menages": {
@@ -303,7 +313,9 @@
         "income_0": {
           "value": 688.3,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut)."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut).",
+          "min": 522.0,
+          "max": 870.0
         },
         "consumption_income": 0.863,
         "consumption": {
@@ -358,7 +370,11 @@
         },
         "price_awareness": 1,
         "price_trend_0": 0.0267,
-        "price_trend_time": 12
+        "price_trend_time": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "entreprises": {
@@ -376,14 +392,22 @@
         "firm_debt_0": {
           "value": 1004.8,
           "label": "Créances des ménages sur les entreprises fin 2005",
-          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."
+          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu.",
+          "min": 465.0,
+          "max": 1490.0
         },
         "retained_share": 0.12324,
-        "capital_ratio": 1.012,
+        "capital_ratio": {
+          "value": 1.012,
+          "min": 0.262,
+          "max": 5.0
+        },
         "depreciation": {
           "value": 0.1402,
           "label": "Usure du capital",
-          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."
+          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire.",
+          "min": 0.005,
+          "max": 0.159
         },
         "investment": {
           "observed": {
@@ -598,7 +622,9 @@
         "debt_0": {
           "value": 461.6,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 46 % du PIB. Source : Eurostat."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 46 % du PIB. Source : Eurostat.",
+          "min": 334.0,
+          "max": 601.0
         },
         "apparent_rate_0": {
           "value": 0.0529,
@@ -734,14 +760,22 @@
         "exports_0": {
           "value": 342.9,
           "label": "Exportations de 2005",
-          "doc": "Ce que la Pologne a vendu au reste du monde en 2005. Source : Eurostat."
+          "doc": "Ce que la Pologne a vendu au reste du monde en 2005. Source : Eurostat.",
+          "min": 238.0,
+          "max": 442.0
         },
         "foreign_assets_0": {
           "value": -311.5,
           "label": "Avoirs à l'étranger fin 2005",
-          "doc": "Ordre de grandeur posé : une position extérieure totale de la Pologne de -450 milliards."
+          "doc": "Ordre de grandeur posé : une position extérieure totale de la Pologne de -450 milliards.",
+          "min": -467.0,
+          "max": -156.0
         },
-        "world_growth": 0.0672,
+        "world_growth": {
+          "value": 0.0672,
+          "min": -0.01,
+          "max": 0.0797
+        },
         "import_share": 0.2636,
         "imports": {
           "observed": {

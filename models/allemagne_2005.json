@@ -1,6 +1,6 @@
 {
   "name": "allemagne_2005",
-  "version": 13,
+  "version": 14,
   "title": "Allemagne 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Allemagne recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -143,12 +143,16 @@
         "output_0": {
           "value": 2325.7,
           "label": "PIB de 2005",
-          "doc": "La richesse produite en Allemagne en 2005, en milliards d'euros. Source : Banque mondiale."
+          "doc": "La richesse produite en Allemagne en 2005, en milliards d'euros. Source : Banque mondiale.",
+          "min": 1940.0,
+          "max": 2720.0
         },
         "employment_0": {
           "value": 36.53,
           "label": "Emploi en 2005",
-          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Banque mondiale."
+          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Banque mondiale.",
+          "min": 29.9,
+          "max": 41.9
         },
         "labor_growth": 0.0029,
         "unemployment_ref": {
@@ -528,7 +532,9 @@
         "debt_0": {
           "value": 1561.0,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 67 % du PIB. Source : Eurostat."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 67 % du PIB. Source : Eurostat.",
+          "min": 1130.0,
+          "max": 2030.0
         },
         "apparent_rate_0": {
           "value": 0.0407,

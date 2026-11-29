@@ -82,6 +82,15 @@ PAYS["hongrie"] = {"nom": "Hongrie", "data": "data/hungary_observed.json", "pos�
                                  "milliers d'euros": "milliers de forints", "d'euros": "de forints", "en euros": "en forints", "euros": "forints", "Md€": "Md Ft", "k€": "k Ft", "€": " Ft"},
                    "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
                    "activite_partielle": {2020: 0.05, 2021: 0.01}}
+# Japon, en yens, le premier cas hors d'Europe. Tout est posé, ordres de grandeur non relus dans une source :
+# 1 500 Md¥ d'indemnités de chômage, 10 % de la dette publique détenue à l'étranger (elle l'est surtout par les
+# Japonais et la banque centrale), position extérieure nette de +180 000 Md¥ en 2005 ; chômage partiel (subventions
+# d'ajustement de l'emploi) de 0,8 puis 0,4 million d'équivalents temps plein.
+PAYS["japon"] = {"nom": "Japon", "data": "data/japan_observed.json", "posé": {2005: (1500.0, 0.10, 180000.0)}, "emploi_2025": None,
+                 "tournures": {"La France": "Le Japon", "la France": "le Japon", "en France": "au Japon", "euros courants": "yens courants", "milliards d'euros": "milliards de yens",
+                               "milliers d'euros": "milliers de yens", "d'euros": "de yens", "en euros": "en yens", "euros": "yens", "Md€": "Md¥", "k€": "k¥", "€": " ¥"},
+                 "sources": {"SRC_NA": "l'OCDE", "SRC_PUB": "l'OCDE et le FMI", "SRC_RATE": "l'OCDE, moyenne annuelle", "SRC_ALL": "de l'OCDE, du FMI et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (OCDE, taux d'épargne brut déduit)"},
+                 "activite_partielle": {2020: 0.8, 2021: 0.4}}
 for pays in PAYS.values():   # les blocs sont écrits pour la France : ce qu'il faut y lire à la place
     if pays["nom"] != "France": pays.setdefault("tournures", {"La France": "L'" + pays["nom"], "la France": "l'" + pays["nom"], "en France": "en " + pays["nom"]})
 args = sys.argv[1:]
@@ -198,7 +207,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 12 if KEY == "france" else 13,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
+  "version": 13 if KEY == "france" else 14,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -279,6 +288,41 @@ model = {
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
   },
 }
+def rebound(spec):
+    """Les blocs portent les bornes de curseur de la France 2025. Un autre pays, ou une autre année, inscrit souvent
+    une valeur hors de ces bornes (le PIB japonais dans un curseur de 2 500 à 3 500 Md€) : toucher le curseur ferait
+    sauter la valeur. Pour chaque réglage hors de ses bornes, on les déplace autour de la valeur inscrite : à la même
+    échelle pour un montant (milliards, millions de personnes, milliers par personne), élargies sinon."""
+    def fix(p, value, ref):
+        lo, hi = p.get("min"), p.get("max")
+        if lo is None or hi is None or value is None or lo <= value <= hi: return None
+        unit = p.get("unit", "")
+        if (unit.startswith("Md") or unit == "M" or unit.startswith("k")) and ref and value * ref > 0:
+            k = value / ref
+            lo, hi = sorted((lo * k, hi * k))
+        elif unit.startswith("Md") or unit == "M" or unit.startswith("k"):
+            lo, hi = value - 0.5 * abs(value), value + 0.5 * abs(value)
+        else:
+            span = hi - lo
+            lo, hi = min(lo, value - 0.25 * span), max(hi, value + 0.25 * span)
+        sig = lambda x: float(f"{x:.3g}")
+        return {"min": sig(lo), "max": sig(hi)}
+    for name, p in spec.get("params", {}).items():
+        b = fix(p, p.get("value"), p.get("value"))
+        if b: p.update(b)
+    for mod in spec.get("modules", {}).values():
+        block = json.load(open(f"models/{mod['use']}.json"))
+        mod.setdefault("with", {})
+        for name, p in block.get("params", {}).items():
+            w = mod["with"].get(name)
+            value = w if isinstance(w, (int, float)) else (w or {}).get("value", p.get("value"))
+            merged = {**p, **(w if isinstance(w, dict) else {})}
+            b = fix(merged, value, p.get("value"))
+            if not b: continue
+            if isinstance(w, dict): w.update(b)
+            else: mod["with"][name] = {"value": value, **b}
+    return spec
+
 def dated(node):
     """Les textes sont écrits pour 2010 : on y met l'année de départ. Les clés (années observées) ne bougent pas."""
     if isinstance(node, str):
@@ -296,7 +340,7 @@ def dated(node):
 if KEY != "france":
     model["view"]["wording"] = P_["tournures"]
     model["view"]["money_unit"] = P_["tournures"].get("Md€", "Md€")
-open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(model), ensure_ascii=False, indent=2) + "\n")
+open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(rebound(model)), ensure_ascii=False, indent=2) + "\n")
 
 # ---------------------------------------------------------------- variante : le côté offre
 # Mêmes comptes de départ, deux blocs remplacés. La hausse des prix n'est plus donnée au modèle :
@@ -306,7 +350,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=18, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=19, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -391,6 +435,6 @@ if os.path.exists(path):
     if "budget_shares" in kept:
         supply["budget_shares"] = kept["budget_shares"]
         for e in supply["scenarios"]["reel"]["events"]: e["set"].update(kept["budget_shares"][str(e["at"])])
-open(path, "w").write(json.dumps(dated(supply), ensure_ascii=False, indent=2).replace("FIT_FROM", "2010") + "\n")
+open(path, "w").write(json.dumps(dated(rebound(supply)), ensure_ascii=False, indent=2).replace("FIT_FROM", "2010") + "\n")
 print(dict(Y=round(Y, 1), I=round(I, 1), G=round(G, 1), TR=round(TR, 1), YD=round(YD, 1), R=round(R, 1), wealth=round(wealth), firm_debt=round(firm_debt), c_y=r4(c_y), kappa=round(kappa, 3), dep=r4(dep), E0=round(E0, 2), b0=round(b0, 2)))
 print(dict(nominal=r4(nominal), inflation=r4(inflation), labor=r4(labor), productivity=r4(productivity), world=r4(world)))

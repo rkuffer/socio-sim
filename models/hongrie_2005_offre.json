@@ -1,6 +1,6 @@
 {
   "name": "hongrie_2005_offre",
-  "version": 18,
+  "version": 19,
   "title": "Hongrie 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -156,12 +156,16 @@
         "output_0": {
           "value": 22572.4,
           "label": "PIB de 2005",
-          "doc": "La richesse produite en Hongrie en 2005, en milliards de forints. Source : Eurostat."
+          "doc": "La richesse produite en Hongrie en 2005, en milliards de forints. Source : Eurostat.",
+          "min": 18900.0,
+          "max": 26400.0
         },
         "employment_0": {
           "value": 4.14,
           "label": "Emploi en 2005",
-          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat."
+          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat.",
+          "min": 3.39,
+          "max": 4.75
         },
         "labor_growth": 0.0051,
         "unemployment_ref": {
@@ -172,7 +176,9 @@
         "expected_growth_0": {
           "value": 0.1109,
           "label": "Croissance attendue en 2005",
-          "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2005."
+          "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2005.",
+          "min": 0.0,
+          "max": 0.126
         },
         "output": {
           "observed": {
@@ -192,8 +198,8 @@
             "2018": 43557.4,
             "2019": 47940.7,
             "2020": 48801.3,
-            "2021": 55549,
-            "2022": 65914,
+            "2021": 55549.0,
+            "2022": 65914.0,
             "2023": 75333.2,
             "2024": 81506.3,
             "2025": 87307.6
@@ -254,7 +260,11 @@
         "productivity_drift": 0.1,
         "import_price_lag": 1,
         "last_import_price_growth_0": 0.0135,
-        "expected_inflation_0": 0.0645,
+        "expected_inflation_0": {
+          "value": 0.0645,
+          "min": 0.0,
+          "max": 0.077
+        },
         "import_price_weight": 0.3957,
         "inflation": {
           "observed": {
@@ -281,7 +291,11 @@
           }
         },
         "price_tension": 0.1,
-        "inflation_memory": 12
+        "inflation_memory": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "menages": {
@@ -303,7 +317,9 @@
         "income_0": {
           "value": 14055.3,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut)."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut).",
+          "min": 10700.0,
+          "max": 17800.0
         },
         "consumption_income": 0.8098,
         "consumption": {
@@ -311,7 +327,7 @@
             "2005": 12195.8,
             "2006": 12812.2,
             "2007": 13818.6,
-            "2008": 14437,
+            "2008": 14437.0,
             "2009": 14082.1,
             "2010": 14384.9,
             "2011": 14914.9,
@@ -319,10 +335,10 @@
             "2013": 15712.5,
             "2014": 16300.5,
             "2015": 17048.3,
-            "2016": 18044,
-            "2017": 19667,
+            "2016": 18044.0,
+            "2017": 19667.0,
             "2018": 21379.5,
-            "2019": 23480,
+            "2019": 23480.0,
             "2020": 24173.9,
             "2021": 26954.5,
             "2022": 33129.7,
@@ -357,8 +373,16 @@
           }
         },
         "price_awareness": 1,
-        "price_trend_0": 0.0645,
-        "price_trend_time": 12
+        "price_trend_0": {
+          "value": 0.0645,
+          "min": 0.0,
+          "max": 0.077
+        },
+        "price_trend_time": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "entreprises": {
@@ -376,14 +400,22 @@
         "firm_debt_0": {
           "value": 32452.4,
           "label": "Créances des ménages sur les entreprises fin 2005",
-          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."
+          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu.",
+          "min": 15000.0,
+          "max": 48100.0
         },
         "retained_share": 0.17191,
-        "capital_ratio": 1.438,
+        "capital_ratio": {
+          "value": 1.438,
+          "min": 0.688,
+          "max": 5.0
+        },
         "depreciation": {
           "value": 0.1127,
           "label": "Usure du capital",
-          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."
+          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire.",
+          "min": 0.005,
+          "max": 0.131
         },
         "investment": {
           "observed": {
@@ -396,14 +428,14 @@
             "2011": 5148.9,
             "2012": 4889.7,
             "2013": 5408.9,
-            "2014": 6353,
+            "2014": 6353.0,
             "2015": 6116.2,
             "2016": 6909.2,
             "2017": 7425.4,
             "2018": 9339.6,
             "2019": 10849.6,
             "2020": 10354.6,
-            "2021": 13792,
+            "2021": 13792.0,
             "2022": 19158.6,
             "2023": 15882.9,
             "2024": 15916.2,
@@ -414,7 +446,7 @@
         "retained": {
           "observed": {
             "2005": 3880.4,
-            "2006": 4649,
+            "2006": 4649.0,
             "2007": 4729.8,
             "2008": 5017.3,
             "2009": 4441.4,
@@ -423,12 +455,12 @@
             "2012": 4587.4,
             "2013": 5028.6,
             "2014": 5944.6,
-            "2015": 6305,
-            "2016": 7350,
+            "2015": 6305.0,
+            "2016": 7350.0,
             "2017": 7432.4,
             "2018": 7581.8,
             "2019": 7730.3,
-            "2020": 9422,
+            "2020": 9422.0,
             "2021": 10831.1,
             "2022": 12417.1,
             "2023": 12852.3,
@@ -479,7 +511,9 @@
         "benefit_0": {
           "value": 280.95,
           "label": "Indemnité moyenne par chômeur en 2005",
-          "doc": "En milliers de forints par an. Ordre de grandeur posé : 90 milliards d'indemnités cette année-là."
+          "doc": "En milliers de forints par an. Ordre de grandeur posé : 90 milliards d'indemnités cette année-là.",
+          "min": 0.0,
+          "max": 715.0
         },
         "deficit_ratio": {
           "observed": {
@@ -515,15 +549,15 @@
             "2009": 6744.9,
             "2010": 6877.5,
             "2011": 6823.7,
-            "2012": 6858,
+            "2012": 6858.0,
             "2013": 7306.8,
-            "2014": 8304,
+            "2014": 8304.0,
             "2015": 9169.9,
             "2016": 8364.4,
             "2017": 9705.1,
             "2018": 11055.8,
             "2019": 12553.6,
-            "2020": 13468,
+            "2020": 13468.0,
             "2021": 15005.1,
             "2022": 17169.4,
             "2023": 19412.2,
@@ -549,12 +583,12 @@
             "2017": 7602.7,
             "2018": 7934.6,
             "2019": 8366.4,
-            "2020": 10308,
+            "2020": 10308.0,
             "2021": 10464.8,
             "2022": 13323.3,
             "2023": 14449.3,
             "2024": 14308.3,
-            "2025": 16566
+            "2025": 16566.0
           },
           "observed_doc": "Déduit : les dépenses publiques totales, moins la consommation et l'investissement publics, moins les intérêts."
         },
@@ -568,15 +602,15 @@
             "2010": 12199.8,
             "2011": 12513.7,
             "2012": 13568.9,
-            "2013": 14407,
+            "2013": 14407.0,
             "2014": 15507.6,
             "2015": 16915.7,
-            "2016": 16294,
+            "2016": 16294.0,
             "2017": 17383.6,
             "2018": 19108.6,
             "2019": 21007.6,
             "2020": 21248.1,
-            "2021": 22764,
+            "2021": 22764.0,
             "2022": 28263.9,
             "2023": 32144.7,
             "2024": 34281.5,
@@ -598,12 +632,16 @@
         "debt_0": {
           "value": 13674.1,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 61 % du PIB. Source : Eurostat."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 61 % du PIB. Source : Eurostat.",
+          "min": 9890.0,
+          "max": 17800.0
         },
         "apparent_rate_0": {
           "value": 0.067,
           "label": "Taux payé sur la dette en 2005",
-          "doc": "Les intérêts versés en 2005 rapportés à la dette."
+          "doc": "Les intérêts versés en 2005 rapportés à la dette.",
+          "min": 0.0,
+          "max": 0.082
         },
         "base_rate_0": {
           "value": 0.066,
@@ -644,7 +682,7 @@
         "public_debt": {
           "observed": {
             "2005": 13674.1,
-            "2006": 15685,
+            "2006": 15685.0,
             "2007": 16873.9,
             "2008": 19553.7,
             "2009": 20694.7,
@@ -673,7 +711,7 @@
             "2007": 1037.4,
             "2008": 1105.4,
             "2009": 1193.9,
-            "2010": 1124,
+            "2010": 1124.0,
             "2011": 1179.8,
             "2012": 1319.6,
             "2013": 1368.8,
@@ -734,14 +772,22 @@
         "exports_0": {
           "value": 14112.6,
           "label": "Exportations de 2005",
-          "doc": "Ce que la Hongrie a vendu au reste du monde en 2005. Source : Eurostat."
+          "doc": "Ce que la Hongrie a vendu au reste du monde en 2005. Source : Eurostat.",
+          "min": 9790.0,
+          "max": 18200.0
         },
         "foreign_assets_0": {
-          "value": -12163,
+          "value": -12163.0,
           "label": "Avoirs à l'étranger fin 2005",
-          "doc": "Ordre de grandeur posé : une position extérieure totale de la Hongrie de -19000 milliards."
+          "doc": "Ordre de grandeur posé : une position extérieure totale de la Hongrie de -19000 milliards.",
+          "min": -18200.0,
+          "max": -6080.0
         },
-        "world_growth": 0.0498,
+        "world_growth": {
+          "value": 0.0498,
+          "min": -0.01,
+          "max": 0.0623
+        },
         "import_share": 0.3957,
         "imports": {
           "observed": {
@@ -761,10 +807,10 @@
             "2018": 34540.1,
             "2019": 37805.8,
             "2020": 37308.2,
-            "2021": 44324,
+            "2021": 44324.0,
             "2022": 62751.8,
             "2023": 58058.9,
-            "2024": 58422,
+            "2024": 58422.0,
             "2025": 59644.2
           }
         },
@@ -782,10 +828,10 @@
             "2014": 28568.2,
             "2015": 30588.9,
             "2016": 31268.7,
-            "2017": 33729,
+            "2017": 33729.0,
             "2018": 36322.6,
             "2019": 38863.3,
-            "2020": 38113,
+            "2020": 38113.0,
             "2021": 44121.4,
             "2022": 59208.1,
             "2023": 61199.5,

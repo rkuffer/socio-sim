@@ -87,10 +87,10 @@
       "value": 0.02,
       "status": "hypothesis",
       "label": "Prime de risque par point de dette",
-      "doc": "De combien le taux monte pour chaque fois que la dette dépasse le seuil de 100 % du PIB supplémentaires. À 0,02, une dette à 170 % avec un seuil à 120 % ajoute un point de taux. À 0, les prêteurs ne réagissent jamais.",
+      "doc": "De combien le taux monte pour chaque fois que la dette dépasse le seuil de 100 % du PIB supplémentaires. À 0,02, une dette à 170 % avec un seuil à 120 % ajoute un point de taux. À 0, les prêteurs ne réagissent jamais. Le curseur s'arrête à 0,05 : au-delà, avec une dette de 2,4 fois le PIB comme au Japon et une dette détenue à l'étranger, la charge d'intérêts emballe la dette et la production devient négative (mesuré le 2026-11-29).",
       "unit": "/an",
       "min": 0,
-      "max": 0.1
+      "max": 0.05
     },
     "foreign_share": {
       "value": 0.5,

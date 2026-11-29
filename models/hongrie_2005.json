@@ -1,6 +1,6 @@
 {
   "name": "hongrie_2005",
-  "version": 13,
+  "version": 14,
   "title": "Hongrie 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Hongrie recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -120,8 +120,8 @@
       "label": "Inflation",
       "doc": "La hausse annuelle des prix du PIB. La valeur de départ est la moyenne observée de 2005 à 2025 ; le scénario « Conditions réelles » donne la hausse de chaque année.",
       "unit": "/an",
-      "min": 0,
-      "max": 0.05,
+      "min": 0.0,
+      "max": 0.0651,
       "group": "conditions"
     },
     "productivity_growth": {
@@ -152,12 +152,16 @@
         "output_0": {
           "value": 22572.4,
           "label": "PIB de 2005",
-          "doc": "La richesse produite en Hongrie en 2005, en milliards de forints. Source : Eurostat."
+          "doc": "La richesse produite en Hongrie en 2005, en milliards de forints. Source : Eurostat.",
+          "min": 18900.0,
+          "max": 26400.0
         },
         "employment_0": {
           "value": 4.14,
           "label": "Emploi en 2005",
-          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat."
+          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat.",
+          "min": 3.39,
+          "max": 4.75
         },
         "labor_growth": 0.0051,
         "unemployment_ref": {
@@ -168,7 +172,9 @@
         "expected_growth_0": {
           "value": 0.0685,
           "label": "Croissance attendue en 2005",
-          "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient. Posé égal à la moyenne observée de 2005 à 2025."
+          "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient. Posé égal à la moyenne observée de 2005 à 2025.",
+          "min": 0.0,
+          "max": 0.0835
         },
         "output": {
           "observed": {
@@ -266,7 +272,9 @@
         "income_0": {
           "value": 14055.3,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut)."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut).",
+          "min": 10700.0,
+          "max": 17800.0
         },
         "consumption_income": 0.8098,
         "consumption": {
@@ -335,11 +343,21 @@
         "firm_debt_0": {
           "value": 32452.4,
           "label": "Créances des ménages sur les entreprises fin 2005",
-          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."
+          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu.",
+          "min": 15000.0,
+          "max": 48100.0
         },
         "retained_share": 0.17191,
-        "capital_ratio": 1.438,
-        "depreciation": 0.0889,
+        "capital_ratio": {
+          "value": 1.438,
+          "min": 0.688,
+          "max": 5.0
+        },
+        "depreciation": {
+          "value": 0.0889,
+          "min": 0.005,
+          "max": 0.108
+        },
         "investment": {
           "observed": {
             "2005": 5108.4,
@@ -418,7 +436,9 @@
         "benefit_0": {
           "value": 280.95,
           "label": "Indemnité moyenne par chômeur en 2005",
-          "doc": "En milliers de forints par an. Ordre de grandeur posé : 90 milliards d'indemnités cette année-là."
+          "doc": "En milliers de forints par an. Ordre de grandeur posé : 90 milliards d'indemnités cette année-là.",
+          "min": 0.0,
+          "max": 715.0
         },
         "deficit_ratio": {
           "observed": {
@@ -537,12 +557,16 @@
         "debt_0": {
           "value": 13674.1,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 61 % du PIB. Source : Eurostat."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 61 % du PIB. Source : Eurostat.",
+          "min": 9890.0,
+          "max": 17800.0
         },
         "apparent_rate_0": {
           "value": 0.067,
           "label": "Taux payé sur la dette en 2005",
-          "doc": "Les intérêts versés en 2005 rapportés à la dette."
+          "doc": "Les intérêts versés en 2005 rapportés à la dette.",
+          "min": 0.0,
+          "max": 0.082
         },
         "base_rate_0": {
           "value": 0.066,
@@ -671,12 +695,16 @@
         "exports_0": {
           "value": 14112.6,
           "label": "Exportations de 2005",
-          "doc": "Ce que la Hongrie a vendu au reste du monde en 2005. Source : Eurostat."
+          "doc": "Ce que la Hongrie a vendu au reste du monde en 2005. Source : Eurostat.",
+          "min": 9790.0,
+          "max": 18200.0
         },
         "foreign_assets_0": {
           "value": -12163.0,
           "label": "Avoirs à l'étranger fin 2005",
-          "doc": "Ordre de grandeur posé : une position extérieure totale de la Hongrie de -19000 milliards."
+          "doc": "Ordre de grandeur posé : une position extérieure totale de la Hongrie de -19000 milliards.",
+          "min": -18200.0,
+          "max": -6080.0
         },
         "world_growth": 0.0256,
         "import_share": 0.3957,

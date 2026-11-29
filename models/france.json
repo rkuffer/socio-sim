@@ -1,7 +1,7 @@
 {
   "name": "france",
   "title": "France, à grands traits",
-  "version": 11,
+  "version": 12,
   "description": "L'économie française réduite à quatre acteurs : ménages, entreprises, administrations publiques, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants.",
   "time_unit": "an",
   "time": {

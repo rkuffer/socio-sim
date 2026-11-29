@@ -52,7 +52,7 @@ def collected(name):
         gdp, capital = wb["NY.GDP.MKTP.CN"], wb["NE.GDI.TOTL.CN"]
         prices = {y: wb["NY.GDP.DEFL.KD.ZG"][str(y)] for y in years}
     else:
-        na = raw["eurostat_national_accounts"]["series"]
+        na = (raw.get("eurostat_national_accounts") or raw["national_accounts"])["series"]
         gdp, capital = na["B1GQ.CP_MNAC"], na["P5G.CP_MNAC"]
         level = lambda y: gdp[str(y)] / na["B1GQ.CLV20_MNAC"][str(y)]
         prices = {y: (level(y) / level(y - 1) - 1) * 100 for y in years if str(y - 1) in gdp}
@@ -62,7 +62,7 @@ def collected(name):
         "gdp_deflator_growth_pct": {y: round(v, 3) for y, v in prices.items()},
         "investment_share_pct": {y: round(100 * capital[str(y)] / gdp[str(y)], 2) for y in years},
     }
-OTHERS = {"italie": "italy", "suede": "sweden", "espagne": "spain", "pologne": "poland", "tchequie": "czechia", "hongrie": "hungary"}
+OTHERS = {"italie": "italy", "suede": "sweden", "espagne": "spain", "pologne": "poland", "tchequie": "czechia", "hongrie": "hungary", "japon": "japan"}
 others = {key: collected(name) for key, name in OTHERS.items() if os.path.exists(f"data/collected/{name}.json")}
 
 def rule(series, start):

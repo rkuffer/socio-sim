@@ -538,7 +538,7 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
   const fitted = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
   const raw = JSON.parse(readFileSync(new URL("models/france_2005_offre.json", root), "utf8")) as ModelSpec;
   for (const [module, name] of [["activite", "price_tension"], ["activite", "inflation_memory"], ["exterieur", "export_price_sensitivity"], ["exterieur", "import_price_sensitivity"]] as const)
-    assert.equal(raw.modules![module]!.with![name], fitted.modules![module]!.with![name], `${name} is the value fitted on the 2010 case`);
+    assert.deepEqual(raw.modules![module]!.with![name], fitted.modules![module]!.with![name], `${name} is the value fitted on the 2010 case`);
   const gaps = (file: string) => {
     const spec = loadModel(new URL(`models/${file}`, root));
     const run = short(compileModel(spec).run({ steps: 21, events: spec.scenarios!.reel!.events }).series);
@@ -560,7 +560,7 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   const raw = JSON.parse(readFileSync(new URL("models/allemagne_2005_offre.json", root), "utf8")) as ModelSpec;
   assert.deepEqual(Object.values(raw.modules!).map((m) => m.use), Object.values(fitted.modules!).map((m) => m.use), "same blocks as the French case");
   for (const [module, name] of [["activite", "price_tension"], ["activite", "inflation_memory"], ["exterieur", "export_price_sensitivity"], ["exterieur", "import_price_sensitivity"]] as const)
-    assert.equal(raw.modules![module]!.with![name], fitted.modules![module]!.with![name], `${name} is the value fitted on France`);
+    assert.deepEqual(raw.modules![module]!.with![name], fitted.modules![module]!.with![name], `${name} is the value fitted on France`);
   const run = (file: string) => {
     const spec = loadModel(new URL(`models/${file}`, root));
     const series = short(compileModel(spec).run({ steps: 21, events: spec.scenarios!.reel!.events }).series);

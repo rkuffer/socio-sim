@@ -1,6 +1,6 @@
 {
   "name": "suede_2005_offre",
-  "version": 18,
+  "version": 19,
   "title": "Suède 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -161,7 +161,9 @@
         "employment_0": {
           "value": 4.24,
           "label": "Emploi en 2005",
-          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat."
+          "doc": "Le nombre de personnes en emploi en 2005, en millions : la population active moins les chômeurs. Source : Eurostat.",
+          "min": 3.48,
+          "max": 4.87
         },
         "labor_growth": 0.0092,
         "unemployment_ref": {
@@ -281,7 +283,11 @@
           }
         },
         "price_tension": 0.1,
-        "inflation_memory": 12
+        "inflation_memory": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "menages": {
@@ -303,7 +309,9 @@
         "income_0": {
           "value": 1459.0,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut)."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut).",
+          "min": 1110.0,
+          "max": 1840.0
         },
         "consumption_income": 0.9143,
         "consumption": {
@@ -358,7 +366,11 @@
         },
         "price_awareness": 1,
         "price_trend_0": 0.0145,
-        "price_trend_time": 12
+        "price_trend_time": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "entreprises": {
@@ -376,14 +388,22 @@
         "firm_debt_0": {
           "value": 890.3,
           "label": "Créances des ménages sur les entreprises fin 2005",
-          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."
+          "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu.",
+          "min": 412.0,
+          "max": 1320.0
         },
         "retained_share": 0.18873,
-        "capital_ratio": 0.304,
+        "capital_ratio": {
+          "value": 0.304,
+          "min": -0.446,
+          "max": 5.0
+        },
         "depreciation": {
           "value": 0.5601,
           "label": "Usure du capital",
-          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."
+          "doc": "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire.",
+          "min": 0.005,
+          "max": 0.579
         },
         "investment": {
           "observed": {
@@ -479,7 +499,9 @@
         "benefit_0": {
           "value": 96.23,
           "label": "Indemnité moyenne par chômeur en 2005",
-          "doc": "En milliers de couronnes par an. Ordre de grandeur posé : 35 milliards d'indemnités cette année-là."
+          "doc": "En milliers de couronnes par an. Ordre de grandeur posé : 35 milliards d'indemnités cette année-là.",
+          "min": 0.0,
+          "max": 245.0
         },
         "deficit_ratio": {
           "observed": {
@@ -598,7 +620,9 @@
         "debt_0": {
           "value": 1437.8,
           "label": "Dette publique fin 2005",
-          "doc": "Ce que les administrations publiques devaient fin 2005 : 49 % du PIB. Source : Eurostat."
+          "doc": "Ce que les administrations publiques devaient fin 2005 : 49 % du PIB. Source : Eurostat.",
+          "min": 1040.0,
+          "max": 1870.0
         },
         "apparent_rate_0": {
           "value": 0.0369,
@@ -734,12 +758,16 @@
         "exports_0": {
           "value": 1326.9,
           "label": "Exportations de 2005",
-          "doc": "Ce que la Suède a vendu au reste du monde en 2005. Source : Eurostat."
+          "doc": "Ce que la Suède a vendu au reste du monde en 2005. Source : Eurostat.",
+          "min": 920.0,
+          "max": 1710.0
         },
         "foreign_assets_0": {
           "value": -96.8,
           "label": "Avoirs à l'étranger fin 2005",
-          "doc": "Ordre de grandeur posé : une position extérieure totale de la Suède de -600 milliards."
+          "doc": "Ordre de grandeur posé : une position extérieure totale de la Suède de -600 milliards.",
+          "min": -145.0,
+          "max": -48.4
         },
         "world_growth": 0.0327,
         "import_share": 0.2797,

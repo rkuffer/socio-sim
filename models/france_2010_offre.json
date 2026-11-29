@@ -1,6 +1,6 @@
 {
   "name": "france_2010_offre",
-  "version": 18,
+  "version": 19,
   "title": "France 2010–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -142,7 +142,9 @@
         "output_0": {
           "value": 1996.1,
           "label": "PIB de 2010",
-          "doc": "La richesse produite en France en 2010, en milliards d'euros. Source : Insee."
+          "doc": "La richesse produite en France en 2010, en milliards d'euros. Source : Insee.",
+          "min": 1670.0,
+          "max": 2340.0
         },
         "employment_0": {
           "value": 27.52,
@@ -247,7 +249,11 @@
           }
         },
         "price_tension": 0.1,
-        "inflation_memory": 12
+        "inflation_memory": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "menages": {
@@ -269,7 +275,9 @@
         "income_0": {
           "value": 1313.7,
           "label": "Revenu disponible des ménages en 2010",
-          "doc": "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (Insee)."
+          "doc": "Déduit de la consommation de 2010 et du taux d'épargne observé cette année-là (Insee).",
+          "min": 997.0,
+          "max": 1660.0
         },
         "consumption_income": 0.6612,
         "consumption": {
@@ -313,7 +321,11 @@
         },
         "price_awareness": 1,
         "price_trend_0": 0.0158,
-        "price_trend_time": 12
+        "price_trend_time": {
+          "value": 12,
+          "min": 1.0,
+          "max": 14.2
+        }
       }
     },
     "entreprises": {
@@ -522,7 +534,9 @@
         "debt_0": {
           "value": 1722.2,
           "label": "Dette publique fin 2010",
-          "doc": "Ce que les administrations publiques devaient fin 2010 : 86 % du PIB. Source : Insee."
+          "doc": "Ce que les administrations publiques devaient fin 2010 : 86 % du PIB. Source : Insee.",
+          "min": 1250.0,
+          "max": 2240.0
         },
         "apparent_rate_0": {
           "value": 0.0314,
@@ -638,7 +652,9 @@
         "exports_0": {
           "value": 555.4,
           "label": "Exportations de 2010",
-          "doc": "Ce que la France a vendu au reste du monde en 2010. Source : Insee."
+          "doc": "Ce que la France a vendu au reste du monde en 2010. Source : Insee.",
+          "min": 385.0,
+          "max": 715.0
         },
         "foreign_assets_0": {
           "value": 747.2,
