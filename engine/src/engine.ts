@@ -31,6 +31,14 @@ export interface Reading {
   observed?: Record<string, number>;
   /** D'où viennent les valeurs observées, quand elles sont déduites d'autres séries plutôt que lues. */
   observed_doc?: string;
+  /**
+   * Témoin : une grandeur qui doit valoir zéro. Quand une formule se protège de sa propre erreur
+   * par une borne (un max(0, …) qui empêche un chômage négatif, par exemple), ce qu'elle avale
+   * disparaît des résultats. Le témoin le mesure à côté : tant qu'il vaut zéro, la borne n'a rien
+   * caché ; s'il ne vaut plus zéro, le modèle est sorti de son domaine de validité et l'atelier le
+   * dit. Un témoin se lit comme un indicateur qui vaut mieux bas, au seuil de zéro.
+   */
+  witness?: boolean;
 }
 
 /**

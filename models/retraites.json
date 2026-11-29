@@ -178,6 +178,14 @@
       "label": "Durée de la retraite",
       "doc": "Le nombre d'années pendant lesquelles on touche une pension : de l'âge de départ au décès. Elle s'allonge avec l'espérance de vie et raccourcit quand on recule l'âge de départ."
     },
+    "retraite_trop_courte": {
+      "expr": "max(0, 1 - (life_expectancy - retirement_age))",
+      "status": "accounting",
+      "label": "Retraite plus courte qu'un an",
+      "doc": "La durée de la retraite est l'espérance de vie moins l'âge de départ, que le modèle empêche de descendre sous un an. Cette grandeur mesure ce que cette borne avale, en années. Tant qu'elle vaut zéro, rien n'est caché ; si elle devient positive, le réglage fait partir à la retraite à un âge que presque personne n'atteint, et les résultats ne valent plus.",
+      "unit": "ans",
+      "witness": true
+    },
     "departures": {
       "expr": "workers / career_length",
       "unit": "M/an",
@@ -358,5 +366,5 @@
       "longevity_gain"
     ]
   },
-  "version": 2
+  "version": 3
 }

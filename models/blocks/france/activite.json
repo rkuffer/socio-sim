@@ -219,8 +219,7 @@
       "label": "Main-d'œuvre qui manque",
       "doc": "La part de population active qu'il faudrait en plus pour produire ce que le modèle produit. Elle vaut zéro tant que l'emploi calculé tient dans la population active. Si elle est positive, le modèle fait travailler des gens qui n'existent pas : le taux de chômage affiché tombe à zéro et ne dit plus rien, parce qu'il est calculé comme max(0 ; actifs − emploi). C'est alors cette grandeur qu'il faut lire à sa place : elle mesure exactement ce que ce zéro cache.",
       "unit": "part des actifs",
-      "better": "lower",
-      "threshold": 0
+      "witness": true
     },
     "real_output": {
       "expr": "output / price_level",

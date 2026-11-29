@@ -465,6 +465,14 @@
       "status": "hypothesis",
       "label": "Motivation visée",
       "doc": "Le niveau vers lequel tend la motivation intrinsèque : tiré vers le haut par le capital social, vers le bas par l'éviction que provoque le crédit."
+    },
+    "eviction_excessive": {
+      "expr": "max(0, crowding_out * credit - 1)",
+      "status": "accounting",
+      "label": "Éviction au-delà du tout",
+      "doc": "L'effet d'éviction réduit la motivation à donner son temps quand le don est rémunéré. Le modèle l'écrit 1 − éviction × crédit, et l'empêche de devenir négatif : une motivation ne descend pas sous zéro. Cette grandeur mesure ce que cette borne avale. Tant qu'elle vaut zéro, rien n'est caché ; si elle devient positive, le réglage demande une éviction plus que totale, que le modèle ne sait pas représenter, et ses résultats ne valent plus.",
+      "unit": "indice",
+      "witness": true
     }
   },
   "flows": [
@@ -612,5 +620,5 @@
       "repayment_share"
     ]
   },
-  "version": 2
+  "version": 3
 }

@@ -182,7 +182,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 11 if KEY == "france" else 12,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
+  "version": 12 if KEY == "france" else 13,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -290,7 +290,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=17, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=18, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",

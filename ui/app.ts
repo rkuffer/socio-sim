@@ -199,6 +199,7 @@ function adopt(candidate: ModelSpec): string | null {
     result = run;
     graph = compiled.graph();
     runError = null;
+    renderWitnesses();
     return null;
   } catch (e) {
     return (e as Error).message;
@@ -291,6 +292,57 @@ function rerun() {
   } catch (e) {
     runError = (e as Error).message;
   }
+  renderWitnesses();
+}
+
+/** Ce que les témoins du modèle disent de la simulation en cours : les années où l'un d'eux ne vaut plus zéro. */
+function witnessAlarms() {
+  if (runError || !result) return [];
+  const alarms: { id: string; first: number; last: number; worst: number; at: number }[] = [];
+  for (const [id, node] of Object.entries({ ...spec.vars, ...spec.stocks })) {
+    if (!node.witness || node.over) continue;
+    const series = result.series[id];
+    if (!series) continue;
+    let first = -1, last = -1, worst = 0, at = 0;
+    series.forEach((v, t) => {
+      if (!(v > 1e-6)) return;
+      if (first < 0) first = t;
+      last = t;
+      if (v > worst) { worst = v; at = t; }
+    });
+    if (first >= 0) alarms.push({ id, first, last, worst, at });
+  }
+  return alarms;
+}
+
+function witnessValue(id: string, v: number): string {
+  const unit = entry(id)?.unit ?? "";
+  if (/^part/.test(unit)) return `${(100 * v).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+  return `${fmt(v)} ${unit}`.trim();
+}
+
+/** Le bandeau « hors du domaine de validité », au-dessus des deux vues. */
+let outOfDomain = false;
+function renderWitnesses() {
+  const alarms = witnessAlarms();
+  outOfDomain = alarms.length > 0;
+  const box = document.getElementById("witness");
+  if (!box) return;
+  box.hidden = alarms.length === 0;
+  if (!alarms.length) return void box.replaceChildren();
+  const span = (a: { first: number; last: number }) => a.first === a.last
+    ? `en ${timeLabel(a.first)}` : `de ${timeLabel(a.first)} à ${timeLabel(a.last)}`;
+  box.replaceChildren(
+    el("strong", {}, "Hors du domaine de validité."),
+    " ",
+    ...alarms.flatMap((a, i) => [
+      i > 0 ? " " : "",
+      el("button", { type: "button", class: "link", onclick: () => select(a.id) }, labelOf(a.id)),
+      ` : ${witnessValue(a.id, a.worst)}${a.first !== a.last ? ` au plus, en ${timeLabel(a.at)}` : ""} (${span(a)}).`,
+    ]),
+    " ",
+    el("span", {}, "Une formule du modèle est bornée pour ne pas sortir de l'absurde, et ce réglage la pousse contre sa borne : ce qui est au-delà n'est pas représenté. Les résultats de ces années ne valent plus."),
+  );
 }
 
 /**
@@ -1169,10 +1221,15 @@ function groupCard(group: string): Child[] {
 function readingOf(id: string) {
   const item = spec.vars[id] ?? spec.stocks[id];
   const ref = reference.series[id];
-  if (!item?.better || (item.threshold === undefined && !ref)) return null;
-  const threshold = item.threshold;
+  // Un témoin doit valoir zéro : il se lit comme un indicateur qui vaut mieux bas, au seuil de zéro.
+  // Tant qu'un témoin est éveillé, les autres courbes ne reçoivent pas de verdict : dire « favorable »
+  // d'un chômage à zéro obtenu avec des travailleurs qui n'existent pas serait mentir.
+  if (!item?.witness && outOfDomain) return null;
+  const better = item?.witness ? "lower" : item?.better;
+  if (!better || (item!.threshold === undefined && !item!.witness && !ref)) return null;
+  const threshold = item!.witness ? 0 : item!.threshold;
   return {
-    sign: item.better === "lower" ? -1 : 1,
+    sign: better === "lower" ? -1 : 1,
     threshold,
     base: (t: number) => threshold ?? ref![t]!,
     against: threshold !== undefined ? `au seuil de ${fmt(threshold)}` : "à la référence",

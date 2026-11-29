@@ -956,3 +956,42 @@ test("ce que le clamp du chômage cache est mesuré à côté de lui", () => {
     }
   }
 });
+
+test("witnesses: scalar notions, at zero in every scenario a model ships with, awake past their guard", () => {
+  // Un témoin (witness: true) mesure ce qu'une borne de formule avale ; il doit valoir zéro.
+  // Les modèles livrés ne doivent pas sortir de leur domaine dans leurs propres scénarios.
+  // Les rétro-tests sont l'exception voulue : sous « Conditions réelles », leur dépassement
+  // est leur note (testé plus haut).
+  const files = readdirSync(new URL("models/", root)).filter((f) => f.endsWith(".json"));
+  let seen = 0;
+  for (const file of files) {
+    const spec = loadModel(new URL(`models/${file}`, root));
+    const witnesses = Object.entries({ ...spec.vars, ...spec.stocks }).filter(([, n]) => n.witness);
+    for (const [id, n] of witnesses) {
+      assert.ok(!n.over, `${file} ${id} : un témoin doit être un seul nombre`);
+      assert.ok(spec.vars[id] || spec.stocks[id], `${file} ${id}`);
+      seen++;
+    }
+    const backTest = Object.values({ ...spec.vars, ...spec.stocks }).some((n) => n.observed && Object.keys(n.observed).length);
+    if (!witnesses.length || backTest) continue;
+    const compiled = compileModel(spec);
+    for (const [key, sc] of Object.entries(spec.scenarios ?? {})) {
+      const r = compiled.run({ steps: spec.view?.steps ?? 20, overrides: sc.overrides, events: sc.events, given: sc.given });
+      for (const [id] of witnesses)
+        assert.ok(Math.max(...Array.from(r.series[id]!)) <= 1e-6, `${file} ${key} : ${id} ne vaut pas zéro`);
+    }
+  }
+  assert.ok(seen >= 17, String(seen));
+  // Chaque nouveau témoin se réveille quand on pousse ce que sa borne protège.
+  const wake: [string, string, Record<string, number>][] = [
+    ["commons", "eviction_excessive", { credit_rate: 1, crowding_out: 2 }],
+    ["village", "recolte_sans_surplus", { shock_loss: 0.8 }],
+    ["retraites", "retraite_trop_courte", { retirement_age: 90 }],
+    ["france", "activite.main_doeuvre_manquante", { "etat.tax_share": 0.4, "exterieur.world_growth": 0.04 }],
+  ];
+  for (const [file, id, overrides] of wake) {
+    const spec = loadModel(new URL(`models/${file}.json`, root));
+    const r = compileModel(spec).run({ steps: spec.view?.steps ?? 20, overrides });
+    assert.ok(Math.max(...Array.from(r.series[id]!)) > 1e-3, `${file} ${id} ne se réveille pas`);
+  }
+});

@@ -22,11 +22,7 @@ const IMPOSSIBLE: { id: RegExp; min?: number; max?: number; what: string }[] = [
 ];
 /** Ce qui mérite d'être signalé sans être impossible. */
 const SUSPECT = { dust: 0.01, blowUp: 5 };
-/** Les grandeurs qui mesurent ce que le modèle a renoncé à expliquer. */
-const DUST: [string, string][] = [
-  ["activite.main_doeuvre_manquante", "main-d'œuvre qui manque"],
-  ["exterieur.demande_butee", "demande butée sur le plafond"],
-];
+
 
 type Hit = { kind: "absurde" | "signalé"; text: string };
 function check(spec: ModelSpec, r: RunResult, base: RunResult | null): Hit[] {
@@ -43,12 +39,12 @@ function check(spec: ModelSpec, r: RunResult, base: RunResult | null): Hit[] {
         hits.push({ kind: "absurde", text: `${id} : ${what(lo, hi)} — ${rule.what}` });
     }
   }
-  // Les deux grandeurs qui mesurent ce que le modèle a cessé d'expliquer : de la main-d'œuvre
-  // qu'il n'a pas (le taux de chômage affiché tombe alors à zéro et ne dit plus rien), et de la
-  // demande passée par-dessus le plafond de production, que le modèle suppose importée.
   // On ne signale que ce que le curseur ajoute : sous « Conditions réelles », plusieurs modèles
   // en ont déjà au réglage d'origine, et le compter à chaque essai ne dirait rien du curseur.
-  for (const [id, label] of DUST) {
+  // Les témoins que le modèle déclare (witness: true) : des grandeurs qui doivent valoir zéro.
+  unitOf = (id) => all[id]?.unit ?? "";
+  const witnesses = Object.entries(all).filter(([, n]) => n.witness && !n.over).map(([id, n]) => [id, n.label ?? id] as const);
+  for (const [id, label] of witnesses) {
     const s = r.series[id];
     if (!s) continue;
     const worst = Math.max(...Array.from(s));
@@ -56,7 +52,7 @@ function check(spec: ModelSpec, r: RunResult, base: RunResult | null): Hit[] {
     if (worst > Math.max(SUSPECT.dust, already + SUSPECT.dust))
       hits.push({
         kind: "signalé",
-        text: `${label} jusqu'à ${(100 * worst).toFixed(1)} %${already > 1e-6 ? ` (${(100 * already).toFixed(1)} % au réglage d'origine)` : ""}`,
+        text: `${label} jusqu'à ${show(id, worst)}${already > 1e-6 ? ` (${show(id, already)} au réglage d'origine)` : ""}`,
       });
   }
   const out = r.series["activite.output"] ?? r.series["concentration"];
@@ -67,6 +63,9 @@ function check(spec: ModelSpec, r: RunResult, base: RunResult | null): Hit[] {
   }
   return hits;
 }
+/** Une valeur de témoin dans son unité : en pour cent pour une part, telle quelle sinon. */
+let unitOf: (id: string) => string = () => "";
+const show = (id: string, v: number) => /^part/.test(unitOf(id)) ? `${(100 * v).toFixed(1)} %` : `${v.toPrecision(3)} ${unitOf(id)}`.trim();
 const what = (lo: number, hi: number) => `de ${lo.toFixed(2)} à ${hi.toFixed(2)}`;
 
 let absurd = 0, flagged = 0, runs = 0;

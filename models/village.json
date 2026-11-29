@@ -387,6 +387,14 @@
       "label": "Poids du prélèvement sur le grain disponible",
       "better": "lower",
       "doc": "La part du seigneur comparée à ce qui reste une fois la semence mise de côté. Avec un rendement de 4 pour 1 et une redevance d'un quart, le seigneur prend en réalité un tiers de ce qui pourrait se manger."
+    },
+    "recolte_sans_surplus": {
+      "expr": "max(0, 1 + seed - harvest)",
+      "status": "accounting",
+      "label": "Récolte qui ne rend pas la semence",
+      "doc": "Le poids du prélèvement se calcule sur la récolte moins la semence, que le modèle empêche de descendre sous un quintal pour ne pas diviser par zéro. Cette grandeur mesure ce que cette borne avale, en quintaux. Tant qu'elle vaut zéro, rien n'est caché ; si elle devient positive, la récolte ne rend même plus ce qu'on a semé, et le poids du prélèvement affiché ne veut plus rien dire. Elle se déclenche aussi quand le village s'éteint : sans personne aux champs, il n'y a plus de récolte, et plus rien de ce que le modèle calcule n'a de sens.",
+      "unit": "q/an",
+      "witness": true
     }
   },
   "flows": [
@@ -521,5 +529,5 @@
       "shock_loss"
     ]
   },
-  "version": 2
+  "version": 3
 }

@@ -153,6 +153,21 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   notion card carry a "donné / calculé" switch, and a thin green line shows what the formula
   would have made. A combination that breaks the accounts is undone.
 - Indicators may declare `better: "higher" | "lower"` and a `threshold`; curves turn green or red.
+- **Witnesses** (2026-11-29): a var or stock may declare `witness: true` — a quantity that must be
+  zero, measuring what a guarding `max`/`min` in a formula swallows. Rule of writing: **every bound
+  that protects a formula from its own error carries a witness**; bounds that are real limits of
+  the world (no more land than there is, no more repaid than is owed) do not. The workbench reads
+  a witness as `better: lower` at threshold 0, shows a red banner "Hors du domaine de validité"
+  above both views as soon as one is awake (label, worst value, years; the label opens the notion),
+  and **withdraws the favourable/unfavourable verdict from every other curve** while it is.
+  `stress_test.ts` flags on the model's witnesses. Tested: witnesses are scalar (a detailed one is
+  summed into a scalar witness), every model shipped without observed points keeps them at zero in
+  all its scenarios, and each one wakes when its guard is pushed. Current witnesses:
+  `activite.main_doeuvre_manquante`, `exterieur.demande_butee`, `eviction_excessive` (commons,
+  commons_deciles: the crowding-out guard on motivation), `recolte_sans_surplus` (village: the
+  `max(1, harvest − seed)` guard; it also wakes when the village dies out), `retraite_trop_courte`
+  (retraites: `max(1, life_expectancy − retirement_age)`; out of reach of the sliders, kept for
+  formula edits).
 - Formulas: `+ - * / ^`, comparisons, `min max exp log abs sqrt if step clamp`, `t` (step index),
   and over a dimension `mean total gini at top_share bottom_share`.
 - **A feedback loop must go through a stock.** The engine rejects instantaneous circular definitions.
@@ -940,7 +955,12 @@ of masking is what keeps them honest.
   The figure of 11 286 flags was wrong twice over. Now: 61 395 simulations, 0 absurd, 16 890
   flagged, and the clean models stay clean (`climat`, `commons`, `commons_deciles`, `epargne`,
   `retraites`, `village`: 0). A test records the measured overshoot per model.
-- Not done, and the open question for Rodolphe: whether the demand-led family should get the
+- Decided with Rodolphe the same afternoon: no ceiling for `france.json` while prices cannot
+  react (excess demand would vanish into imports, a false lesson); a banner instead, and the
+  overshoot of the demand-led back-tests stays their grade. Then generalised as witnesses (see
+  "Model format"). Versions: `france.json` 11, demand-led back-tests 12/13, supply 18, commons 3,
+  commons_deciles 7, village 3, retraites 3.
+- Formerly the open question for Rodolphe: whether the demand-led family should get the
   capacity ceiling too. It would bound them, but it would also make them supply models in all but
   the price equation, and the demand-led runs are the reference the supply variants are judged
   against. For now the overshoot is measured and shown, not prevented.

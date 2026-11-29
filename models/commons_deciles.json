@@ -784,6 +784,24 @@
       "over": "income",
       "group": "temps"
     },
+    "eviction_excessive_tranche": {
+      "expr": "max(0, crowding_out * credit * access - 1)",
+      "over": "income",
+      "status": "accounting",
+      "label": "Éviction au-delà du tout, par tranche",
+      "doc": "Pour chaque tranche de revenu, ce que la borne de la motivation avale : la part de l'effet d'éviction qui dépasse le tout. Elle vaut zéro tant que la motivation calculée reste positive.",
+      "unit": "indice",
+      "group": "temps"
+    },
+    "eviction_excessive": {
+      "expr": "total(eviction_excessive_tranche)",
+      "status": "accounting",
+      "label": "Éviction au-delà du tout",
+      "doc": "L'effet d'éviction réduit la motivation à donner son temps quand le don est rémunéré. Le modèle l'écrit 1 − éviction × crédit × accès, et l'empêche de devenir négatif. Cette grandeur additionne, sur toutes les tranches, ce que cette borne avale. Tant qu'elle vaut zéro, rien n'est caché ; si elle devient positive, le réglage demande une éviction plus que totale, que le modèle ne sait pas représenter, et ses résultats ne valent plus.",
+      "unit": "indice",
+      "witness": true,
+      "group": "temps"
+    },
     "credit_top_share": {
       "expr": "top_share(credit_received, 2)",
       "status": "accounting",
@@ -1058,7 +1076,7 @@
     "indice de Gini": "un indice d'inégalité : 0 si tout le monde a autant, proche de 1 si une seule tranche a tout.",
     "rapport": "combien de fois une valeur en contient une autre."
   },
-  "version": 6,
+  "version": 7,
   "groups": {
     "population": {
       "label": "Population et revenus",

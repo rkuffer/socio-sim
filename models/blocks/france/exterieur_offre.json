@@ -139,8 +139,7 @@
       "label": "Demande butée sur le plafond",
       "doc": "La part de la demande totale que le pays ne pouvait ni produire ni importer dans le cours ordinaire des choses, et dont le modèle suppose qu'elle a été importée en plus. Elle vaut zéro tant que la production demandée tient sous le plafond de capacité. Si elle est positive, le modèle a cessé d'expliquer ce qui se passe au-delà du plafond : il a fait disparaître l'excès dans les importations, et le PIB qu'il affiche ne doit plus être lu comme une réussite.",
       "unit": "part de la demande",
-      "better": "lower",
-      "threshold": 0
+      "witness": true
     },
     "trade_ratio": {
       "expr": "(exports - imports) / output",
