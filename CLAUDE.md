@@ -1103,6 +1103,43 @@ compensation of employees D1 in `data/collected/compensation.json`, Eurostat and
   family already refuted (Japan 26.7 → 33.4, Spain 23.3 → 44.3). The observed unit labour costs
   of the ceiling carry the inflation level; a wage equation cannot supply it. **What sets the
   price level is the nominal anchor, not the cost channel**: the cost block is not built.
+**Household balance sheet, measured before building (2026-11-29, evening). Rodolphe validated
+four decisions (revaluation in the engine, house prices given first, housing and debt before
+equities, replace the model's "wealth"); the engine part is built, the block is not, on evidence.**
+- Engine: a stock may declare `revaluation`, a change that is a price change and not a
+  transaction — added to the stock, kept out of the sector check, recorded in
+  `RunResult.revaluations`, renamed by `flatten`, not retouchable through `with`, shown on the
+  stock card (tested). No model uses it yet.
+- Data (`data/collected/household_balance.json`, all OECD SDMX, one call per series for the ten
+  countries, read with WebFetch): household loans and financial assets (`DSD_NASEC20@DF_T720R_A`,
+  S1M, non-consolidated; France matches Eurostat's consolidated loans within 0.01 %), household
+  gross fixed capital formation (`DSD_NASEC10@DF_TABLE14`, P51G N11G, mostly dwellings), dwellings
+  at the start years (`DSD_NASEC10@DF_TABLE9B`, N111N: structures only, the land is published for
+  none of the ten), nominal house price index (`DSD_AN_HOUSE_PRICES@DF_HOUSE_PRICES`; Czechia from
+  2008, Hungary from 2007). Gaps and fills are flagged in the file's `sources`.
+- **Consumption does not follow the measured balance sheet** (`tools/household_balance_trial.ts`):
+  the consumed share of expected income, as a change from the first year, against changes in net
+  financial wealth, housing wealth, debt and new credit, all over expected income; common
+  coefficients, leave-one-out. Mean held-out error, points of consumed share: constant share 3.07,
+  the model's present wealth term 3.25, best combination 3.22 to 3.69 — **nothing beats the
+  constant**. Wealth coefficients come out negative (−0.026 to −0.041): measured wealth rose
+  relative to income in all eleven cases (net financial +0.4 to +2.1 times income) while the
+  consumed share fell in eight. Saving builds wealth; wealth does not raise spending at this scale.
+  New credit alone (+0.12) improves six cases (US 3.01 → 2.15) but wrecks Spain (2.38 → 5.78).
+  In passing: **the model's present wealth term is worse than none** (3.25 against 3.07; the
+  constant share wins in six cases, ties in Japan).
+- **Housing investment does not follow house prices either** (`tools/housing_investment_trial.ts`):
+  household investment as a share of GDP, judged alone from its start share, grid on return speed,
+  real house-price effect, lag and reference, chosen by leave-one-out. Every fold picks a house-price
+  effect of 0. What helps is the familiar pattern: **a share returning toward a common 6 % of GDP**
+  (speed 0.1 or 0.25): summed error 14.35 → 12.81 points of GDP, 6 of 11 cases improved (Spain
+  4.94 → 2.68, US 2.58 → 1.08, Germany 0.49 → 0.26; worse in Sweden 0.34 → 2.44, Hungary, Japan,
+  Poland). Spain's share went from 9.9 % in 2005 to 3.0 % in 2015; prices explain none of the fall.
+- So the two 2008 failures are not fixed by giving the model a measured balance sheet: what the
+  data show is household investment collapsing toward a common level, not a wealth or house-price
+  channel. The block was not built; options put to Rodolphe: split household investment out of
+  private investment as a share returning to a common reference (business investment's 18 % would
+  then need its own reference), and drop the wealth term from consumption.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
