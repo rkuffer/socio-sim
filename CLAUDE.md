@@ -1140,6 +1140,31 @@ equities, replace the model's "wealth"); the engine part is built, the block is 
   channel. The block was not built; options put to Rodolphe: split household investment out of
   private investment as a share returning to a common reference (business investment's 18 % would
   then need its own reference), and drop the wealth term from consumption.
+**The two options, judged (2026-11-29, 18:30–19:00; Rodolphe: « vas y »). Neither adopted.**
+- **Household investment split from business investment** (blocks `entreprises_logement` and
+  `menages_logement`, used by no model; `SPLIT=1 build_backtest.py` builds the trial,
+  `tools/household_split_trial.ts` judges it). Household investment is a share of expected output
+  returning to a common 6 % at 0.25 a year (chosen by cross-validation), paid by households from
+  their saving (a flow households → firms); business investment keeps the cost-of-money formula
+  with a reference of 18 − 6 = 12 %, and only it is financed through `firm_debt`. Households'
+  dwellings become a stock (measured at the start, structures only; worn 2 % a year, posited;
+  revalued with general inflation — first use of `revaluation`) and enter `wealth`, with the
+  income share recalibrated so the first year does not move. Without that, wealth lost the housing
+  households pay for and the free runs drifted (unemployment worse in ten cases).
+  Rule written before the run: private investment freed alone, summed error down **and** a
+  majority of cases improved. Investment freed alone 27.99 → 27.14 points of GDP, but **5 of 11
+  improved** (three near-ties: France 2005 +0.01, Germany +0.03, Italy +0.01; worse in Sweden
+  1.26 → 1.42 and Czechia 3.25 → 3.49): **not adopted**. GDP freed alone 24.94 → 23.52, 8 of 11
+  better (Japan 6.73 → 6.19, US 1.85 → 1.64, Spain 2.61 → 2.45). All free: GDP 55.6 → 49.6, 9 of
+  11 better (Spain 11.9 → 9.7, US 6.6 → 4.9), unemployment 27.6 → 29.3, 9 of 11 worse (France
+  2010 0.53 → 1.04): lower output now meets employment formulas that were tuned on the old level.
+- **Consumption without the wealth term** (`tools/consumption_nowealth_trial.ts`, regime 1, the
+  income share recalibrated on the first year): consumption freed alone 23.30 → 25.55 points of
+  GDP, 3 of 11 improved — **refuted**, against the share-based measure of the same afternoon
+  (3.07 against 3.25). In the model the wealth term carries nominal growth through the stocks
+  (Italy 2.17 → 3.53, Japan 0.85 → 1.41, both with a large public debt held at home); the share
+  measure, taken relative to the first year, could not see that. A lesson on method: a measure
+  outside the model licenses a build only after the model itself has judged it.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

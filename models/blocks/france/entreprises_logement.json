@@ -1,0 +1,284 @@
+{
+  "name": "entreprises_logement",
+  "label": "Entreprises et logement des ménages",
+  "doc": "Ce qui est investi et comment c'est financé, en deux parts. Les entreprises investissent une part du PIB attendu : celle de l'an passé, qui revient lentement vers une part visée qui dépend du coût de l'argent. Les ménages investissent surtout dans le logement : une part du PIB qui revient lentement vers une part commune à tous les pays. Ils paient ce logement de leur épargne ; les entreprises financent le reste de leurs investissements en empruntant aux ménages.",
+  "headline": "investment",
+  "inputs": {
+    "output_0": {
+      "doc": "PIB de 2025"
+    },
+    "last_output": {
+      "doc": "PIB de l'année précédente"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "market_rate": {
+      "doc": "Taux des nouveaux emprunts"
+    },
+    "base_rate_0": {
+      "doc": "Taux d'intérêt de marché en 2025"
+    },
+    "output": {
+      "doc": "PIB"
+    },
+    "inflation": {
+      "doc": "Hausse des prix"
+    }
+  },
+  "outputs": [
+    "business_investment",
+    "firm_debt",
+    "household_investment",
+    "housing",
+    "investment",
+    "retained"
+  ],
+  "params": {
+    "firm_debt_0": {
+      "value": 10793.3,
+      "status": "calibrated",
+      "label": "Créances des ménages sur les entreprises fin 2025",
+      "doc": "Tout ce que les ménages possèdent à travers les entreprises : actions, parts, prêts faits par leurs banques, et la valeur de leurs logements, que le modèle range avec le capital productif. Le montant est déduit, pas mesuré : il est choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu quand tout croît au même rythme.",
+      "unit": "Md€",
+      "min": 5000,
+      "max": 16000
+    },
+    "retained_share": {
+      "value": 0.09675,
+      "status": "calibrated",
+      "label": "Part du PIB gardée par les entreprises",
+      "doc": "La part de la production que les entreprises conservent pour financer leurs investissements au lieu de la distribuer en salaires et dividendes.",
+      "unit": "part",
+      "min": 0.03,
+      "max": 0.2
+    },
+    "usual_share": {
+      "value": 0.12,
+      "min": 0.1,
+      "max": 0.3,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part investie de référence par les entreprises",
+      "doc": "La part du PIB que les entreprises investissent quand emprunter coûte exactement ce que la croissance rapporte. Posée à 12 %, la même pour tous les pays : c'est la référence de 18 % de l'investissement privé, moins les 6 % que les ménages consacrent au logement. Ce n'est pas une moyenne propre au pays."
+    },
+    "investment_share_0": {
+      "value": 0.12,
+      "min": 0.05,
+      "max": 0.35,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part investie par les entreprises, héritée au départ",
+      "doc": "La part investie dont les entreprises héritent la première année. Elle est choisie pour que l'investissement de cette année-là soit celui des comptes."
+    },
+    "share_return": {
+      "value": 0.25,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Retour vers la part habituelle",
+      "doc": "Chaque année, la part investie fait ce chemin vers la part habituelle. À 0,25, un écart se résorbe en quatre ans environ ; à 0, la part de l'an passé est reconduite ; à 1, on investit toujours la part habituelle. La valeur est posée, pas réglée."
+    },
+    "capital_ratio": {
+      "value": 3.608,
+      "status": "calibrated",
+      "label": "Capital nécessaire par euro produit",
+      "doc": "Combien d'euros d'équipements, de bâtiments, de logements et de logiciels il faut pour produire un euro par an. À 3,6, produire 100 demande 360 de capital. Ordre de grandeur déduit du patrimoine des ménages.",
+      "unit": "ans",
+      "min": 2,
+      "max": 5
+    },
+    "depreciation": {
+      "value": 0.0235,
+      "status": "calibrated",
+      "label": "Usure du capital",
+      "doc": "La part du capital qui s'use ou se périme chaque année et qu'il faut remplacer. Elle est faible parce que le capital compte ici beaucoup de logements, qui durent longtemps.",
+      "unit": "/an",
+      "min": 0.005,
+      "max": 0.08
+    },
+    "gap_effect": {
+      "value": 3,
+      "min": 0,
+      "max": 12,
+      "status": "hypothesis",
+      "unit": "par point d'écart",
+      "label": "Effet de l'écart entre taux et croissance",
+      "doc": "De combien la part visée de l'investissement baisse, en proportion, quand le taux des emprunts dépasse d'un point de plus la croissance attendue (par rapport à leur écart de départ). Emprunter à 5 % quand on attend 1 % de croissance décourage d'investir ; emprunter à 0 % quand on attend 4 % y pousse."
+    },
+    "rate_growth_gap_0": {
+      "value": 0,
+      "status": "calibrated",
+      "unit": "par an",
+      "label": "Écart de référence entre taux et croissance",
+      "doc": "L'écart entre le taux des emprunts et la croissance pour lequel la part visée est la part de référence. À 0 : la référence est « taux = croissance »."
+    },
+    "felt_growth_0": {
+      "value": 0.027,
+      "status": "calibrated",
+      "unit": "par an",
+      "label": "Croissance ressentie au départ",
+      "doc": "La croissance du PIB, prix compris, des années qui mènent au départ."
+    },
+    "growth_memory": {
+      "value": 2,
+      "min": 1,
+      "max": 10,
+      "status": "hypothesis",
+      "unit": "années",
+      "label": "Mémoire de la croissance ressentie",
+      "doc": "Sur combien d'années les entreprises lissent la croissance qu'elles viennent de vivre."
+    },
+    "household_share_ref": {
+      "value": 0.06,
+      "min": 0.02,
+      "max": 0.12,
+      "status": "hypothesis",
+      "unit": "part du PIB",
+      "label": "Part du PIB investie par les ménages, de référence",
+      "doc": "La part du PIB vers laquelle l'investissement des ménages (surtout le logement) revient avec le temps. Posée à 6 %, la même pour tous les pays. Mesurée sur onze pays de 2005 à 2025, cette part est allée de 3 à 10 % ; c'est son retour vers un niveau commun, pas les prix des logements, qui suit le mieux ce qui s'est passé (en Espagne, elle est tombée de 9,9 % en 2005 à 3 % en 2015)."
+    },
+    "household_return": {
+      "value": 0.25,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Retour de l'investissement des ménages vers sa référence",
+      "doc": "Chaque année, la part du PIB investie par les ménages fait ce chemin vers sa référence. À 0,25, un écart se résorbe en quatre ans environ ; à 0, la part de départ est reconduite. Choisie par validation croisée sur onze pays (0,1 et 0,25 font jeu égal)."
+    },
+    "household_share_0": {
+      "value": 0.06,
+      "min": 0.01,
+      "max": 0.15,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part du PIB investie par les ménages au départ",
+      "doc": "L'investissement des ménages de l'année de départ, rapporté à la production attendue cette année-là. Mesuré."
+    },
+    "housing_0": {
+      "value": 3000,
+      "min": 100,
+      "max": 20000,
+      "status": "calibrated",
+      "unit": "Md€",
+      "label": "Logements des ménages au départ",
+      "doc": "La valeur des logements que possèdent les ménages l'année de départ, constructions seules : le terrain n'est pas publié. Mesuré (OCDE, comptes de patrimoine par secteur)."
+    },
+    "housing_depreciation": {
+      "value": 0.02,
+      "min": 0,
+      "max": 0.05,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Usure des logements",
+      "doc": "La part des logements qui s'use chaque année. Posée à 2 %, la même pour tous les pays."
+    }
+  },
+  "stocks": {
+    "capital": {
+      "init": "capital_ratio * output_0",
+      "delta": "business_investment - depreciation * capital + inflation * capital",
+      "status": "accounting",
+      "label": "Capital productif",
+      "doc": "Les équipements, bâtiments et logiciels des entreprises, comptés à leur valeur de remplacement. Il n'entre pas dans le calcul de l'investissement : il est tenu à jour pour mémoire.",
+      "unit": "Md€"
+    },
+    "firm_debt": {
+      "init": "firm_debt_0",
+      "delta": "business_investment - retained",
+      "status": "accounting",
+      "label": "Créances des ménages sur les entreprises",
+      "doc": "Ce que les ménages possèdent à travers les entreprises. Elles augmentent chaque année de la part de leurs investissements que les entreprises ne financent pas elles-mêmes.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "firms"
+    },
+    "investment_share": {
+      "init": "investment_share_0",
+      "delta": "business_investment / output - investment_share",
+      "status": "accounting",
+      "unit": "part du PIB",
+      "label": "Part investie par les entreprises l'an passé",
+      "doc": "Simple mémoire : la part du PIB investie par les entreprises l'année précédente."
+    },
+    "felt_growth": {
+      "init": "felt_growth_0",
+      "delta": "(output / last_output - 1 - felt_growth) / growth_memory",
+      "status": "hypothesis",
+      "unit": "par an",
+      "label": "Croissance ressentie",
+      "doc": "La croissance du PIB, prix compris, que les entreprises viennent de vivre, lissée sur quelques années. Ce n'est pas une prévision : c'est ce qu'elles ont vu."
+    },
+    "household_share": {
+      "init": "household_share_0",
+      "delta": "household_return * (household_share_ref - household_share)",
+      "status": "hypothesis",
+      "unit": "part du PIB",
+      "label": "Part du PIB investie par les ménages",
+      "doc": "La part du PIB que les ménages consacrent cette année à leur logement et à leurs autres investissements. Elle part de la valeur mesurée et revient chaque année un peu vers la part de référence."
+    },
+    "housing": {
+      "init": "housing_0",
+      "delta": "household_investment - housing_depreciation * housing",
+      "revaluation": "inflation * housing",
+      "status": "accounting",
+      "unit": "Md€",
+      "label": "Logements des ménages",
+      "doc": "Ce que valent les logements des ménages, à leur prix de reconstruction. Ils grossissent de ce que les ménages investissent, s'usent un peu chaque année, et prennent de la valeur avec la hausse générale des prix — une réévaluation, pas une transaction. Le prix propre des logements n'est pas suivi."
+    }
+  },
+  "vars": {
+    "expected_output": {
+      "expr": "last_output * (1 + growth_expectation)",
+      "status": "hypothesis",
+      "label": "Production attendue par les entreprises",
+      "doc": "Ce que les entreprises pensent vendre cette année : la production de l'an dernier, augmentée de la croissance habituelle.",
+      "unit": "Md€/an"
+    },
+    "investment": {
+      "expr": "business_investment + household_investment",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Investissement privé",
+      "doc": "L'investissement des entreprises et celui des ménages."
+    },
+    "retained": {
+      "expr": "retained_share * output",
+      "status": "accounting",
+      "label": "Revenus gardés par les entreprises",
+      "doc": "Ce que les entreprises conservent pour financer une partie de leurs investissements.",
+      "unit": "Md€/an"
+    },
+    "target_share": {
+      "expr": "usual_share * (1 - gap_effect * (market_rate - felt_growth - rate_growth_gap_0))",
+      "status": "hypothesis",
+      "unit": "part du PIB",
+      "label": "Part visée de l'investissement",
+      "doc": "La part de référence des entreprises, corrigée du coût de l'argent : plus le taux des emprunts dépasse la croissance que les entreprises viennent de vivre, plus elle est basse."
+    },
+    "business_investment": {
+      "expr": "(investment_share + share_return * (target_share - investment_share)) * expected_output",
+      "status": "hypothesis",
+      "label": "Investissement des entreprises",
+      "doc": "Ce que les entreprises investissent : la part du PIB investie l'an passé, ramenée un peu vers la part visée, appliquée au PIB attendu.",
+      "unit": "Md€/an"
+    },
+    "household_investment": {
+      "expr": "household_share * expected_output",
+      "status": "hypothesis",
+      "unit": "Md€/an",
+      "label": "Investissement des ménages",
+      "doc": "Ce que les ménages investissent, surtout dans le logement neuf et les travaux : leur part du PIB, appliquée au PIB attendu. Ils le paient de leur épargne."
+    }
+  },
+  "flows": [
+    {
+      "from": "households",
+      "to": "firms",
+      "value": "household_investment",
+      "label": "Investissement des ménages (logement)"
+    }
+  ]
+}

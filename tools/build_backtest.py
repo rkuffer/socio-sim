@@ -356,10 +356,13 @@ open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(rebound(model)), 
 # il la calcule. On lui donne à la place les prix étrangers. Les valeurs réglées par
 # tools/calibrate_supply.ts (sensibilités, parts budgétaires) sont reprises du fichier existant.
 import copy, os
+# Essai du 29 novembre 2026, non adopté (5 cas sur 11 améliorés sur l'investissement libéré seul) : la séparation
+# de l'investissement des ménages, activée par SPLIT=1 (tools/household_split_trial.ts la juge).
+SPLIT = os.environ.get("SPLIT") == "1"
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=19, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=20 if SPLIT else 19, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -397,22 +400,38 @@ mods["activite"]["with"]["expected_growth_0"] = P(BEFORE["expected_growth"], "Cr
 # moins quand le taux dépasse la croissance que les entreprises viennent de vivre, plus dans le cas inverse.
 # Les quatre valeurs (18 %, effet 3, mémoire 2 ans, retour 0,25) sont posées, les mêmes partout.
 usual_share = I / Y / (1 - BEFORE["investment_slack"])   # ne sert plus qu'à l'usure du capital, pour mémoire
-RETURN, NORM, GAP_EFFECT, GROWTH_MEMORY = 0.25, 0.18, 3, 2
+# L'investissement des ménages (surtout le logement, OCDE) est séparé de celui des entreprises : il revient vers une part
+# commune de 6 % du PIB (choisie par validation croisée sur onze pays, tools/housing_investment_trial.ts), et la
+# référence des entreprises devient 18 % − 6 % = 12 %. Les deux valeurs sont les mêmes partout.
+HB = json.load(open("data/collected/household_balance.json"))["household_investment_mio"][KEY]
+HH = {y: HB[str(y)] / 1000 for y in YEARS if str(y) in HB}
+HH_REF, HH_RETURN = 0.06, 0.25
+RETURN, NORM, GAP_EFFECT, GROWTH_MEMORY = 0.25, 0.18 - (HH_REF if SPLIT else 0), 3, 2
 target_0 = NORM * (1 - GAP_EFFECT * (RATE[START] / 100 - BEFORE["expected_growth"]))
-mods["entreprises"]["use"] = "blocks/france/entreprises_ecart"
+I_B = I - (HH[START] if SPLIT else 0)
+H0 = json.load(open("data/collected/household_balance.json"))["household_dwellings_mio"][KEY][str(START)] / 1000
+mods["entreprises"]["use"] = "blocks/france/entreprises_logement" if SPLIT else "blocks/france/entreprises_ecart"
 mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "inflation": "activite.inflation"}
 mods["entreprises"]["with"].update(
     usual_share=NORM, share_return=RETURN, gap_effect=GAP_EFFECT, growth_memory=GROWTH_MEMORY, rate_growth_gap_0=0,
     felt_growth_0=P(BEFORE["expected_growth"], "Croissance ressentie en 2010", "La croissance du PIB, prix compris, des cinq années qui mènent à 2010."),
-    investment_share_0=P(round((I / Y - RETURN * target_0) / (1 - RETURN), 5), "Part investie héritée en 2010", "Choisie pour que l'investissement de 2010 soit celui des comptes."),
-    depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."))
+    investment_share_0=P(round((I_B / Y - RETURN * target_0) / (1 - RETURN), 5), "Part investie par les entreprises, héritée en 2010" if SPLIT else "Part investie héritée en 2010",
+                         "Choisie pour que l'investissement des entreprises de 2010 soit celui des comptes." if SPLIT else "Choisie pour que l'investissement de 2010 soit celui des comptes."),
+depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."))
+if SPLIT: mods["entreprises"]["with"].update(
+    household_share_ref=HH_REF, household_return=HH_RETURN, housing_depreciation=0.02,
+    housing_0=P(round(H0, 1), "Logements des ménages fin 2010", "La valeur des logements des ménages fin 2010, constructions seules (le terrain n'est pas publié). Source : OCDE, comptes de patrimoine non financier par secteur."),
+    household_share_0=P(round(HH[START] / Y, 5), "Part du PIB investie par les ménages en 2010", "L'investissement des ménages de 2010 rapporté au PIB. Source : OCDE, comptes par secteur (formation brute de capital fixe des ménages et des institutions à leur service)."),
+    household_investment=SEEN(HH, "Formation brute de capital fixe des ménages et des institutions sans but lucratif à leur service, surtout du logement. Source : OCDE, comptes par secteur (DSD_NASEC10, tableau 14)."),
+    business_investment=SEEN({y: INVEST[y] - HH[y] for y in HH}, "Déduit : l'investissement privé (ce qui reste du PIB) moins l'investissement des ménages. Il contient donc les variations de stocks et l'écart statistique."))
 mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
 mods["exterieur"]["use"] = "blocks/france/exterieur_offre"
 mods["exterieur"]["inputs"] = {**mods["exterieur"]["inputs"], "inflation": "activite.inflation", "capacity": "activite.capacity"}
 mods["exterieur"]["with"]["world_growth"] = r4(avg(X[START], X[2025]) - sum(pm.values()) / len(pm))
 wor_s = {y: (X[y + 1] / X[y] - 1 if y < 2025 else X[2025] / X[2024] - 1) - pm[y] for y in YEARS}
 supply["scenarios"] = {
-    "cadre": {"label": "Cadré par les faits", "overrides": {}, "given": GIVEN + ["activite.inflation"], "events": []},
+    "cadre": {"label": "Cadré par les faits", "overrides": {},
+              "given": ([g for g in GIVEN if g != "entreprises.investment"] + ["entreprises.business_investment", "entreprises.household_investment"] if SPLIT else GIVEN) + ["activite.inflation"], "events": []},
     "reel": {"label": "Conditions réelles", "overrides": {}, "events": [
         {"at": e["at"], "set": {**{k: v for k, v in e["set"].items() if k != "inflation"}, "import_price_growth": r4(pm[e["at"]]), "exterieur.world_growth": r4(wor_s[e["at"]]),
                                 "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]},
@@ -420,6 +439,7 @@ supply["scenarios"] = {
 }
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
 supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.main_doeuvre_manquante"]
+if SPLIT: supply["view"]["indicators"][1]["items"] = ["menages.consumption", "menages.saving_rate", "entreprises.business_investment", "entreprises.household_investment"]
 supply["view"]["indicators"][3]["items"] = ["exterieur.exports", "exterieur.imports", "exterieur.demande_butee"]
 supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.gap_effect", "activite.employment_speed", "activite.unemployment_floor"]
 supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
@@ -434,6 +454,12 @@ if os.path.exists(fitted):
 # Ménages attentifs aux prix : quand les prix viennent d'accélérer, ils comptent que leurs revenus suivront.
 mods["menages"]["use"] = "blocks/france/menages_prix"
 mods["menages"]["inputs"] = {**mods["menages"].get("inputs", {}), "inflation": "activite.inflation"}
+# Les logements des ménages entrent dans leur patrimoine : la part du revenu consommée est recalée pour que la
+# première année ne bouge pas.
+if SPLIT:
+    mods["menages"]["use"] = "blocks/france/menages_logement"
+    mods["menages"]["inputs"]["housing"] = "entreprises.housing"
+    mods["menages"].setdefault("with", {})["consumption_income"] = r4(c_y - c_w * H0 / YD)
 mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=BEFORE["expected_inflation"], price_trend_time=mods["activite"]["with"]["inflation_memory"])
 # Cadré par les faits : les mêmes conditions que « Conditions réelles », avant le recalage des parts budgétaires
 # (les budgets y sont donnés directement en euros).
