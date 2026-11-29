@@ -1,0 +1,154 @@
+{
+  "doc": "Cibles d'inflation annoncées par les banques centrales, en % de l'indice des prix à la consommation (IPC/HICP), par pays. Connues d'avance : à chaque date ne figure que ce qui était annoncé à cette date. La formule des prix du modèle suit le déflateur du PIB, pas l'IPC ; l'écart habituel entre les deux, mesuré sur les années d'avant le départ, est dans hicp (séries lues pour le calculer). Lu le 2026-11-29.",
+  "sources": {
+    "bce": "https://www.dnb.nl/en/general-news/2021/ecb-sets-clear-and-simple-inflation-target — « below, but close to, 2% » de 2003 à juillet 2021, cible symétrique de 2 % depuis (revue de stratégie du 8 juillet 2021, confirmée en 2025).",
+    "riksbank": "https://www.riksbank.se/en-gb/monetary-policy/the-inflation-target/history-of-the-inflation-target/ — 2 % depuis 1995 (IPC, puis IPCF en 2017, même niveau).",
+    "nbp": "https://nbp.pl/wp-content/uploads/2022/10/implementation2005.pdf — 2,5 % ± 1 point depuis 2004.",
+    "cnb": "https://www.cnb.cz/en/monetary-policy/inflation-target/history-of-cnbs-inflation-targets/index.html — bande 3–5 % en 2002 déclinant vers 2–4 % fin 2005, cible ponctuelle 3 % dès janvier 2006, 2 % dès janvier 2010 ; on inscrit le milieu de bande avant 2006.",
+    "hicp": "Eurostat prc_hicp_aind, unit=RCH_A_AVG, coicop=CP00, par pays (taux annuels moyens)."
+  },
+  "pose": "La lecture de « below, but close to, 2% » comme 1,9 % est une interprétation posée, pas un chiffre annoncé.",
+  "targets": {
+    "france": [
+      {
+        "from": 2003,
+        "value": 1.9
+      },
+      {
+        "from": 2022,
+        "value": 2.0
+      }
+    ],
+    "allemagne": [
+      {
+        "from": 2003,
+        "value": 1.9
+      },
+      {
+        "from": 2022,
+        "value": 2.0
+      }
+    ],
+    "italie": [
+      {
+        "from": 2003,
+        "value": 1.9
+      },
+      {
+        "from": 2022,
+        "value": 2.0
+      }
+    ],
+    "espagne": [
+      {
+        "from": 2003,
+        "value": 1.9
+      },
+      {
+        "from": 2022,
+        "value": 2.0
+      }
+    ],
+    "suede": [
+      {
+        "from": 1995,
+        "value": 2.0
+      }
+    ],
+    "pologne": [
+      {
+        "from": 2004,
+        "value": 2.5
+      }
+    ],
+    "tchequie": [
+      {
+        "from": 2002,
+        "value": 4.0
+      },
+      {
+        "from": 2003,
+        "value": 3.75
+      },
+      {
+        "from": 2004,
+        "value": 3.5
+      },
+      {
+        "from": 2005,
+        "value": 3.0
+      },
+      {
+        "from": 2006,
+        "value": 3.0
+      },
+      {
+        "from": 2010,
+        "value": 2.0
+      }
+    ]
+  },
+  "hicp": {
+    "france": {
+      "2000": 1.8,
+      "2001": 1.8,
+      "2002": 1.9,
+      "2003": 2.2,
+      "2004": 2.3,
+      "2005": 1.9,
+      "2006": 1.9,
+      "2007": 1.6,
+      "2008": 3.2,
+      "2009": 0.1,
+      "2010": 1.7
+    },
+    "allemagne": {
+      "2000": 1.4,
+      "2001": 1.9,
+      "2002": 1.3,
+      "2003": 1.1,
+      "2004": 1.8,
+      "2005": 1.9
+    },
+    "italie": {
+      "2000": 2.6,
+      "2001": 2.3,
+      "2002": 2.6,
+      "2003": 2.8,
+      "2004": 2.3,
+      "2005": 2.2
+    },
+    "espagne": {
+      "2000": 3.5,
+      "2001": 2.8,
+      "2002": 3.6,
+      "2003": 3.1,
+      "2004": 3.1,
+      "2005": 3.4
+    },
+    "suede": {
+      "2000": 1.3,
+      "2001": 2.7,
+      "2002": 1.9,
+      "2003": 2.3,
+      "2004": 1.0,
+      "2005": 0.8
+    },
+    "pologne": {
+      "2000": 10.1,
+      "2001": 5.3,
+      "2002": 1.9,
+      "2003": 0.7,
+      "2004": 3.6,
+      "2005": 2.2
+    },
+    "tchequie": {
+      "2000": 3.9,
+      "2001": 4.5,
+      "2002": 1.4,
+      "2003": -0.1,
+      "2004": 2.6,
+      "2005": 1.6
+    }
+  }
+}

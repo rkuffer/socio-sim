@@ -43,6 +43,8 @@ import spain2005Json from "../models/espagne_2005.json";
 import spain2005SupplyJson from "../models/espagne_2005_offre.json";
 import poland2005Json from "../models/pologne_2005.json";
 import poland2005SupplyJson from "../models/pologne_2005_offre.json";
+import czechia2005Json from "../models/tchequie_2005.json";
+import czechia2005SupplyJson from "../models/tchequie_2005_offre.json";
 import blockActiviteOffre from "../models/blocks/france/activite_offre.json";
 import blockExterieurOffre from "../models/blocks/france/exterieur_offre.json";
 import blockEntreprisesCapital from "../models/blocks/france/entreprises_capital.json";
@@ -91,6 +93,8 @@ const MODELS: Record<string, ModelSpec> = {
   // Hors zone euro, en rattrapage : la Pologne, en zlotys.
   pologne_2005: flatten(poland2005Json as unknown as ModelSpec, BLOCKS),
   pologne_2005_offre: flatten(poland2005SupplyJson as unknown as ModelSpec, BLOCKS),
+  tchequie_2005: flatten(czechia2005Json as unknown as ModelSpec, BLOCKS),
+  tchequie_2005_offre: flatten(czechia2005SupplyJson as unknown as ModelSpec, BLOCKS),
 };
 let modelKey = "commons";
 let ORIGINAL = MODELS[modelKey]!;

@@ -66,6 +66,14 @@ PAYS["pologne"] = {"nom": "Pologne", "data": "data/poland_observed.json", "posé
                                  "milliers d'euros": "milliers de zlotys", "d'euros": "de zlotys", "en euros": "en zlotys", "euros": "zlotys", "Md€": "Md zł", "k€": "k zł", "€": " zł"},
                    "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
                    "activite_partielle": {2020: 0.3, 2021: 0.05}}
+# Tchéquie, en couronnes. Tout est posé, ordres de grandeur non relus dans une source : 10 Md Kč d'indemnités
+# de chômage, 30 % de la dette publique détenue à l'étranger, position extérieure nette de −1 000 Md Kč en 2005 ;
+# chômage partiel (programme Antivirus) de 0,15 puis 0,03 million d'équivalents temps plein.
+PAYS["tchequie"] = {"nom": "Tchéquie", "data": "data/czechia_observed.json", "posé": {2005: (10.0, 0.30, -1000.0)}, "emploi_2025": None,
+                    "tournures": {"La France": "La Tchéquie", "la France": "la Tchéquie", "en France": "en Tchéquie", "euros courants": "couronnes courantes", "milliards d'euros": "milliards de couronnes",
+                                  "milliers d'euros": "milliers de couronnes", "d'euros": "de couronnes", "en euros": "en couronnes", "euros": "couronnes", "Md€": "Md Kč", "k€": "k Kč", "€": " Kč"},
+                    "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
+                    "activite_partielle": {2020: 0.15, 2021: 0.03}}
 for pays in PAYS.values():   # les blocs sont écrits pour la France : ce qu'il faut y lire à la place
     if pays["nom"] != "France": pays.setdefault("tournures", {"La France": "L'" + pays["nom"], "la France": "l'" + pays["nom"], "en France": "en " + pays["nom"]})
 args = sys.argv[1:]
