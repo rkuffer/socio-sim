@@ -156,6 +156,13 @@ test("every model in models/ compiles, balances and runs under each of its scena
       assert.ok(item.label && item.doc, `${file}: ${id} needs a label and an explanation`);
     for (const id of [...(spec.view?.pinned ?? []), ...Object.values(spec.view?.sweep ?? {})])
       assert.ok(names.includes(id), `${file}: view refers to unknown "${id}"`);
+    // La vue « Résultats » : des indicateurs calculés, rangés par thème, et des paramètres simples à régler.
+    assert.ok((spec.view?.indicators ?? []).length > 0, `${file}: declares no indicators for the results view`);
+    for (const theme of spec.view!.indicators!) {
+      assert.ok(theme.label && theme.items.length > 0, `${file}: an indicator theme needs a label and items`);
+      for (const id of theme.items) assert.ok(spec.vars[id] || spec.stocks[id], `${file}: indicator "${id}" is not a variable or a stock`);
+    }
+    for (const id of spec.view?.levers ?? []) assert.ok(spec.params[id] && !spec.params[id]!.over, `${file}: lever "${id}" is not a plain parameter`);
     assert.ok(!spec.view?.start || spec.scenarios?.[spec.view.start], `${file}: unknown start scenario`);
     for (const [name, scenario] of Object.entries(spec.scenarios ?? {})) {
       const { series } = model.run({ steps: spec.view?.steps ?? 120, overrides: scenario.overrides, events: scenario.events });

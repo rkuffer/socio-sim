@@ -128,7 +128,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 7,
+  "version": 8,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -145,6 +145,13 @@ model = {
   "units": base["units"],
   "view": {"steps": len(YEARS), "pinned": ["activite.output", "activite.unemployment_rate", "etat.deficit_ratio", "dette.debt_ratio", "menages.consumption"],
            "sweep": {"x": "menages.consumption_income", "y": "entreprises.investment_speed", "z": "activite.unemployment_rate"},
+           "indicators": [
+             {"label": "Activité et emploi", "items": ["activite.output", "activite.unemployment_rate", "activite.employment"]},
+             {"label": "Ménages et entreprises", "items": ["menages.consumption", "menages.saving_rate", "entreprises.investment"]},
+             {"label": "Finances publiques", "items": ["etat.deficit_ratio", "dette.debt_ratio", "dette.interest"]},
+             {"label": "Échanges avec l'étranger", "items": ["exterieur.exports", "exterieur.imports", "exterieur.trade_ratio"]}],
+           # Les budgets sont donnés année par année : les régler n'aurait pas de sens. On met sous la main les croyances du modèle.
+           "levers": ["menages.consumption_wealth", "entreprises.investment_speed", "entreprises.rate_effect", "activite.expectation_time"],
            "start": "reel", "reference_label": "tendances de 2010 prolongées", "money_unit": "Md€", "flow_note": base["view"]["flow_note"]},
   "sectors": base["sectors"],
   "params": {
@@ -214,7 +221,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=9, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=10, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, capital réévalué » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
@@ -262,6 +269,8 @@ supply["scenarios"] = {
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
 }
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
+supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.employment"]
+supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.investment_speed", "activite.unemployment_floor"]
 supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
 # Ce que le réglage a fixé est gardé d'une génération à l'autre.
 # Les sensibilités sont toujours celles réglées sur le cas 2010 : un autre départ ne les retouche pas.

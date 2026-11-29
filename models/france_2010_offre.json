@@ -1,6 +1,6 @@
 {
   "name": "france_2010_offre",
-  "version": 9,
+  "version": 10,
   "title": "France 2010–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -45,6 +45,49 @@
       "y": "exterieur.import_price_sensitivity",
       "z": "activite.unemployment_rate"
     },
+    "indicators": [
+      {
+        "label": "Activité et emploi",
+        "items": [
+          "activite.output",
+          "activite.unemployment_rate",
+          "activite.inflation",
+          "activite.employment"
+        ]
+      },
+      {
+        "label": "Ménages et entreprises",
+        "items": [
+          "menages.consumption",
+          "menages.saving_rate",
+          "entreprises.investment"
+        ]
+      },
+      {
+        "label": "Finances publiques",
+        "items": [
+          "etat.deficit_ratio",
+          "dette.debt_ratio",
+          "dette.interest"
+        ]
+      },
+      {
+        "label": "Échanges avec l'étranger",
+        "items": [
+          "exterieur.exports",
+          "exterieur.imports",
+          "exterieur.trade_ratio"
+        ]
+      }
+    ],
+    "levers": [
+      "activite.price_tension",
+      "activite.inflation_memory",
+      "activite.import_price_lag",
+      "menages.price_awareness",
+      "entreprises.investment_speed",
+      "activite.unemployment_floor"
+    ],
     "start": "reel",
     "reference_label": "tendances de 2010 prolongées",
     "money_unit": "Md€",

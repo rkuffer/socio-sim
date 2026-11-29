@@ -575,6 +575,42 @@
     "start": "low_crowding_debt",
     "reference_label": "modèle d'origine, sans politique",
     "money_unit": "€",
-    "flow_note": "par adulte et par trimestre"
-  }
+    "flow_note": "par adulte et par trimestre",
+    "indicators": [
+      {
+        "label": "Le commun",
+        "items": [
+          "hours_contrib",
+          "commons_stock",
+          "social_capital",
+          "motivation"
+        ]
+      },
+      {
+        "label": "Niveau de vie",
+        "items": [
+          "extended_income",
+          "consumption",
+          "commons_services"
+        ]
+      },
+      {
+        "label": "Finances publiques",
+        "items": [
+          "public_services",
+          "debt_ratio",
+          "credit_paid",
+          "deadweight"
+        ]
+      }
+    ],
+    "levers": [
+      "credit_rate",
+      "hour_value",
+      "tax_rate",
+      "debt_financing",
+      "repayment_share"
+    ]
+  },
+  "version": 2
 }

@@ -487,6 +487,39 @@
     "start": "disette",
     "reference_label": "années ordinaires",
     "money_unit": "q",
-    "flow_note": "en quintaux de grain par an"
-  }
+    "flow_note": "en quintaux de grain par an",
+    "indicators": [
+      {
+        "label": "Les habitants",
+        "items": [
+          "population",
+          "ration",
+          "famine_deaths"
+        ]
+      },
+      {
+        "label": "Le grain",
+        "items": [
+          "harvest",
+          "shortage",
+          "reserve_months"
+        ]
+      },
+      {
+        "label": "La terre et le seigneur",
+        "items": [
+          "idle_land",
+          "levy_weight",
+          "lord_reserve"
+        ]
+      }
+    ],
+    "levers": [
+      "levy_share",
+      "relief_share",
+      "fallow_share",
+      "shock_loss"
+    ]
+  },
+  "version": 2
 }

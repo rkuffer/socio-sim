@@ -1,6 +1,6 @@
 {
   "name": "france_2010",
-  "version": 7,
+  "version": 8,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -44,6 +44,46 @@
       "y": "entreprises.investment_speed",
       "z": "activite.unemployment_rate"
     },
+    "indicators": [
+      {
+        "label": "Activité et emploi",
+        "items": [
+          "activite.output",
+          "activite.unemployment_rate",
+          "activite.employment"
+        ]
+      },
+      {
+        "label": "Ménages et entreprises",
+        "items": [
+          "menages.consumption",
+          "menages.saving_rate",
+          "entreprises.investment"
+        ]
+      },
+      {
+        "label": "Finances publiques",
+        "items": [
+          "etat.deficit_ratio",
+          "dette.debt_ratio",
+          "dette.interest"
+        ]
+      },
+      {
+        "label": "Échanges avec l'étranger",
+        "items": [
+          "exterieur.exports",
+          "exterieur.imports",
+          "exterieur.trade_ratio"
+        ]
+      }
+    ],
+    "levers": [
+      "menages.consumption_wealth",
+      "entreprises.investment_speed",
+      "entreprises.rate_effect",
+      "activite.expectation_time"
+    ],
     "start": "reel",
     "reference_label": "tendances de 2010 prolongées",
     "money_unit": "Md€",

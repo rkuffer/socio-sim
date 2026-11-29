@@ -74,6 +74,10 @@ export interface ViewSpec {
   steps_per_year?: number;
   /** Courbes affichées à l'ouverture. */
   pinned?: string[];
+  /** Les indicateurs représentatifs du modèle, rangés par thème : ce que montre la vue « Résultats ». */
+  indicators?: { label: string; items: string[] }[];
+  /** Les quelques paramètres à mettre sous la main dans la vue « Résultats ». */
+  levers?: string[];
   /** Carte de sensibilité par défaut : deux paramètres et un indicateur. */
   sweep?: { x: string; y: string; z: string };
   /** Scénario chargé à l'ouverture. */

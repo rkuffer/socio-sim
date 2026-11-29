@@ -99,6 +99,21 @@
       "z": "savings"
     },
     "start": "taux_6",
-    "reference_label": "réglages d'origine (taux à 3 %)"
-  }
+    "reference_label": "réglages d'origine (taux à 3 %)",
+    "indicators": [
+      {
+        "label": "Le compte",
+        "items": [
+          "savings",
+          "interest"
+        ]
+      }
+    ],
+    "levers": [
+      "yearly_deposit",
+      "initial_deposit",
+      "rate"
+    ]
+  },
+  "version": 2
 }

@@ -68,6 +68,16 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 - A person's edits are saved per model, in the browser and in the artifact's database
   (collection `drafts`, one document per model key). Reading a draft from here shows what
   Rodolphe changed. The documents are large: read one by path rather than listing the collection.
+- **Two views** (2026-11-29), switched in the header. "Résultats" opens first: a side column
+  (the guide's first paragraph, then the model's main levers as sliders) and, in all the remaining
+  space, large charts grouped by theme. "Modèle" is the graph and editing view, with the band of
+  pinned curves, as before. Clicking a chart title in Résultats opens that notion in Modèle.
+  The two lists are separate by decision: pins are the user's working tool, `view.indicators`
+  (`[{label, items}]`) and `view.levers` (plain params) are chosen per model as representative of
+  its subject (tested: every model declares them). Shares and rates are shown as percentages;
+  a curve with observed points is drawn neutral (no favourable/unfavourable colour) and its card
+  gives the mean gap to the observed. Deferred by Rodolphe: comparing scenarios side by side
+  (readability). Known flaw: in the German models some `doc` texts still say "en France".
 - **Bump a model's `version` whenever a built-in model changes.** A saved draft of an older version
   is then set aside as "(votre version précédente)" instead of hiding the new model.
 

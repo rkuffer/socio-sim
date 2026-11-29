@@ -977,7 +977,50 @@
     "start": "remboursable",
     "reference_label": "modèle d'origine, sans politique",
     "money_unit": "€",
-    "flow_note": "par adulte et par trimestre"
+    "flow_note": "par adulte et par trimestre",
+    "indicators": [
+      {
+        "label": "Le commun",
+        "items": [
+          "hours_contrib",
+          "commons_stock",
+          "social_capital",
+          "motivation"
+        ]
+      },
+      {
+        "label": "Qui donne, qui reçoit",
+        "items": [
+          "credit_top_share",
+          "credit_bottom_share",
+          "goods_top10_share",
+          "hours_top10_share"
+        ]
+      },
+      {
+        "label": "Niveau de vie et inégalités",
+        "items": [
+          "living_standard",
+          "inequality",
+          "top_bottom_ratio"
+        ]
+      },
+      {
+        "label": "Finances publiques",
+        "items": [
+          "public_services",
+          "debt_ratio",
+          "deadweight"
+        ]
+      }
+    ],
+    "levers": [
+      "credit_rate",
+      "goods_credit_rate",
+      "hour_value",
+      "debt_financing",
+      "repayment_share"
+    ]
   },
   "dimensions": {
     "income": {
@@ -1015,7 +1058,7 @@
     "indice de Gini": "un indice d'inégalité : 0 si tout le monde a autant, proche de 1 si une seule tranche a tout.",
     "rapport": "combien de fois une valeur en contient une autre."
   },
-  "version": 4,
+  "version": 5,
   "groups": {
     "population": {
       "label": "Population et revenus",

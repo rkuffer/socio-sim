@@ -331,6 +331,32 @@
     "start": "status_quo",
     "reference_label": "réglages d'origine, rien ne change",
     "money_unit": "Md€",
-    "flow_note": "par an"
-  }
+    "flow_note": "par an",
+    "indicators": [
+      {
+        "label": "Actifs et retraités",
+        "items": [
+          "ratio",
+          "workers",
+          "retirees"
+        ]
+      },
+      {
+        "label": "La caisse",
+        "items": [
+          "fund_balance",
+          "reserve_years",
+          "contributions",
+          "pensions"
+        ]
+      }
+    ],
+    "levers": [
+      "retirement_age",
+      "contribution",
+      "replacement",
+      "longevity_gain"
+    ]
+  },
+  "version": 2
 }

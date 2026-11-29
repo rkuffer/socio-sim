@@ -1,7 +1,7 @@
 {
   "name": "france",
   "title": "France, à grands traits",
-  "version": 7,
+  "version": 8,
   "description": "L'économie française réduite à quatre acteurs : ménages, entreprises, administrations publiques, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants.",
   "time_unit": "an",
   "time": {
@@ -149,7 +149,49 @@
     "start": "inchange",
     "reference_label": "politique inchangée",
     "money_unit": "Md€",
-    "flow_note": "en milliards d'euros par an"
+    "flow_note": "en milliards d'euros par an",
+    "indicators": [
+      {
+        "label": "Activité et emploi",
+        "items": [
+          "activite.growth",
+          "activite.unemployment_rate",
+          "activite.real_output",
+          "activite.employment"
+        ]
+      },
+      {
+        "label": "Ménages et entreprises",
+        "items": [
+          "menages.consumption",
+          "menages.saving_rate",
+          "entreprises.investment"
+        ]
+      },
+      {
+        "label": "Finances publiques",
+        "items": [
+          "etat.deficit_ratio",
+          "dette.debt_ratio",
+          "dette.interest_ratio",
+          "dette.market_rate"
+        ]
+      },
+      {
+        "label": "Échanges avec l'étranger",
+        "items": [
+          "exterieur.trade_ratio",
+          "exterieur.foreign_assets"
+        ]
+      }
+    ],
+    "levers": [
+      "etat.tax_share",
+      "etat.spending_share",
+      "etat.transfer_share",
+      "dette.base_rate",
+      "exterieur.world_growth"
+    ]
   },
   "modules": {
     "activite": {

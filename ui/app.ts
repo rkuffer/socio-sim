@@ -263,6 +263,7 @@ function loadModel(key: string) {
   try { localStorage.setItem(`${LOCAL_KEY}/dernier`, key); } catch { /* sans stockage, on ne retient pas le dernier modèle */ }
   renderAll();
   frame();
+  framed = mode === "model";
 }
 
 // ---------------------------------------------------------------- sauvegarde
@@ -989,6 +990,7 @@ function initCanvasEvents() {
  * replié, on entre dans ce groupe pour la montrer.
  */
 function select(id: string | null) {
+  if (mode === "results") setMode("model");
   selected = id;
   hovered = null;
   if (id && !isGroupItem(id) && entry(id) && shownAs(id) !== id) return enterGroup(entry(id)!.group ?? null);
@@ -1122,19 +1124,42 @@ function observedOf(id: string): { step: number; value: number }[] {
     .filter((o) => o.step >= 0 && o.step < STEPS);
 }
 
-function chart(id: string, height: number, removable: boolean): HTMLElement {
+/**
+ * L'écart moyen entre la simulation et les valeurs observées, dit de la façon la plus parlante :
+ * en points pour une part ou un taux, en pourcentage de la valeur observée pour un montant.
+ */
+function observedGap(id: string, cur: Float64Array, observed: { step: number; value: number }[]): string {
+  const one = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+  if (isShare(id)) {
+    const points = (100 * observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! - o.value), 0)) / observed.length;
+    return `${one.format(points)} point${points >= 2 ? "s" : ""}`;
+  }
+  return `${one.format((100 * observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! / o.value - 1), 0)) / observed.length)} %`;
+}
+/** Une part ou un taux se lit mieux en pourcentage : 0,077 devient 7,7 %. */
+const isShare = (id: string) => /^(part|\/an)/.test(nodeOf(id)?.unit ?? spec.params[id]?.unit ?? "");
+const shareUnit = (unit: string) => unit.replace(/^part( |$)/, "%$1").replace(/^\/an/, "% par an");
+
+function chart(id: string, height: number, removable: boolean, wide = false): HTMLElement {
   const cur = (result.series[id] ?? result.params[id])!;
   // Pour un paramètre daté, la référence est sa valeur d'origine, tenue tout du long.
   const origin = ORIGINAL.params[id]?.value;
   const ref = reference.series[id] ?? reference.params[id] ?? (spec.params[id] && origin !== undefined ? new Float64Array(STEPS).fill(origin) : undefined);
   const observed = observedOf(id);
-  const W = 348, L = 48, R = 14, T = 16, B = 20;
+  const percent = isShare(id);
+  const W = wide ? 440 : 348, L = 48, R = 14, T = 16, B = 20;
   let lo = Infinity, hi = -Infinity;
   for (const s of ref ? [cur, ref] : [cur]) for (const v of s) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   for (const o of observed) { lo = Math.min(lo, o.value); hi = Math.max(hi, o.value); }
-  const reading = readingOf(id);
+  // Face à des valeurs observées, la question n'est plus « mieux ou moins bien que la référence » mais
+  // « près ou loin des faits » : la courbe reste neutre, les points parlent.
+  const reading = observed.length ? null : readingOf(id);
   if (reading?.threshold !== undefined) { lo = Math.min(lo, reading.threshold); hi = Math.max(hi, reading.threshold); }
-  const final = verdict(id);
+  const final = reading ? verdict(id) : 0;
+  // Un pourcentage se lit avec juste assez de décimales pour distinguer le haut du bas de la courbe.
+  const span = (hi - lo) * 100;
+  const pct = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: span >= 20 ? 0 : span >= 2 ? 1 : 2 });
+  const show = (v: number) => (percent ? `${pct.format(Math.abs(v) < 1e-9 ? 0 : v * 100)} %` : fmt(v));
   const pad = (hi - lo) * 0.1 || Math.max(Math.abs(hi) * 0.05, 0.05);
   lo -= pad; hi += pad;
   const px = (t: number) => L + (t / (STEPS - 1)) * (W - L - R);
@@ -1150,7 +1175,7 @@ function chart(id: string, height: number, removable: boolean): HTMLElement {
       const v = lo + pad + f * (hi - lo - 2 * pad);
       return [
         svg("line", { class: "grid", x1: L, x2: W - R, y1: py(v), y2: py(v) }),
-        svg("text", { class: "axis", x: L - 6, y: py(v) + 3.5, "text-anchor": "end" }, fmt(v)),
+        svg("text", { class: "axis", x: L - 6, y: py(v) + 3.5, "text-anchor": "end" }, show(v)),
       ];
     }),
     ...yearTicks().map((year, k, all) =>
@@ -1160,9 +1185,9 @@ function chart(id: string, height: number, removable: boolean): HTMLElement {
     ref && svg("path", { class: "refl", d: line(ref) }),
     reading?.threshold !== undefined && svg("line", { class: "thr", x1: L, x2: W - R, y1: py(reading.threshold), y2: py(reading.threshold) }),
     ...(reading ? readingParts(id, cur, px, py) : [svg("path", { class: "cur", d: line(cur) })]),
-    ...observed.map((o) => svg("circle", { class: "obs", cx: px(o.step), cy: py(o.value), r: 3.2 }, svg("title", {}, `Observé en ${timeLabel(o.step)} : ${fmt(o.value)}`))),
+    ...observed.map((o) => svg("circle", { class: "obs", cx: px(o.step), cy: py(o.value), r: 3.2 }, svg("title", {}, `Observé en ${timeLabel(o.step)} : ${show(o.value)}`))),
     svg("circle", { class: `end ${VERDICT_CLASS[final]}`, cx: px(STEPS - 1), cy: py(cur[STEPS - 1]!), r: 4 }),
-    svg("text", { class: "endlab", x: W - R, y: Math.max(11, py(cur[STEPS - 1]!) - 8), "text-anchor": "end" }, fmt(cur[STEPS - 1]!)),
+    svg("text", { class: "endlab", x: W - R, y: Math.max(11, py(cur[STEPS - 1]!) - 8), "text-anchor": "end" }, show(cur[STEPS - 1]!)),
     cross,
   );
   plot.addEventListener("pointermove", (ev) => {
@@ -1173,14 +1198,15 @@ function chart(id: string, height: number, removable: boolean): HTMLElement {
     cross.setAttribute("x2", String(px(t)));
     cross.setAttribute("visibility", "visible");
     tip.hidden = false;
-    tip.textContent = `${timeLabel(t)} · ${fmt(cur[t]!)}` + (ref ? ` · référence ${fmt(ref[t]!)}` : "");
+    const seen = observed.find((o) => o.step === t);
+    tip.textContent = `${timeLabel(t)} · ${show(cur[t]!)}` + (seen ? ` · observé ${show(seen.value)}` : "") + (ref ? ` · référence ${show(ref[t]!)}` : "");
     const left = (px(t) / W) * box.width;
     tip.style.left = left > box.width / 2 ? "" : `${left + 8}px`;
     tip.style.right = left > box.width / 2 ? `${box.width - left + 8}px` : "";
   });
   plot.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); tip.hidden = true; });
 
-  const unit = [nodeOf(id)?.unit, nodeOf(id)?.over ? "moyenne" : ""].filter(Boolean).join(" · ");
+  const unit = [percent ? shareUnit(nodeOf(id)?.unit ?? "") : nodeOf(id)?.unit, nodeOf(id)?.over ? "moyenne" : ""].filter(Boolean).join(" · ");
   return el(
     "div",
     { class: "chart" },
@@ -1195,7 +1221,8 @@ function chart(id: string, height: number, removable: boolean): HTMLElement {
     ),
     plot,
     tip,
-    observed.length > 0 && !removable && el("p", { class: "note" },
+    observed.length > 0 && wide && el("p", { class: "gap" }, "Écart moyen à l'observé : ", el("b", {}, observedGap(id, cur, observed))),
+    observed.length > 0 && !removable && !wide && el("p", { class: "note" },
       `Les points sont les ${observed.length > 1 ? `${observed.length} valeurs observées` : "valeurs observées (une seule ici)"}. Écart moyen avec la simulation : ${fmt(observed.reduce((sum, o) => sum + Math.abs(cur[o.step]! - o.value), 0) / observed.length)}.`),
   );
 }
@@ -2201,6 +2228,117 @@ function overview(): HTMLElement[] {
   ];
 }
 
+// ---------------------------------------------------------------- vue « Résultats »
+
+/**
+ * Deux vues : « Résultats » montre en grand les indicateurs que le modèle déclare comme
+ * représentatifs, avec ses quelques réglages principaux ; « Modèle » est la table de
+ * travail, avec le graphe et l'édition. On ouvre sur les résultats.
+ */
+let mode: "results" | "model" = "results";
+let framed = false; // le graphe ne se cadre qu'une fois visible
+
+function setMode(next: "results" | "model") {
+  mode = next;
+  document.body.classList.toggle("results", next === "results");
+  for (const button of document.querySelectorAll<HTMLButtonElement>("#mode button"))
+    button.setAttribute("aria-pressed", String(button.dataset.mode === next));
+  if (next === "results") renderResults();
+  else if (!framed) { frame(); framed = true; }
+}
+
+/** La première phrase d'une explication, pour dire en une ligne ce qu'on regarde. */
+function firstSentence(text: string | undefined): string {
+  const sentence = (text ?? "").split(/(?<=[.!?])\s/)[0] ?? "";
+  return truncate(sentence, 150);
+}
+
+/** Les thèmes à montrer : ceux que le modèle déclare, sinon ses courbes épinglées. */
+function indicatorThemes(): { label: string; items: string[] }[] {
+  const declared = (spec.view?.indicators ?? []).map((theme) => ({ label: theme.label, items: theme.items.filter((id) => result.series[id]) })).filter((theme) => theme.items.length);
+  return declared.length ? declared : [{ label: "Indicateurs", items: pinned.filter((id) => result.series[id]) }];
+}
+
+function renderResultCharts() {
+  const box = $("res-main");
+  if (runError) return void box.replaceChildren(el("p", { class: "err" }, runError));
+  const themes = indicatorThemes();
+  const anyObserved = themes.some((theme) => theme.items.some((id) => observedOf(id).length));
+  const current = activeScenario ? ORIGINAL.scenarios?.[activeScenario]?.label ?? "vos réglages" : "vos réglages";
+  const reference = spec.view?.reference_label ?? "réglages d'origine";
+  box.replaceChildren(
+    el("div", { class: "res-legend" },
+      el("span", {}, el("i", {}), current),
+      // Sur le scénario de référence, les deux courbes se confondent : une seule entrée suffit.
+      current.toLowerCase() !== reference.toLowerCase() && el("span", {}, el("i", { class: "ref" }), reference),
+      anyObserved && el("span", {}, el("i", { class: "pt" }), "valeurs observées"),
+      ...(themes.some((theme) => theme.items.some((id) => !observedOf(id).length && readingOf(id)))
+        ? [el("span", {}, el("i", { class: "good" }), "favorable"), el("span", {}, el("i", { class: "bad" }), "défavorable")] : [])),
+    ...themes.map((theme) =>
+      el("section", { class: "res-theme" },
+        el("h2", {}, theme.label),
+        el("div", { class: "res-grid" }, ...theme.items.map((id) => {
+          const card = chart(id, 200, false, true);
+          card.querySelector(".chart-head")!.after(el("p", { class: "what" }, firstSentence(entry(id)?.doc)));
+          card.querySelector<HTMLButtonElement>("button.name")!.title = "Voir cette notion dans le modèle";
+          return el("div", { class: "res-card" }, card);
+        })))),
+  );
+}
+
+/** Un réglage de la vue « Résultats » : un curseur, et les courbes suivent. */
+function leverRow(id: string): HTMLElement {
+  const p = spec.params[id]!;
+  const [min, max] = rangeOf(id);
+  const number = el("input", { type: "number", "aria-label": `${labelOf(id)}, valeur`, step: "any", value: +settingOf(p).toPrecision(6) });
+  const range = el("input", { type: "range", "aria-label": labelOf(id), min, max, step: p.step ?? (max - min) / 200, value: settingOf(p) });
+  const set = (v: number, from: "range" | "number") => {
+    if (!Number.isFinite(v)) return;
+    setSetting(p, v);
+    if (from === "range") number.value = String(+v.toPrecision(6));
+    else range.value = String(v);
+    activeScenario = null;
+    rerun();
+    touch();
+    renderResultCharts();
+    renderHeader();
+  };
+  range.addEventListener("input", () => set(Number(range.value), "range"));
+  number.addEventListener("input", () => set(Number(number.value), "number"));
+  return el("div", { class: "lever" },
+    el("div", { class: "lever-head" },
+      el("i", { class: `dot st-${p.status ?? "hypothesis"}`, title: STATUS_LABEL[(p.status ?? "hypothesis") as Status] }),
+      el("button", { class: "name", type: "button", title: "Voir ce réglage dans le modèle", onclick: () => select(id) }, labelOf(id)),
+      el("span", { class: "unit" }, p.unit ?? "")),
+    el("div", { class: "slider" }, range, number),
+    el("p", { class: "note" }, firstSentence(p.doc) + (settingKey(p) !== null ? ` Le réglage prend effet en ${dateLabel(p.from!)}.` : "")),
+  );
+}
+
+function renderResults() {
+  const guide = spec.guide ?? [spec.description ?? ""];
+  const levers = (spec.view?.levers ?? []).filter((id) => spec.params[id] && !spec.params[id]!.over);
+  const decisions = levers.filter((id) => spec.params[id]!.status === "policy").length;
+  const allPolicy = decisions === levers.length, mixed = decisions > 0 && !allPolicy;
+  $("res-side").replaceChildren(
+    el("h2", {}, "Le modèle en bref"),
+    el("p", { class: "intro" }, guide[0] ?? ""),
+    ...(guide.length > 1 ? [el("details", { class: "more" }, el("summary", {}, "Lire la suite"), ...guide.slice(1).map((text) => el("p", {}, text)))] : []),
+    ...(levers.length ? [
+      el("hr", {}),
+      el("h2", {}, allPolicy ? "Leviers" : mixed ? "Leviers et hypothèses" : "Réglages principaux"),
+      el("p", { class: "note", style: "margin-top:0" }, allPolicy
+        ? "Déplacez un curseur : les courbes se recalculent aussitôt. Les scénarios, en haut, remettent tout en place."
+        : mixed ? "En violet, des décisions ; en orange, des hypothèses sur le contexte. Déplacez un curseur : les courbes se recalculent aussitôt. Les scénarios, en haut, remettent tout en place."
+        : "Ce sont des croyances du modèle plutôt que des décisions. Déplacez un curseur pour voir ce qu'elles pèsent ; les scénarios, en haut, remettent tout en place."),
+      ...levers.map(leverRow),
+    ] : []),
+    el("hr", {}),
+    el("p", { class: "note", style: "margin-top:0" }, "Pour comprendre d'où vient une courbe, cliquez son titre : la vue « Modèle » s'ouvre sur la notion, sa formule et ce qui l'influence."),
+  );
+  renderResultCharts();
+}
+
 // ---------------------------------------------------------------- en-tête
 
 function renderHeader() {
@@ -2224,6 +2362,7 @@ function renderHeader() {
 
 function renderAll() {
   renderHeader();
+  if (mode === "results") renderResults();
   renderCrumbs();
   renderGraph();
   renderInspector();
@@ -2232,6 +2371,8 @@ function renderAll() {
 
 // ---------------------------------------------------------------- démarrage
 
+for (const button of document.querySelectorAll<HTMLButtonElement>("#mode button"))
+  button.addEventListener("click", () => setMode(button.dataset.mode as "results" | "model"));
 $("balance").addEventListener("click", () => select(null));
 for (const button of document.querySelectorAll<HTMLButtonElement>("#canvas-view button"))
   button.addEventListener("click", () => setCanvasView(button.dataset.view as "graph" | "json"));
