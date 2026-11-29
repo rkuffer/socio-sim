@@ -1,6 +1,6 @@
 {
   "name": "allemagne_2005",
-  "version": 6,
+  "version": 7,
   "title": "Allemagne 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Allemagne recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -180,11 +180,11 @@
       },
       "with": {
         "income_0": {
-          "value": 1598.2,
+          "value": 1595.3,
           "label": "Revenu disponible des ménages en 2005",
-          "doc": "Déduit de la consommation de 2005 et du taux d'épargne posé à 16,5 %, faute de source lue."
+          "doc": "Déduit de la consommation de 2005 et du taux d'épargne observé cette année-là (Eurostat, taux d'épargne brut)."
         },
-        "consumption_income": 0.6651,
+        "consumption_income": 0.6682,
         "consumption": {
           "observed": {
             "2005": 1334.5,
@@ -209,6 +209,31 @@
             "2024": 2283.0,
             "2025": 2377.9
           }
+        },
+        "saving_rate": {
+          "observed": {
+            "2005": 0.1635,
+            "2006": 0.1648,
+            "2007": 0.1684,
+            "2008": 0.172,
+            "2009": 0.169,
+            "2010": 0.1687,
+            "2011": 0.1677,
+            "2012": 0.1661,
+            "2013": 0.1642,
+            "2014": 0.1703,
+            "2015": 0.1718,
+            "2016": 0.1705,
+            "2017": 0.1743,
+            "2018": 0.18,
+            "2019": 0.177,
+            "2020": 0.2287,
+            "2021": 0.2164,
+            "2022": 0.1857,
+            "2023": 0.1887,
+            "2024": 0.1959,
+            "2025": 0.1886
+          }
         }
       }
     },
@@ -224,13 +249,13 @@
       },
       "with": {
         "firm_debt_0": {
-          "value": 7237.8,
+          "value": 7139.4,
           "label": "Créances des ménages sur les entreprises fin 2005",
           "doc": "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."
         },
-        "retained_share": 0.12421,
-        "capital_ratio": 3.112,
-        "depreciation": 0.024
+        "retained_share": 0.12544,
+        "capital_ratio": 3.07,
+        "depreciation": 0.0247
       }
     },
     "etat": {

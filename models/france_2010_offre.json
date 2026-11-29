@@ -1,6 +1,6 @@
 {
   "name": "france_2010_offre",
-  "version": 8,
+  "version": 9,
   "title": "France 2010–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -220,6 +220,25 @@
             "2023": 1547.9,
             "2024": 1595.5,
             "2025": 1615.4
+          }
+        },
+        "saving_rate": {
+          "observed": {
+            "2010": 0.1578,
+            "2011": 0.1543,
+            "2012": 0.1556,
+            "2013": 0.1421,
+            "2014": 0.1452,
+            "2015": 0.1398,
+            "2016": 0.1379,
+            "2017": 0.1401,
+            "2018": 0.1387,
+            "2019": 0.1462,
+            "2020": 0.2043,
+            "2021": 0.1907,
+            "2022": 0.1686,
+            "2023": 0.1698,
+            "2024": 0.1821
           }
         },
         "price_awareness": 1,

@@ -26,7 +26,7 @@ PAYS = {
                "activite_partielle": {2020: 0.094 * 0.8 * 19.5, 2021: (1.0 + 0.2) / 2}},
     "allemagne": {"nom": "Allemagne", "data": "data/germany_observed.json", "posé": {2005: (50.0, 0.40, 250.0)},
                   "emploi_2025": None,  # pas de modèle 2025 : l'emploi est celui de la population active occupée
-                  "sources": {"SRC_NA": "Banque mondiale", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "de la Banque mondiale et d'Eurostat", "SRC_SAVING": "posé à 16,5 %, faute de source lue"},
+                  "sources": {"SRC_NA": "Banque mondiale", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "de la Banque mondiale et d'Eurostat", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
                   # Taux d'épargne des ménages allemands : 10,8 % en 2019 (IMK, d'après Destatis), 15 % en 2021 (BVR, d'après Destatis) ;
                   # 2020 est posé à 16,2 %, d'après la hausse relevée en Bavière et en Bade-Wurtemberg (+5 à +5,7 points).
                   # Kurzarbeit en équivalents temps plein : 1,22 million en 2020, 0,9 million en 2021 (Bundesagentur für Arbeit).
@@ -128,7 +128,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 6,
+  "version": 7,
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -161,7 +161,9 @@ model = {
       "output": {"observed": obs(GDP)}, "unemployment_rate": {"observed": obs(U, 0.01, 3)}}},
     "menages": {"use": "blocks/france/menages", "inputs": base["modules"]["menages"]["inputs"], "with": {
       "income_0": P(round(YD, 1), "Revenu disponible des ménages en 2010", "Déduit de la consommation de 2010 et du taux d'épargne SRC_SAVING."),
-      "consumption_income": r4(c_y), "consumption": {"observed": obs(C)}}},
+      "consumption_income": r4(c_y), "consumption": {"observed": obs(C)},
+      # Le taux d'épargne n'entre pas dans le calcul : c'est un résultat qu'on compare à l'observé.
+      "saving_rate": {"observed": {str(y): round(v / 100, 4) for y, v in S("household_saving_rate_pct").items() if y >= START}}}},
     "entreprises": {"use": "blocks/france/entreprises", "inputs": base["modules"]["entreprises"]["inputs"], "with": {
       "firm_debt_0": P(round(firm_debt, 1), "Créances des ménages sur les entreprises fin 2010", "Déduit, pas mesuré : choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu."),
       "retained_share": round(R / Y, 5), "capital_ratio": round(kappa, 3), "depreciation": r4(dep)}},
@@ -212,7 +214,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=8, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=9, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "C'est le même test que « France 2010–2025, à l'épreuve des faits », avec quatre blocs remplacés : « Production, emploi et prix », « Reste du monde, avec prix », « Entreprises, capital réévalué » et « Ménages, attentifs aux prix ». Les deux autres sont inchangés.",
