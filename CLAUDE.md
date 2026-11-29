@@ -908,6 +908,23 @@ pull toward the target drags expectations away from prices that the formula alre
 under-predicts. A "pull only where the bank is credible" variant would need credibility
 known in advance — a new candidate, not a rescue of this one. The rule did its work: each
 fresh case was decisive and never tuned on.
+**Adoption rule, third version, agreed with Rodolphe (2026-11-29, 16:30): what calls for a
+fresh case is the number of variants tried, not the novelty of the postulate.** The risk the
+rule guards against is choosing by hand among many variants after seeing results.
+(1) **One postulate, values posited beforehand, a single variant:** judged on the whole stock of
+cases (summed error down, a majority improved), no fresh case needed — the lockdowns and
+short-time work were adopted this way, correctly.
+(2) **A choice among variants, or fitted values:** cross-validation over the stock — choose with
+all cases but one, judge on the one left out, rotate through every case; each case is then a
+fresh case for a choice made without it. The choice must be mechanical (criterion and grid
+written beforehand), never by eye.
+(3) **A fresh case** only for heavy changes or when cross-validation leaves doubt.
+Next cases, agreed: outside Europe — Japan first (twenty years of flat prices, zero rates, the
+fastest ageing, and a saving rate that *fell* with age, the reverse of Germany: the case that
+would decide the demographic lead), then the United States as a whole, Canada or Australia,
+Korea. Not US states (no own currency, central bank or measured inter-state trade: the model's
+foreign sector would mean nothing). Developing countries later: they would show where the model
+stops holding more than test its formulas.
 **Consumption aiming at a wealth target, suggested by the climate model: refuted before being
 built (2026-11-29).** The carbon sink was fixed by making the destination of the relaxation depend
 on an accumulated stock rather than on a constant; consumption has the same fragile shape (a fixed
