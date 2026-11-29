@@ -2353,6 +2353,11 @@ function renderInspector() {
       formulaField(id, "Valeur de départ", (s) => s.stocks[id]!.init, (s, v) => void (s.stocks[id]!.init = v)),
       formulaField(id, `Variation ${timeWords().per}`, (s) => s.stocks[id]!.delta, (s, v) => void (s.stocks[id]!.delta = v)),
     );
+    if (stock.revaluation !== undefined)
+      parts.push(
+        plainFormula("S'y ajoute une réévaluation (un changement de prix, pas une transaction ; hors contrôle comptable) : ", stock.revaluation),
+        formulaField(id, `Réévaluation ${timeWords().per}`, (s) => s.stocks[id]!.revaluation ?? "0", (s, v) => void (s.stocks[id]!.revaluation = v)),
+      );
   }
 
   if (node.kind !== "param") {

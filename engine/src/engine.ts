@@ -190,8 +190,14 @@ export interface ModelSpec {
    * temps. Un stock financier déclare qui le détient (`holder`, c'est son
    * avoir) et qui le doit (`issuer`, c'est sa dette) : sa variation entre
    * alors dans le contrôle comptable des deux secteurs.
+   *
+   * `revaluation` est la part de la variation qui n'est pas une transaction : un changement de prix
+   * de ce qui est détenu (le logement qui prend de la valeur, une action qui baisse). Elle s'ajoute
+   * à `delta` sans passer par le contrôle comptable, car personne n'a rien versé à personne ; elle est
+   * déclarée à part pour qu'on voie toujours ce qui, dans un patrimoine, vient des prix et non de
+   * l'épargne. `RunResult.revaluations` en garde la trace.
    */
-  stocks: Record<string, Common & Reading & { init: string; delta: string; holder?: string; issuer?: string }>;
+  stocks: Record<string, Common & Reading & { init: string; delta: string; revaluation?: string; holder?: string; issuer?: string }>;
   vars: Record<string, Common & Reading & { expr: string }>;
   /**
    * Flux entre secteurs. Pour chaque secteur : entrées - sorties = variation
@@ -249,6 +255,8 @@ export interface RunResult {
    * effectivement utilisées. L'écart avec `series` est l'erreur propre de la formule.
    */
   formula: Record<string, Float64Array>;
+  /** Pour les stocks qui en déclarent une : la réévaluation de chaque pas (hors transactions). */
+  revaluations: Record<string, Float64Array>;
 }
 
 export interface GraphNode {
@@ -473,6 +481,8 @@ export function compileModel(spec: ModelSpec): CompiledModel {
 
   // --- stocks ---
   const stockDeltaAst = new Map(stockNames.map((n) => [n, parseIn(`stocks.${n}.delta`, spec.stocks[n]!.delta)]));
+  const stockRevalAst = new Map(stockNames.filter((n) => spec.stocks[n]!.revaluation !== undefined)
+    .map((n) => [n, parseIn(`stocks.${n}.revaluation`, spec.stocks[n]!.revaluation!)]));
   const stockFns = stockNames.map((n) => {
     const place = places.get(n)!;
     const stock = spec.stocks[n]!;
@@ -481,11 +491,17 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     const initAst = parseIn(`stocks.${n}.init`, stock.init);
     checkReads(`stocks.${n}.init`, owner.get(n), initAst);
     checkReads(`stocks.${n}.delta`, owner.get(n), stockDeltaAst.get(n)!);
+    const revalAst = stockRevalAst.get(n);
+    if (revalAst) {
+      if (place.dim) throw new ModelError(`stocks.${n} : une réévaluation ne peut pas être détaillée par tranche`);
+      checkReads(`stocks.${n}.revaluation`, owner.get(n), revalAst);
+    }
     return {
       ...place,
       name: n,
       init: compileFor(`stocks.${n}.init`, initAst, place.dim, true),
       delta: compileFor(`stocks.${n}.delta`, stockDeltaAst.get(n)!, place.dim),
+      reval: revalAst ? compileFor(`stocks.${n}.revaluation`, revalAst, null) : null,
     };
   });
 
@@ -614,6 +630,9 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     const net = new Map<string, number>();
     const gross = new Map<string, number>();
     const scalarDeltas = new Float64Array(stockFns.length);
+    const revalNow = new Float64Array(stockFns.length);
+    const revaluations: Record<string, Float64Array> = {};
+    for (const s of stockFns) if (s.reval) revaluations[s.name] = new Float64Array(steps);
     const columnDeltas = stockFns.map((s) => (s.dim ? new Float64Array(sizeOf(s.dim)) : null));
 
     for (let t = 0; t < steps; t++) {
@@ -646,6 +665,7 @@ export function compileModel(spec: ModelSpec): CompiledModel {
         const out = columnDeltas[k];
         if (!out) scalarDeltas[k] = s.delta(ctx, 0);
         else for (let i = 0; i < out.length; i++) out[i] = s.delta(ctx, i);
+        if (s.reval) revaluations[s.name]![t] = revalNow[k] = s.reval(ctx, 0);
       }
 
       // Comptabilité : pour chaque secteur, ce qui entre moins ce qui sort doit
@@ -675,11 +695,11 @@ export function compileModel(spec: ModelSpec): CompiledModel {
       for (let k = 0; k < stockFns.length; k++) {
         const s = stockFns[k]!;
         const out = columnDeltas[k];
-        if (!out) ctx.s[s.slot] = ctx.s[s.slot]! + scalarDeltas[k]!;
+        if (!out) ctx.s[s.slot] = ctx.s[s.slot]! + scalarDeltas[k]! + (s.reval ? revalNow[k]! : 0);
         else for (let i = 0, col = ctx.v[s.slot]!; i < out.length; i++) col[i] = col[i]! + out[i]!;
       }
     }
-    return { steps, series, groups, params: paramSeries, formula };
+    return { steps, series, groups, params: paramSeries, formula, revaluations };
   }
 
   function graph() {
@@ -702,6 +722,9 @@ export function compileModel(spec: ModelSpec): CompiledModel {
       for (const from of deps) if (from !== TIME) edges.push({ from, to, kind: "reads" });
     for (const [to, ast] of stockDeltaAst)
       for (const from of dependencies(ast)) if (from !== TIME && from !== to) edges.push({ from, to, kind: "changes" });
+    for (const [to, ast] of stockRevalAst)
+      for (const from of dependencies(ast)) if (from !== TIME && from !== to && !dependencies(stockDeltaAst.get(to)!).has(from))
+        edges.push({ from, to, kind: "changes" });
     return { nodes, edges };
   }
 

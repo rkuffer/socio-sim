@@ -173,6 +173,30 @@ test("every model in models/ compiles, balances and runs under each of its scena
   }
 });
 
+test("a revaluation changes a holding without a transaction, outside the accounting check", () => {
+  // A household saves 10 a year into a house whose price rises 5 % a year; the bank lends nothing.
+  const spec: ModelSpec = {
+    params: { saving: { value: 10, label: "Épargne", doc: "x", unit: "€", status: "hypothesis" },
+              price_rise: { value: 0.05, label: "Hausse des prix", doc: "x", unit: "/an", status: "hypothesis" } },
+    stocks: { house: { init: "100", delta: "saving", revaluation: "price_rise * house", holder: "households",
+                       label: "Logement", doc: "x", unit: "€", status: "accounting" } },
+    vars: {},
+    flows: [{ from: "income", to: "households", value: "saving" }],
+    open_sectors: ["income"],
+  };
+  const r = compileModel(spec).run({ steps: 3 });
+  assert.deepEqual([...r.series.house!], [100, 115, 130.75]);
+  assert.deepEqual([...r.revaluations.house!].map((x) => +x.toFixed(4)), [5, 5.75, 6.5375]);
+  // Written as a transaction instead, the same price gain is refused: nobody paid for it.
+  const cheat: ModelSpec = { ...spec, stocks: { house: { ...spec.stocks.house!, delta: "saving + price_rise * house", revaluation: undefined } } };
+  assert.throws(() => compileModel(cheat).run({ steps: 3 }), AccountingError);
+  // Blocks rename the notions a revaluation reads, and a module use cannot retouch it.
+  const block: BlockSpec = { name: "b", label: "B", doc: "x", inputs: [], outputs: ["house"], params: spec.params, stocks: spec.stocks, vars: {} };
+  const flat = flatten({ params: {}, stocks: {}, vars: {}, flows: spec.flows, open_sectors: ["income"], modules: { m: { use: "b" } } } as ModelSpec, { b: block });
+  assert.equal(flat.stocks["m.house"]!.revaluation, "m.price_rise * m.house");
+  assert.throws(() => flatten({ params: {}, stocks: {}, vars: {}, modules: { m: { use: "b", with: { house: { revaluation: "0" } } } } } as unknown as ModelSpec, { b: block }), ModelError);
+});
+
 test("open sectors may create or absorb, closed ones still have to balance", () => {
   const village = JSON.parse(readFileSync(new URL("models/village.json", root), "utf8")) as ModelSpec;
   compileModel(village).run({ steps: 150 });

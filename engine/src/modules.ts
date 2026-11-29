@@ -122,7 +122,7 @@ export function flatten(spec: ModelSpec, library: Record<string, BlockSpec>): Mo
         if (!block.params?.[n]) throw new ModelError(`modules.${m}.with : "${n}" n'est pas un paramètre du bloc, un nombre seul ne peut pas le retoucher`);
         return { value: change };
       }
-      for (const field of ["expr", "init", "delta", "over", "group"])
+      for (const field of ["expr", "init", "delta", "revaluation", "over", "group"])
         if (field in change) throw new ModelError(`modules.${m}.with : "${n}.${field}" ne se retouche pas ici (une autre formule, c'est un autre bloc)`);
       return change;
     };
@@ -131,7 +131,8 @@ export function flatten(spec: ModelSpec, library: Record<string, BlockSpec>): Mo
 
     for (const [n, p] of Object.entries(block.params ?? {})) out.params[`${m}.${n}`] = { ...p, ...patch(n), group: m };
     for (const [n, s] of Object.entries(block.stocks ?? {}))
-      out.stocks[`${m}.${n}`] = { ...s, ...patch(n), group: m, init: rewrite(`stocks.${n}.init`, s.init), delta: rewrite(`stocks.${n}.delta`, s.delta) };
+      out.stocks[`${m}.${n}`] = { ...s, ...patch(n), group: m, init: rewrite(`stocks.${n}.init`, s.init), delta: rewrite(`stocks.${n}.delta`, s.delta),
+        ...(s.revaluation !== undefined ? { revaluation: rewrite(`stocks.${n}.revaluation`, s.revaluation) } : {}) };
     for (const [n, v] of Object.entries(block.vars ?? {})) out.vars[`${m}.${n}`] = { ...v, ...patch(n), group: m, expr: rewrite(`vars.${n}`, v.expr) };
     (block.flows ?? []).forEach((f, i) => out.flows!.push({ ...f, value: rewrite(`flows[${i}]`, f.value), module: m }));
 
