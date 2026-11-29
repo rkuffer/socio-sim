@@ -906,9 +906,44 @@ outside [0, 1] — never what is merely implausible. 61 395 simulations over eve
   denominator does. A slider is a promise that the value is usable; past these points the model
   has nothing to say, and saying so is honest, not a patch. Re-run: **0 absurd over the same
   61 395 simulations.** A test does the single-slider sweep (2 475 runs, 2 seconds) as a guard.
-- Left standing, and not a defect of the test: 11 286 flagged runs, nearly all "unemployment
-  pinned at the 2 % floor" in the demand-led back-tests (Poland 2 215, Germany 1 987, Spain
-  1 827). The known pathology, now quantified: it is reachable from a large share of settings.
+- My own flag was mislabelled, and the label hid the worse thing (found the same day, when
+  Rodolphe asked whether the floor was sweeping dust under the carpet). See just below.
+
+**What the unemployment clamp was hiding, now measured (2026-11-29).** Rodolphe asked whether the
+2 % floor was not a way of hiding a drift. It is not a floor on the rate: `unemployment_floor`
+appears only in `capacity` (the production ceiling of the supply blocks), and the rate is
+`max(0, labor_force − employment) / labor_force` in every activity block. **That `max(0, …)` is the
+clamp**, and in the demand-led models it was swallowing a large overshoot while the workbench
+displayed full employment. Measured under `reel`, worst year: France 2010 +2.3 %, France 2005
++4.1 %, Germany +9.8 %, Italy +11.1 %, Sweden +0.5 %, Spain +7.6 %, **Poland +19.6 %** — all shown
+as 0.00 % unemployment. The supply models: zero years, in all six. The ceiling Rodolphe suspected
+of masking is what keeps them honest.
+- Two notions added, both 0 when nothing is wrong, both `better: lower` with `threshold: 0` so the
+  card turns red: `activite.main_doeuvre_manquante` (`max(0, employment − labor_force) /
+  labor_force`, in the three activity blocks) and `exterieur.demande_butee` (in `exterieur_offre`:
+  the demand above the ceiling that the model assumes was imported, as a share of demand;
+  `imports_ordinaires` was split out of `imports` to express it). Both are in `view.indicators` of
+  every back-test and of `france.json`. Versions: `france.json` 10, demand-led back-tests 11/12,
+  supply 17.
+- What `demande_butee` shows, under `reel`: Germany 10 years out of 21, up to 3.0 % of demand;
+  Sweden 4 years, up to 2.0 %; Poland 2 years, up to 3.6 %; France, Italy and Spain never. **That
+  is the German "overheating" named at last**: the model wants more output than the country can
+  make, and the ceiling posts the excess to imports instead of saying so.
+- **`france.json` is not clean after all.** The stress test above reported no absurdity for the
+  backbone; with the new measure, 794 of its 2 450 trials employ people who do not exist, up to
+  **+45 %** of the labour force (lower the tax share and raise world demand), all with 0 %
+  unemployment on screen. The earlier "no absurdity" was true and useless: nothing in the model was
+  impossible, because the clamp had already made the impossible look fine.
+- `stress_test.ts` now flags on these two notions instead of on "unemployment at or below the
+  floor", and **only on what a slider adds** to the base run: under `reel` several models already
+  overshoot before any slider is touched, so counting every trial said nothing about the slider.
+  The figure of 11 286 flags was wrong twice over. Now: 61 395 simulations, 0 absurd, 16 890
+  flagged, and the clean models stay clean (`climat`, `commons`, `commons_deciles`, `epargne`,
+  `retraites`, `village`: 0). A test records the measured overshoot per model.
+- Not done, and the open question for Rodolphe: whether the demand-led family should get the
+  capacity ceiling too. It would bound them, but it would also make them supply models in all but
+  the price equation, and the demand-led runs are the reference the supply variants are judged
+  against. For now the overshoot is measured and shown, not prevented.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

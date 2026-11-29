@@ -119,12 +119,28 @@
     }
   },
   "vars": {
+    "imports_ordinaires": {
+      "expr": "import_share * final_demand * relative_import_price ^ import_price_sensitivity",
+      "status": "calibrated",
+      "label": "Importations ordinaires",
+      "doc": "Ce que le pays importerait au vu de sa demande et des prix étrangers, sans tenir compte d'aucune limite de production.",
+      "unit": "Md€/an"
+    },
     "imports": {
-      "expr": "max(import_share * final_demand * relative_import_price ^ import_price_sensitivity, final_demand - capacity)",
+      "expr": "max(imports_ordinaires, final_demand - capacity)",
       "status": "calibrated",
       "label": "Importations",
       "doc": "La part de la demande totale servie par l'étranger. Quand la demande dépasse ce que le pays peut produire, ce qui manque est importé en plus.",
       "unit": "Md€/an"
+    },
+    "demande_butee": {
+      "expr": "max(0, final_demand - capacity - imports_ordinaires) / final_demand",
+      "status": "accounting",
+      "label": "Demande butée sur le plafond",
+      "doc": "La part de la demande totale que le pays ne pouvait ni produire ni importer dans le cours ordinaire des choses, et dont le modèle suppose qu'elle a été importée en plus. Elle vaut zéro tant que la production demandée tient sous le plafond de capacité. Si elle est positive, le modèle a cessé d'expliquer ce qui se passe au-delà du plafond : il a fait disparaître l'excès dans les importations, et le PIB qu'il affiche ne doit plus être lu comme une réussite.",
+      "unit": "part de la demande",
+      "better": "lower",
+      "threshold": 0
     },
     "trade_ratio": {
       "expr": "(exports - imports) / output",

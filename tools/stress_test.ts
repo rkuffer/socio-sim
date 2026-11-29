@@ -21,7 +21,12 @@ const IMPOSSIBLE: { id: RegExp; min?: number; max?: number; what: string }[] = [
   { id: /(^|\.)(concentration|carbone_air)$/, min: 0, what: "une teneur de l'air négative" },
 ];
 /** Ce qui mérite d'être signalé sans être impossible. */
-const SUSPECT = { floorYears: 5, blowUp: 5 };
+const SUSPECT = { dust: 0.01, blowUp: 5 };
+/** Les grandeurs qui mesurent ce que le modèle a renoncé à expliquer. */
+const DUST: [string, string][] = [
+  ["activite.main_doeuvre_manquante", "main-d'œuvre qui manque"],
+  ["exterieur.demande_butee", "demande butée sur le plafond"],
+];
 
 type Hit = { kind: "absurde" | "signalé"; text: string };
 function check(spec: ModelSpec, r: RunResult, base: RunResult | null): Hit[] {
@@ -38,11 +43,21 @@ function check(spec: ModelSpec, r: RunResult, base: RunResult | null): Hit[] {
         hits.push({ kind: "absurde", text: `${id} : ${what(lo, hi)} — ${rule.what}` });
     }
   }
-  const u = r.series["activite.unemployment_rate"];
-  if (u) {
-    const floor = spec.params["activite.unemployment_floor"]?.value ?? 0.02;
-    const stuck = Array.from(u).filter((v) => v <= floor + 1e-6).length;
-    if (stuck >= SUSPECT.floorYears) hits.push({ kind: "signalé", text: `chômage collé au plancher ${stuck} années` });
+  // Les deux grandeurs qui mesurent ce que le modèle a cessé d'expliquer : de la main-d'œuvre
+  // qu'il n'a pas (le taux de chômage affiché tombe alors à zéro et ne dit plus rien), et de la
+  // demande passée par-dessus le plafond de production, que le modèle suppose importée.
+  // On ne signale que ce que le curseur ajoute : sous « Conditions réelles », plusieurs modèles
+  // en ont déjà au réglage d'origine, et le compter à chaque essai ne dirait rien du curseur.
+  for (const [id, label] of DUST) {
+    const s = r.series[id];
+    if (!s) continue;
+    const worst = Math.max(...Array.from(s));
+    const already = base?.series[id] ? Math.max(...Array.from(base.series[id])) : 0;
+    if (worst > Math.max(SUSPECT.dust, already + SUSPECT.dust))
+      hits.push({
+        kind: "signalé",
+        text: `${label} jusqu'à ${(100 * worst).toFixed(1)} %${already > 1e-6 ? ` (${(100 * already).toFixed(1)} % au réglage d'origine)` : ""}`,
+      });
   }
   const out = r.series["activite.output"] ?? r.series["concentration"];
   const ref = base?.series["activite.output"] ?? base?.series["concentration"];

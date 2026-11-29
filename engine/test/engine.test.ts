@@ -918,3 +918,41 @@ test("every slider of every model stays in a region where the model means someth
     }
   }
 });
+
+test("ce que le clamp du chômage cache est mesuré à côté de lui", () => {
+  // unemployed = max(0, labor_force - employment) : quand un modèle fait travailler plus de gens
+  // qu'il n'y a d'actifs, ce max avale le dépassement et le taux de chômage affiche zéro.
+  // main_doeuvre_manquante mesure exactement ce que ce zéro cache ; demande_butee mesure, côté
+  // offre, la demande passée par-dessus le plafond de production et supposée importée.
+  // Mesuré le 2026-11-29, scénario « Conditions réelles » : les modèles orientés demande
+  // dépassent la population active, ceux qui ont un plafond de capacité jamais.
+  // butee: null = les modèles orientés demande n'ont pas de plafond de production, donc pas la notion.
+  const attendu: Record<string, { manque: number; butee: number | null }> = {
+    france_2010: { manque: 0.023, butee: null },
+    allemagne_2005: { manque: 0.098, butee: null },
+    pologne_2005: { manque: 0.196, butee: null },
+    france_2010_offre: { manque: 0, butee: 0 },
+    allemagne_2005_offre: { manque: 0, butee: 0.03 },
+    pologne_2005_offre: { manque: 0, butee: 0.036 },
+  };
+  for (const [file, { manque, butee }] of Object.entries(attendu)) {
+    const spec = loadModel(new URL(`models/${file}.json`, root));
+    const sc = spec.scenarios!["reel"]!;
+    const r = compileModel(spec).run({
+      steps: spec.view!.steps!, overrides: sc.overrides, events: sc.events, given: sc.given,
+    });
+    for (const [id, cible] of [["activite.main_doeuvre_manquante", manque], ["exterieur.demande_butee", butee]] as [string, number | null][]) {
+      const s = r.series[id];
+      if (cible === null) { assert.ok(!s, `${file} : ${id} existe alors que le modèle n'a pas de plafond`); continue; }
+      assert.ok(s, `${file} : ${id} absente`);
+      const pire = Math.max(...Array.from(s!));
+      assert.ok(Math.abs(pire - cible) < 0.004, `${file} ${id} : ${(100 * pire).toFixed(1)} % au lieu de ${(100 * cible).toFixed(1)} %`);
+      // Là où la main-d'œuvre manque, le taux de chômage affiché est à zéro : c'est le clamp.
+      if (id.endsWith("main_doeuvre_manquante") && pire > 0.01) {
+        const u = r.series["activite.unemployment_rate"]!;
+        const i = Array.from(s!).findIndex((v) => v > 0.01);
+        assert.ok(u[i]! < 1e-9, `${file} : chômage ${u[i]} alors que la main-d'œuvre manque`);
+      }
+    }
+  }
+});

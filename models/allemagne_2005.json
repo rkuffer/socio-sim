@@ -1,6 +1,6 @@
 {
   "name": "allemagne_2005",
-  "version": 11,
+  "version": 12,
   "title": "Allemagne 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Allemagne recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -29,7 +29,9 @@
     "part du PIB": "une proportion du PIB de l'année : 0,05 veut dire 5 % du PIB.",
     "part du PIB potentiel": "une proportion du PIB potentiel.",
     "ans": "une durée en années.",
-    "indice": "un indice sans unité, 1 en 2025."
+    "indice": "un indice sans unité, 1 en 2025.",
+    "part des actifs": "une proportion de la population active : 0,02 veut dire 2 % des actifs.",
+    "part de la demande": "une proportion de la demande totale de l'année : 0,05 veut dire 5 % de la demande."
   },
   "view": {
     "steps": 21,
@@ -51,7 +53,8 @@
         "items": [
           "activite.output",
           "activite.unemployment_rate",
-          "activite.employment"
+          "activite.employment",
+          "activite.main_doeuvre_manquante"
         ]
       },
       {

@@ -182,7 +182,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 10 if KEY == "france" else 11,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
+  "version": 11 if KEY == "france" else 12,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -201,7 +201,7 @@ model = {
   "view": {"steps": len(YEARS), "pinned": ["activite.output", "activite.unemployment_rate", "etat.deficit_ratio", "dette.debt_ratio", "menages.consumption"],
            "sweep": {"x": "menages.consumption_income", "y": "entreprises.investment_speed", "z": "activite.unemployment_rate"},
            "indicators": [
-             {"label": "Activité et emploi", "items": ["activite.output", "activite.unemployment_rate", "activite.employment"]},
+             {"label": "Activité et emploi", "items": ["activite.output", "activite.unemployment_rate", "activite.employment", "activite.main_doeuvre_manquante"]},
              {"label": "Ménages et entreprises", "items": ["menages.consumption", "menages.saving_rate", "entreprises.investment"]},
              {"label": "Finances publiques", "items": ["etat.deficit_ratio", "dette.debt_ratio", "dette.interest"]},
              {"label": "Échanges avec l'étranger", "items": ["exterieur.exports", "exterieur.imports", "exterieur.trade_ratio"]}],
@@ -290,7 +290,7 @@ import copy, os
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=16, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=17, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -350,7 +350,8 @@ supply["scenarios"] = {
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
 }
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
-supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.employment"]
+supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.main_doeuvre_manquante"]
+supply["view"]["indicators"][3]["items"] = ["exterieur.exports", "exterieur.imports", "exterieur.demande_butee"]
 supply["view"]["levers"] = ["activite.price_tension", "activite.inflation_memory", "activite.import_price_lag", "menages.price_awareness", "entreprises.gap_effect", "activite.employment_speed", "activite.unemployment_floor"]
 supply["view"]["sweep"] = {"x": "activite.price_tension", "y": "exterieur.import_price_sensitivity", "z": "activite.unemployment_rate"}
 # Ce que le réglage a fixé est gardé d'une génération à l'autre.

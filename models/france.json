@@ -1,7 +1,7 @@
 {
   "name": "france",
   "title": "France, à grands traits",
-  "version": 9,
+  "version": 10,
   "description": "L'économie française réduite à quatre acteurs : ménages, entreprises, administrations publiques, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants.",
   "time_unit": "an",
   "time": {
@@ -28,7 +28,9 @@
     "part du PIB": "une proportion du PIB de l'année : 0,05 veut dire 5 % du PIB.",
     "part du PIB potentiel": "une proportion du PIB potentiel.",
     "ans": "une durée en années.",
-    "indice": "un indice sans unité, 1 en 2025."
+    "indice": "un indice sans unité, 1 en 2025.",
+    "part des actifs": "une proportion de la population active : 0,02 veut dire 2 % des actifs.",
+    "part de la demande": "une proportion de la demande totale de l'année : 0,05 veut dire 5 % de la demande."
   },
   "sectors": {
     "households": "Ménages",
@@ -157,7 +159,8 @@
           "activite.growth",
           "activite.unemployment_rate",
           "activite.real_output",
-          "activite.employment"
+          "activite.employment",
+          "activite.main_doeuvre_manquante"
         ]
       },
       {
