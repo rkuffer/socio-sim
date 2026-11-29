@@ -74,6 +74,14 @@ PAYS["tchequie"] = {"nom": "Tchéquie", "data": "data/czechia_observed.json", "p
                                   "milliers d'euros": "milliers de couronnes", "d'euros": "de couronnes", "en euros": "en couronnes", "euros": "couronnes", "Md€": "Md Kč", "k€": "k Kč", "€": " Kč"},
                     "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
                     "activite_partielle": {2020: 0.15, 2021: 0.03}}
+# Hongrie, en forints. Tout est posé, ordres de grandeur non relus dans une source : 90 Md Ft d'indemnités
+# de chômage, 50 % de la dette publique détenue à l'étranger (une large part en devises à l'époque), position
+# extérieure nette de −19 000 Md Ft en 2005 ; chômage partiel de 0,05 puis 0,01 million d'équivalents temps plein.
+PAYS["hongrie"] = {"nom": "Hongrie", "data": "data/hungary_observed.json", "posé": {2005: (90.0, 0.50, -19000.0)}, "emploi_2025": None,
+                   "tournures": {"La France": "La Hongrie", "la France": "la Hongrie", "en France": "en Hongrie", "euros courants": "forints courants", "milliards d'euros": "milliards de forints",
+                                 "milliers d'euros": "milliers de forints", "d'euros": "de forints", "en euros": "en forints", "euros": "forints", "Md€": "Md Ft", "k€": "k Ft", "€": " Ft"},
+                   "sources": {"SRC_NA": "Eurostat", "SRC_PUB": "Eurostat", "SRC_RATE": "Eurostat, moyenne annuelle", "SRC_ALL": "d'Eurostat et de la Banque mondiale", "SRC_SAVING": "observé cette année-là (Eurostat, taux d'épargne brut)"},
+                   "activite_partielle": {2020: 0.05, 2021: 0.01}}
 for pays in PAYS.values():   # les blocs sont écrits pour la France : ce qu'il faut y lire à la place
     if pays["nom"] != "France": pays.setdefault("tournures", {"La France": "L'" + pays["nom"], "la France": "l'" + pays["nom"], "en France": "en " + pays["nom"]})
 args = sys.argv[1:]

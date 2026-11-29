@@ -5,7 +5,8 @@
     "riksbank": "https://www.riksbank.se/en-gb/monetary-policy/the-inflation-target/history-of-the-inflation-target/ — 2 % depuis 1995 (IPC, puis IPCF en 2017, même niveau).",
     "nbp": "https://nbp.pl/wp-content/uploads/2022/10/implementation2005.pdf — 2,5 % ± 1 point depuis 2004.",
     "cnb": "https://www.cnb.cz/en/monetary-policy/inflation-target/history-of-cnbs-inflation-targets/index.html — bande 3–5 % en 2002 déclinant vers 2–4 % fin 2005, cible ponctuelle 3 % dès janvier 2006, 2 % dès janvier 2010 ; on inscrit le milieu de bande avant 2006.",
-    "hicp": "Eurostat prc_hicp_aind, unit=RCH_A_AVG, coicop=CP00, par pays (taux annuels moyens)."
+    "hicp": "Eurostat prc_hicp_aind, unit=RCH_A_AVG, coicop=CP00, par pays (taux annuels moyens).",
+    "mnb": "https://mnb.hu/en/monetary-policy/monetary-policy-framework/inflation-targeting — cibles annuelles de décembre jusqu'en 2006 (déc. 2005 : 4 %, déc. 2006 : 3,5 %), cible continue de 3 % depuis janvier 2007 (annoncée le 22 août 2005) ; 2,5 % à partir de 2028, hors période."
   },
   "pose": "La lecture de « below, but close to, 2% » comme 1,9 % est une interprétation posée, pas un chiffre annoncé.",
   "targets": {
@@ -86,6 +87,20 @@
         "from": 2010,
         "value": 2.0
       }
+    ],
+    "hongrie": [
+      {
+        "from": 2005,
+        "value": 4.0
+      },
+      {
+        "from": 2006,
+        "value": 3.5
+      },
+      {
+        "from": 2007,
+        "value": 3.0
+      }
     ]
   },
   "hicp": {
@@ -149,6 +164,14 @@
       "2003": -0.1,
       "2004": 2.6,
       "2005": 1.6
+    },
+    "hongrie": {
+      "2000": 10.0,
+      "2001": 9.1,
+      "2002": 5.2,
+      "2003": 4.7,
+      "2004": 6.8,
+      "2005": 3.5
     }
   }
 }
