@@ -1,0 +1,211 @@
+{
+  "name": "entreprises_partage",
+  "label": "Entreprises, part investie et partage de l'excédent",
+  "doc": "Ce que les entreprises investissent et comment elles le financent. L'investissement est une part du PIB attendu : la part de l'an passé, qui revient lentement vers une part visée. Cette part visée dépend du coût de l'argent : elle baisse quand emprunter coûte plus cher que la croissance récente ne rapporte, et monte dans le cas inverse. Ce qu'elles gardent n'est plus une part du PIB posée d'avance : c'est l'excédent de la production, moins ce qui est distribué aux ménages, moins les impôts qu'elles paient.",
+  "headline": "investment",
+  "inputs": {
+    "output_0": {
+      "doc": "PIB de 2025"
+    },
+    "last_output": {
+      "doc": "PIB de l'année précédente"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "market_rate": {
+      "doc": "Taux des nouveaux emprunts"
+    },
+    "base_rate_0": {
+      "doc": "Taux d'intérêt de marché en 2025"
+    },
+    "output": {
+      "doc": "PIB"
+    },
+    "inflation": {
+      "doc": "Hausse des prix"
+    },
+    "gross_surplus": {
+      "doc": "Excédent brut et revenu mixte"
+    },
+    "firm_taxes": {
+      "doc": "Impôts sur les entreprises"
+    }
+  },
+  "outputs": [
+    "distributed",
+    "firm_debt",
+    "investment",
+    "retained"
+  ],
+  "params": {
+    "firm_debt_0": {
+      "value": 10793.3,
+      "status": "calibrated",
+      "label": "Créances des ménages sur les entreprises fin 2025",
+      "doc": "Tout ce que les ménages possèdent à travers les entreprises : actions, parts, prêts faits par leurs banques, et la valeur de leurs logements, que le modèle range avec le capital productif. Le montant est déduit, pas mesuré : il est choisi pour que le patrimoine des ménages reste stable par rapport à leur revenu quand tout croît au même rythme.",
+      "unit": "Md€",
+      "min": 5000,
+      "max": 16000
+    },
+    "usual_share": {
+      "value": 0.18,
+      "min": 0.1,
+      "max": 0.3,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part investie de référence",
+      "doc": "La part du PIB investie quand emprunter coûte exactement ce que la croissance rapporte. Posée à 18 %, la même pour tous les pays : ce n'est pas une moyenne propre au pays."
+    },
+    "investment_share_0": {
+      "value": 0.18,
+      "min": 0.05,
+      "max": 0.35,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part investie héritée au départ",
+      "doc": "La part investie dont les entreprises héritent la première année. Elle est choisie pour que l'investissement de cette année-là soit celui des comptes."
+    },
+    "share_return": {
+      "value": 0.25,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Retour vers la part habituelle",
+      "doc": "Chaque année, la part investie fait ce chemin vers la part habituelle. À 0,25, un écart se résorbe en quatre ans environ ; à 0, la part de l'an passé est reconduite ; à 1, on investit toujours la part habituelle. La valeur est posée, pas réglée."
+    },
+    "capital_ratio": {
+      "value": 3.608,
+      "status": "calibrated",
+      "label": "Capital nécessaire par euro produit",
+      "doc": "Combien d'euros d'équipements, de bâtiments, de logements et de logiciels il faut pour produire un euro par an. À 3,6, produire 100 demande 360 de capital. Ordre de grandeur déduit du patrimoine des ménages.",
+      "unit": "ans",
+      "min": 2,
+      "max": 5
+    },
+    "depreciation": {
+      "value": 0.0235,
+      "status": "calibrated",
+      "label": "Usure du capital",
+      "doc": "La part du capital qui s'use ou se périme chaque année et qu'il faut remplacer. Elle est faible parce que le capital compte ici beaucoup de logements, qui durent longtemps.",
+      "unit": "/an",
+      "min": 0.005,
+      "max": 0.08
+    },
+    "gap_effect": {
+      "value": 3,
+      "min": 0,
+      "max": 12,
+      "status": "hypothesis",
+      "unit": "par point d'écart",
+      "label": "Effet de l'écart entre taux et croissance",
+      "doc": "De combien la part visée de l'investissement baisse, en proportion, quand le taux des emprunts dépasse d'un point de plus la croissance attendue (par rapport à leur écart de départ). Emprunter à 5 % quand on attend 1 % de croissance décourage d'investir ; emprunter à 0 % quand on attend 4 % y pousse."
+    },
+    "rate_growth_gap_0": {
+      "value": 0,
+      "status": "calibrated",
+      "unit": "par an",
+      "label": "Écart de référence entre taux et croissance",
+      "doc": "L'écart entre le taux des emprunts et la croissance pour lequel la part visée est la part de référence. À 0 : la référence est « taux = croissance »."
+    },
+    "felt_growth_0": {
+      "value": 0.027,
+      "status": "calibrated",
+      "unit": "par an",
+      "label": "Croissance ressentie au départ",
+      "doc": "La croissance du PIB, prix compris, des années qui mènent au départ."
+    },
+    "growth_memory": {
+      "value": 2,
+      "min": 1,
+      "max": 10,
+      "status": "hypothesis",
+      "unit": "années",
+      "label": "Mémoire de la croissance ressentie",
+      "doc": "Sur combien d'années les entreprises lissent la croissance qu'elles viennent de vivre."
+    },
+    "distributed_share": {
+      "value": 0.6,
+      "min": 0.2,
+      "max": 0.95,
+      "status": "calibrated",
+      "unit": "part de l'excédent",
+      "label": "Part de l'excédent qui va aux ménages",
+      "doc": "La part de l'excédent de la production qui arrive aux ménages : le revenu des indépendants, les loyers, les dividendes et les intérêts qu'ils reçoivent. Le reste est gardé par les entreprises pour financer leurs investissements. Déduit de la première année, puis tenu constant : le modèle ne dit pas pourquoi cette part bougerait."
+    }
+  },
+  "stocks": {
+    "capital": {
+      "init": "capital_ratio * output_0",
+      "delta": "investment - depreciation * capital + inflation * capital",
+      "status": "accounting",
+      "label": "Capital productif",
+      "doc": "Les équipements, bâtiments et logiciels en place, comptés à leur valeur de remplacement. Il n'entre plus dans le calcul de l'investissement : il est tenu à jour pour mémoire.",
+      "unit": "Md€"
+    },
+    "firm_debt": {
+      "init": "firm_debt_0",
+      "delta": "investment - retained",
+      "status": "accounting",
+      "label": "Créances des ménages sur les entreprises",
+      "doc": "Ce que les ménages possèdent à travers les entreprises et leurs logements. Elles augmentent chaque année de la part de l'investissement que les entreprises ne financent pas elles-mêmes.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "firms"
+    },
+    "investment_share": {
+      "init": "investment_share_0",
+      "delta": "investment / output - investment_share",
+      "status": "accounting",
+      "unit": "part du PIB",
+      "label": "Part investie l'an passé",
+      "doc": "Simple mémoire : la part du PIB investie l'année précédente."
+    },
+    "felt_growth": {
+      "init": "felt_growth_0",
+      "delta": "(output / last_output - 1 - felt_growth) / growth_memory",
+      "status": "hypothesis",
+      "unit": "par an",
+      "label": "Croissance ressentie",
+      "doc": "La croissance du PIB, prix compris, que les entreprises viennent de vivre, lissée sur quelques années. Ce n'est pas une prévision : c'est ce qu'elles ont vu."
+    }
+  },
+  "vars": {
+    "expected_output": {
+      "expr": "last_output * (1 + growth_expectation)",
+      "status": "hypothesis",
+      "label": "Production attendue par les entreprises",
+      "doc": "Ce que les entreprises pensent vendre cette année : la production de l'an dernier, augmentée de la croissance habituelle.",
+      "unit": "Md€/an"
+    },
+    "investment": {
+      "expr": "(investment_share + share_return * (target_share - investment_share)) * expected_output",
+      "status": "hypothesis",
+      "label": "Investissement privé",
+      "doc": "Ce que les entreprises et les ménages (logement) investissent : la part du PIB investie l'an passé, ramenée un peu vers la part visée, appliquée au PIB attendu.",
+      "unit": "Md€/an"
+    },
+    "retained": {
+      "expr": "gross_surplus - distributed - firm_taxes",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Revenus gardés par les entreprises",
+      "doc": "Ce que les entreprises conservent après avoir distribué une partie de l'excédent et payé leurs impôts. C'est ce qu'elles peuvent investir sans emprunter."
+    },
+    "target_share": {
+      "expr": "usual_share * (1 - gap_effect * (market_rate - felt_growth - rate_growth_gap_0))",
+      "status": "hypothesis",
+      "unit": "part du PIB",
+      "label": "Part visée de l'investissement",
+      "doc": "La part habituelle, corrigée du coût de l'argent : plus le taux des emprunts dépasse la croissance que les entreprises viennent de vivre, plus elle est basse."
+    },
+    "distributed": {
+      "expr": "distributed_share * gross_surplus",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Excédent distribué aux ménages",
+      "doc": "Ce que l'excédent de la production verse aux ménages : revenu des indépendants, loyers, dividendes, intérêts."
+    }
+  }
+}

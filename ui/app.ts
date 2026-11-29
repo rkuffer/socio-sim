@@ -58,13 +58,19 @@ import blockEntreprisesPart from "../models/blocks/france/entreprises_part.json"
 import blockEntreprisesEcart from "../models/blocks/france/entreprises_ecart.json";
 import blockActiviteEmploi from "../models/blocks/france/activite_emploi.json";
 import blockMenagesPrix from "../models/blocks/france/menages_prix.json";
+import blockActivitePartage from "../models/blocks/france/activite_partage.json";
+import blockEtatAssiettes from "../models/blocks/france/etat_assiettes.json";
+import blockEntreprisesPartage from "../models/blocks/france/entreprises_partage.json";
+import blockMenagesPartage from "../models/blocks/france/menages_partage.json";
+import blockEntreprisesLogement from "../models/blocks/france/entreprises_logement.json";
+import blockMenagesLogement from "../models/blocks/france/menages_logement.json";
 import retraitesJson from "../models/retraites.json";
 import villageJson from "../models/village.json";
 import climatJson from "../models/climat.json";
 
 /** Les blocs dont certains modèles sont faits, rangés sous le chemin par lequel un modèle les cite. */
 const BLOCKS = Object.fromEntries(
-  Object.entries({ activite: blockActivite, menages: blockMenages, entreprises: blockEntreprises, etat: blockEtat, dette: blockDette, exterieur: blockExterieur, activite_offre: blockActiviteOffre, exterieur_offre: blockExterieurOffre, entreprises_capital: blockEntreprisesCapital, entreprises_part: blockEntreprisesPart, entreprises_ecart: blockEntreprisesEcart, activite_emploi: blockActiviteEmploi, menages_prix: blockMenagesPrix })
+  Object.entries({ activite: blockActivite, menages: blockMenages, entreprises: blockEntreprises, etat: blockEtat, dette: blockDette, exterieur: blockExterieur, activite_offre: blockActiviteOffre, exterieur_offre: blockExterieurOffre, entreprises_capital: blockEntreprisesCapital, entreprises_part: blockEntreprisesPart, entreprises_ecart: blockEntreprisesEcart, activite_emploi: blockActiviteEmploi, menages_prix: blockMenagesPrix, activite_partage: blockActivitePartage, etat_assiettes: blockEtatAssiettes, entreprises_partage: blockEntreprisesPartage, menages_partage: blockMenagesPartage, entreprises_logement: blockEntreprisesLogement, menages_logement: blockMenagesLogement })
     .map(([name, block]) => [`blocks/france/${name}`, block as unknown as BlockSpec]));
 
 /** Les modèles proposés, du plus simple au plus riche. L'interface ne sait rien de leur sujet. */

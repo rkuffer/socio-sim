@@ -362,7 +362,7 @@ SPLIT = os.environ.get("SPLIT") == "1"
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=20 if SPLIT else 19, data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=21 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -385,7 +385,7 @@ mods = supply["modules"]
 # Emploi progressif : il ne comble dans l'année que la moitié de l'écart avec l'emploi qu'il faudrait pour produire,
 # et la productivité que les entreprises tiennent pour normale se rapproche lentement de ce qu'elles constatent.
 # Les deux valeurs sont posées, les mêmes partout ; jugée sur son erreur propre, la formule fait mieux dans les trois cas.
-mods["activite"]["use"] = "blocks/france/activite_emploi"
+mods["activite"]["use"] = "blocks/france/activite_emploi"   # remplacé par activite_partage plus bas si PARTAGE
 mods["activite"]["with"].update(employment_speed=0.5, productivity_drift=0.1)
 # Les prix étrangers passent dans les prix intérieurs avec un an de retard (constaté en 2022-2023).
 mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r4(PM[START] / 100), expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
@@ -451,8 +451,81 @@ if os.path.exists(fitted):
     for module, names in ref.get("calibrated", {}).items():
         for name in names: mods[module]["with"][name] = ref["modules"][module]["with"][name]
     supply["calibrated"] = ref.get("calibrated", {})
+# ---------------------------------------------------------------- partage du revenu et impôts par assiette
+# Niveau 1 et 2 du régime convenu avec Rodolphe (2026-11-29) : la comptabilité et les structures d'abord.
+# Le PIB se partage en salaires, excédent et impôts sur la production (identité, vérifiée dans les onze cas) ;
+# chaque prélèvement porte sur l'assiette que la loi lui donne, et c'est le secteur qui le doit qui le paie.
+# Tout est mesuré (data/income_split.json) sauf la part de l'excédent distribuée aux ménages, déduite de
+# la première année, et les autres recettes, résidu du total observé.
+PARTAGE = os.environ.get("PARTAGE", "1") == "1"
+if PARTAGE:
+    SPL = json.load(open("data/income_split.json"))["pays"][KEY]
+    def spl(name, y):
+        d = SPL[name]
+        return d[str(y)] if str(y) in d else d[str(max(int(k) for k in d))]
+    w0, npt0, sub0 = spl("wage_share", START), spl("net_production_tax_share", START), spl("subsidy_share", START)
+    cot0, hh0, ft0 = spl("contribution_rate", START), spl("household_income_tax_share", START), spl("firm_tax_share", START)
+    oth0 = spl("other_revenue_share", START)
+    wages0, npt_bn = w0 * Y, npt0 * Y
+    surplus0 = Y - wages0 - npt_bn
+    # Les subventions aux producteurs sortent des prestations : elles étaient versées aux ménages jusqu'ici.
+    hh_taxes0 = cot0 * wages0 + hh0 * Y + oth0 * Y
+    income0 = YD + hh_taxes0 - (TR - sub0 * Y) - INT[START] * (1 - FOREIGN)
+    dist0 = (income0 - wages0) / surplus0
+    mods["activite"]["use"] = "blocks/france/activite_partage"
+    mods["activite"]["with"].update(
+        wage_share=P(r4(w0), "Part des salaires dans le PIB en 2010", "La part du PIB versée aux salariés en 2010, cotisations patronales comprises. Source : SRC_INCOME."),
+        net_production_tax_share=P(r4(npt0), "Part des impôts sur la production en 2010", "Les impôts sur la production et les importations de 2010, nets des subventions, en part du PIB. Source : SRC_INCOME."),
+        wages=SEEN({y: spl("wage_share", y) * GDP[y] for y in YEARS}, "Déduit : la part des salaires observée appliquée au PIB observé. Source de la part : SRC_INCOME."))
+    mods["etat"]["use"] = "blocks/france/etat_assiettes"
+    mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "wages": "activite.wages", "gross_surplus": "activite.gross_surplus",
+                              "household_income": "menages.household_income", "net_production_taxes": "activite.net_production_taxes"}
+    del mods["etat"]["with"]["tax_share"]
+    mods["etat"]["with"].update(
+        contribution_rate={"value": r4(cot0), "from": START + 1}, household_income_tax_rate={"value": r4(hh0 * Y / income0), "from": START + 1},
+        firm_tax_rate={"value": r4(ft0 * Y / surplus0), "from": START + 1}, other_revenue_rate={"value": r4(oth0), "from": START + 1},
+        subsidy_share={"value": r4(sub0), "from": START + 1})
+    mods["entreprises"]["use"] = "blocks/france/entreprises_partage"
+    mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "gross_surplus": "activite.gross_surplus", "firm_taxes": "etat.firm_taxes"}
+    del mods["entreprises"]["with"]["retained_share"]
+    del mods["entreprises"]["with"]["retained"]
+    mods["entreprises"]["with"]["distributed_share"] = P(round(dist0, 5), "Part de l'excédent qui va aux ménages en 2010",
+        "Déduit : ce qu'il faut pour que le revenu des ménages de 2010 soit celui qu'on tire de la consommation et du taux d'épargne observés.")
+    mods["menages"]["use"] = "blocks/france/menages_partage"
+    mods["menages"]["inputs"] = {**{k: v for k, v in mods["menages"]["inputs"].items() if k not in ("output", "retained", "taxes")},
+                                 "wages": "activite.wages", "distributed": "entreprises.distributed", "household_taxes": "etat.household_taxes"}
+    HH_INCOME = {y: C[y] / (1 - SAVING[y] / 100) + spl("contribution_rate", y) * spl("wage_share", y) * GDP[y]
+                 + (spl("household_income_tax_share", y) + spl("other_revenue_share", y)) * GDP[y]
+                 - (TRANSFERS[y] - spl("subsidy_share", y) * GDP[y]) - INT[y] * (1 - FOREIGN) for y in YEARS if y in SAVING}
+    mods["menages"]["with"]["household_income"] = SEEN(HH_INCOME, "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés, une fois retirés les prélèvements et les prestations observés.")
+    # Les conditions réelles donnent désormais les cinq taux à la place du taux de prélèvement unique, et la part des
+    # salaires. Appelé à la fin, une fois les parts budgétaires reprises et les événements de « cadre » construits.
+    def partage_events():
+      for sc in ("reel", "cadre"):
+        for e in supply["scenarios"][sc]["events"]:
+            y = e["at"]
+            e["set"].pop("etat.tax_share", None)
+            e["set"].pop("entreprises.retained_share", None)
+            e["set"].update({"activite.wage_share": r4(spl("wage_share", y)), "activite.net_production_tax_share": r4(spl("net_production_tax_share", y)),
+                             "etat.contribution_rate": r4(spl("contribution_rate", y)), "etat.subsidy_share": r4(spl("subsidy_share", y)),
+                             "etat.household_income_tax_rate": r4(spl("household_income_tax_share", y) * GDP[y] / HH_INCOME[y]) if y in HH_INCOME else r4(hh0 * Y / income0),
+                             "etat.firm_tax_rate": r4(spl("firm_tax_share", y) * GDP[y] / (GDP[y] * (1 - spl("wage_share", y) - spl("net_production_tax_share", y)))),
+                             "etat.other_revenue_rate": r4(spl("other_revenue_share", y))})
+            # Les prestations ne portent plus les subventions aux producteurs.
+            if "etat.transfer_share" in e["set"]:
+                e["set"]["etat.transfer_share"] = r4(e["set"]["etat.transfer_share"] - spl("subsidy_share", y) * GDP[y] / pot[y])
+    mods["etat"]["with"]["transfer_share"] = {"value": r4(transfer_share[START] - sub0 * Y / pot[START]), "from": START + 1}
+    # Le revenu des ménages n'est pas « donnable » : c'est les salaires plus l'excédent distribué, et le donner
+    # ferait recevoir aux ménages autre chose que ce que les entreprises versent — les comptes s'en aperçoivent.
+    # Ses points observés restent affichés : c'est un contrôle libre de plus.
+    supply["view"]["indicators"].append({"label": "Partage du revenu et prélèvements",
+        "items": ["activite.wages", "menages.household_income", "etat.social_contributions", "etat.firm_taxes"]})
+    supply["view"]["levers"] = ["etat.contribution_rate", "etat.household_income_tax_rate", "etat.firm_tax_rate", "activite.wage_share"] + supply["view"]["levers"]
+    print(dict(wage_share=r4(w0), surplus_share=r4(surplus0 / Y), distributed_share=round(dist0, 4),
+               income_share=r4(income0 / Y), hh_tax_rate=r4(hh0 * Y / income0), firm_tax_rate=r4(ft0 * Y / surplus0)))
+
 # Ménages attentifs aux prix : quand les prix viennent d'accélérer, ils comptent que leurs revenus suivront.
-mods["menages"]["use"] = "blocks/france/menages_prix"
+if not PARTAGE: mods["menages"]["use"] = "blocks/france/menages_prix"
 mods["menages"]["inputs"] = {**mods["menages"].get("inputs", {}), "inflation": "activite.inflation"}
 # Les logements des ménages entrent dans leur patrimoine : la part du revenu consommée est recalée pour que la
 # première année ne bouge pas.
@@ -464,12 +537,13 @@ mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=B
 # Cadré par les faits : les mêmes conditions que « Conditions réelles », avant le recalage des parts budgétaires
 # (les budgets y sont donnés directement en euros).
 supply["scenarios"]["cadre"]["events"] = [
-    {"at": e["at"], "set": {**e["set"], **({"entreprises.retained_share": round(RETAINED_SHARE[e["at"]], 5)} if e["at"] in RETAINED_SHARE else {})}} for e in supply["scenarios"]["reel"]["events"]]
+    {"at": e["at"], "set": {**e["set"], **({"entreprises.retained_share": round(RETAINED_SHARE[e["at"]], 5)} if e["at"] in RETAINED_SHARE and not PARTAGE else {})}} for e in supply["scenarios"]["reel"]["events"]]
 if os.path.exists(path):
     kept = json.load(open(path))
     if "budget_shares" in kept:
         supply["budget_shares"] = kept["budget_shares"]
         for e in supply["scenarios"]["reel"]["events"]: e["set"].update(kept["budget_shares"][str(e["at"])])
+if PARTAGE: partage_events()
 open(path, "w").write(json.dumps(dated(rebound(supply)), ensure_ascii=False, indent=2).replace("FIT_FROM", "2010") + "\n")
 print(dict(Y=round(Y, 1), I=round(I, 1), G=round(G, 1), TR=round(TR, 1), YD=round(YD, 1), R=round(R, 1), wealth=round(wealth), firm_debt=round(firm_debt), c_y=r4(c_y), kappa=round(kappa, 3), dep=r4(dep), E0=round(E0, 2), b0=round(b0, 2)))
 print(dict(nominal=r4(nominal), inflation=r4(inflation), labor=r4(labor), productivity=r4(productivity), world=r4(world)))

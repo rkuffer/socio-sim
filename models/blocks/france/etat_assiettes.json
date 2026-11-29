@@ -1,0 +1,271 @@
+{
+  "name": "etat_assiettes",
+  "label": "État, impôts par assiette",
+  "doc": "Ce que l'État, les collectivités et la Sécurité sociale dépensent et prélèvent. Les trois leviers budgétaires sont ici, ainsi que le déficit qui en résulte. Les prélèvements ne sont plus un bloc unique : chacun porte sur l'assiette que lui donne la loi (les salaires pour les cotisations, le revenu des ménages pour l'impôt sur le revenu, l'excédent pour l'impôt sur les sociétés, la production pour la TVA), et c'est le secteur qui le doit qui le paie.",
+  "headline": "deficit_ratio",
+  "inputs": {
+    "potential": {
+      "doc": "PIB potentiel"
+    },
+    "productivity_growth": {
+      "doc": "Gains de productivité"
+    },
+    "inflation": {
+      "doc": "Inflation"
+    },
+    "unemployed": {
+      "doc": "Chômeurs"
+    },
+    "output": {
+      "doc": "PIB"
+    },
+    "interest": {
+      "doc": "Intérêts de la dette publique"
+    },
+    "wages": {
+      "doc": "Salaires versés"
+    },
+    "gross_surplus": {
+      "doc": "Excédent brut et revenu mixte"
+    },
+    "household_income": {
+      "doc": "Revenus versés aux ménages"
+    },
+    "net_production_taxes": {
+      "doc": "Impôts sur la production, nets des subventions"
+    }
+  },
+  "outputs": [
+    "deficit",
+    "firm_taxes",
+    "household_taxes",
+    "production_taxes",
+    "public_spending",
+    "social_contributions",
+    "subsidies",
+    "taxes",
+    "transfers"
+  ],
+  "params": {
+    "spending_share": {
+      "value": 0.2824,
+      "status": "policy",
+      "label": "Dépenses publiques de fonctionnement et d'investissement",
+      "doc": "Ce que les administrations dépensent pour fonctionner et investir : salaires des agents, achats, équipements. Exprimé en part du PIB potentiel, soit environ 28 %. C'est le premier levier budgétaire. Il s'applique à partir de 2026.",
+      "unit": "part du PIB potentiel",
+      "min": 0.2,
+      "max": 0.36,
+      "from": 2026
+    },
+    "transfer_share": {
+      "value": 0.2547,
+      "status": "policy",
+      "label": "Prestations et transferts",
+      "doc": "Ce que les administrations reversent aux ménages : retraites, remboursements de santé, allocations, hors indemnités de chômage. Exprimé en part du PIB potentiel, soit environ 25 %. C'est le deuxième levier. Il s'applique à partir de 2026.",
+      "unit": "part du PIB potentiel",
+      "min": 0.15,
+      "max": 0.35,
+      "from": 2026
+    },
+    "benefit_0": {
+      "value": 15.72,
+      "status": "calibrated",
+      "label": "Indemnité moyenne par chômeur en 2025",
+      "doc": "Ce que coûte un chômeur en indemnités par an, en milliers d'euros, tous chômeurs confondus. Ordre de grandeur posé. Il fait monter automatiquement les dépenses quand le chômage monte.",
+      "unit": "k€/an",
+      "min": 0,
+      "max": 40
+    },
+    "contribution_rate": {
+      "value": 0.348,
+      "min": 0,
+      "max": 0.6,
+      "status": "policy",
+      "unit": "part des salaires",
+      "label": "Taux de cotisations sociales",
+      "doc": "Ce que les cotisations sociales prélèvent sur la masse salariale. Mesuré, et très différent selon les pays : 35 % en France, 8 % en Suède, qui finance sa protection sociale par l'impôt sur le revenu. Baisser ce taux laisse d'abord plus de revenu aux ménages ; que les salaires s'ajustent ensuite est une hypothèse que le modèle ne tranche pas (la part des salaires est un réglage à part)."
+    },
+    "household_income_tax_rate": {
+      "value": 0.12,
+      "min": 0,
+      "max": 0.4,
+      "status": "policy",
+      "unit": "part du revenu",
+      "label": "Taux d'imposition du revenu des ménages",
+      "doc": "Ce que l'impôt sur le revenu et sur le patrimoine prélève sur les revenus que les ménages reçoivent. Mesuré sur ce que les ménages paient effectivement dans les comptes de secteur. Le modèle ne connaît qu'un taux moyen : il ne sait rien de la progressivité, qui demanderait des tranches de revenu."
+    },
+    "firm_tax_rate": {
+      "value": 0.076,
+      "min": 0,
+      "max": 0.3,
+      "status": "policy",
+      "unit": "part de l'excédent",
+      "label": "Taux d'imposition de l'excédent des entreprises",
+      "doc": "Ce que l'impôt sur les sociétés et les impôts sur le capital prélèvent sur l'excédent brut. Déduit : c'est ce que l'État reçoit au titre des impôts sur le revenu et le patrimoine, moins ce que les ménages paient."
+    },
+    "other_revenue_rate": {
+      "value": 0.063,
+      "min": 0,
+      "max": 0.2,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Autres recettes publiques",
+      "doc": "Tout ce que l'État encaisse qui n'est pas un impôt sur la production, un impôt sur le revenu ou une cotisation : revenus de son patrimoine, ventes de services, redevances. Déduit du total des recettes observées ; le modèle les fait payer par les ménages, par simplification."
+    },
+    "subsidy_share": {
+      "value": 0.021,
+      "min": 0,
+      "max": 0.1,
+      "status": "policy",
+      "unit": "part du PIB",
+      "label": "Subventions aux producteurs",
+      "doc": "Ce que l'État verse aux producteurs pour abaisser leurs coûts ou leurs prix. Mesuré comme l'écart entre les impôts sur la production qu'il encaisse et les impôts nets qui entrent dans le partage du PIB."
+    }
+  },
+  "stocks": {
+    "benefit_rate": {
+      "unit": "k€/an",
+      "status": "accounting",
+      "label": "Indemnité moyenne par chômeur",
+      "doc": "Ce que coûte un chômeur en indemnités dans l'année, en milliers d'euros. Elle part de sa valeur de départ et suit ensuite les salaires : gains de productivité et hausse des prix.",
+      "init": "benefit_0",
+      "delta": "benefit_rate * (productivity_growth + inflation)"
+    }
+  },
+  "vars": {
+    "public_spending": {
+      "expr": "spending_share * potential",
+      "status": "policy",
+      "label": "Dépenses publiques de fonctionnement et d'investissement",
+      "doc": "Ce que les administrations dépensent dans l'année pour fonctionner et investir. Réglé sur le PIB potentiel, donc insensible aux à-coups de l'activité.",
+      "unit": "Md€/an"
+    },
+    "benefits": {
+      "expr": "benefit_rate * unemployed",
+      "status": "accounting",
+      "label": "Indemnités de chômage",
+      "doc": "Ce que l'État verse aux chômeurs. Elles montent toutes seules quand le chômage monte : c'est un amortisseur automatique.",
+      "unit": "Md€/an"
+    },
+    "transfers": {
+      "expr": "transfer_share * potential + benefits",
+      "status": "policy",
+      "label": "Prestations versées aux ménages",
+      "doc": "Retraites, santé, allocations et indemnités de chômage.",
+      "unit": "Md€/an"
+    },
+    "taxes": {
+      "expr": "household_taxes + firm_taxes + production_taxes",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Recettes publiques",
+      "doc": "Tout ce que l'État encaisse."
+    },
+    "deficit": {
+      "expr": "public_spending + transfers + subsidies + interest - taxes",
+      "status": "accounting",
+      "label": "Déficit public",
+      "doc": "Ce que les administrations dépensent en plus de ce qu'elles encaissent. Il s'ajoute chaque année à la dette.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "deficit_ratio": {
+      "expr": "deficit / output",
+      "status": "accounting",
+      "label": "Déficit public en part du PIB",
+      "doc": "Le déficit comparé à la richesse produite. Les règles européennes fixent le repère à 0,03, soit 3 %.",
+      "unit": "part du PIB",
+      "better": "lower",
+      "threshold": 0.03
+    },
+    "primary_ratio": {
+      "expr": "(deficit - interest) / output",
+      "status": "accounting",
+      "label": "Déficit hors intérêts",
+      "doc": "Le déficit qu'il resterait si la dette ne coûtait rien. C'est la partie sur laquelle la politique budgétaire a prise directement.",
+      "unit": "part du PIB",
+      "better": "lower"
+    },
+    "social_contributions": {
+      "expr": "contribution_rate * wages",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Cotisations sociales",
+      "doc": "Ce que les cotisations prélèvent sur la masse salariale."
+    },
+    "household_income_tax": {
+      "expr": "household_income_tax_rate * household_income",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Impôts sur le revenu des ménages",
+      "doc": "Ce que les ménages versent au titre de l'impôt sur le revenu et sur le patrimoine."
+    },
+    "firm_taxes": {
+      "expr": "firm_tax_rate * gross_surplus",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Impôts sur les entreprises",
+      "doc": "Ce que les entreprises versent sur leur excédent : impôt sur les sociétés et impôts sur le capital."
+    },
+    "subsidies": {
+      "expr": "subsidy_share * output",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Subventions versées aux producteurs",
+      "doc": "Ce que l'État reverse aux producteurs."
+    },
+    "production_taxes": {
+      "expr": "net_production_taxes + subsidies",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Impôts encaissés sur la production",
+      "doc": "Ce que l'État encaisse sur la production avant d'en reverser une partie en subventions."
+    },
+    "other_revenue": {
+      "expr": "other_revenue_rate * output",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Autres recettes",
+      "doc": "Les recettes publiques qui ne sont pas des prélèvements sur la production, le revenu ou les salaires."
+    },
+    "household_taxes": {
+      "expr": "social_contributions + household_income_tax + other_revenue",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Prélèvements payés par les ménages",
+      "doc": "Ce que les ménages versent à l'État : cotisations, impôt sur le revenu, et les autres recettes que le modèle leur impute."
+    }
+  },
+  "flows": [
+    {
+      "from": "state",
+      "to": "firms",
+      "value": "public_spending",
+      "label": "Dépenses publiques"
+    },
+    {
+      "from": "state",
+      "to": "firms",
+      "value": "subsidies",
+      "label": "Subventions aux producteurs"
+    },
+    {
+      "from": "households",
+      "to": "state",
+      "value": "household_taxes",
+      "label": "Prélèvements payés par les ménages"
+    },
+    {
+      "from": "firms",
+      "to": "state",
+      "value": "production_taxes + firm_taxes",
+      "label": "Prélèvements payés par les entreprises"
+    },
+    {
+      "from": "state",
+      "to": "households",
+      "value": "transfers",
+      "label": "Prestations versées aux ménages"
+    }
+  ]
+}

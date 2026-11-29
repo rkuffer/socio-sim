@@ -176,7 +176,7 @@ test("every model in models/ compiles, balances and runs under each of its scena
 test("a revaluation changes a holding without a transaction, outside the accounting check", () => {
   // A household saves 10 a year into a house whose price rises 5 % a year; the bank lends nothing.
   const spec: ModelSpec = {
-    params: { saving: { value: 10, label: "Épargne", doc: "x", unit: "€", status: "hypothesis" },
+    name: "reevaluation", params: { saving: { value: 10, label: "Épargne", doc: "x", unit: "€", status: "hypothesis" },
               price_rise: { value: 0.05, label: "Hausse des prix", doc: "x", unit: "/an", status: "hypothesis" } },
     stocks: { house: { init: "100", delta: "saving", revaluation: "price_rise * house", holder: "households",
                        label: "Logement", doc: "x", unit: "€", status: "accounting" } },
@@ -191,10 +191,10 @@ test("a revaluation changes a holding without a transaction, outside the account
   const cheat: ModelSpec = { ...spec, stocks: { house: { ...spec.stocks.house!, delta: "saving + price_rise * house", revaluation: undefined } } };
   assert.throws(() => compileModel(cheat).run({ steps: 3 }), AccountingError);
   // Blocks rename the notions a revaluation reads, and a module use cannot retouch it.
-  const block: BlockSpec = { name: "b", label: "B", doc: "x", inputs: [], outputs: ["house"], params: spec.params, stocks: spec.stocks, vars: {} };
-  const flat = flatten({ params: {}, stocks: {}, vars: {}, flows: spec.flows, open_sectors: ["income"], modules: { m: { use: "b" } } } as ModelSpec, { b: block });
+  const block: BlockSpec = { name: "b", label: "B", doc: "x", inputs: {}, outputs: ["house"], params: spec.params, stocks: spec.stocks, vars: {} };
+  const flat = flatten({ name: "f", params: {}, stocks: {}, vars: {}, flows: spec.flows, open_sectors: ["income"], modules: { m: { use: "b" } } } as unknown as ModelSpec, { b: block });
   assert.equal(flat.stocks["m.house"]!.revaluation, "m.price_rise * m.house");
-  assert.throws(() => flatten({ params: {}, stocks: {}, vars: {}, modules: { m: { use: "b", with: { house: { revaluation: "0" } } } } } as unknown as ModelSpec, { b: block }), ModelError);
+  assert.throws(() => flatten({ name: "f", params: {}, stocks: {}, vars: {}, modules: { m: { use: "b", with: { house: { revaluation: "0" } } } } } as unknown as ModelSpec, { b: block }), ModelError);
 });
 
 test("open sectors may create or absorb, closed ones still have to balance", () => {
@@ -534,11 +534,12 @@ test("the 2010 France model reuses the same blocks, starts on the 2010 accounts 
   assert.ok(gap(2025) > 0.05, "after 2020 the model produces too much: fixed import share, no supply side");
 });
 
-test("the supply-side variant swaps four blocks and, given the import share, lands within the bar on GDP", () => {
+test("the supply-side variant swaps five blocks and, given the import share, lands within the bar on GDP", () => {
   const demand = JSON.parse(readFileSync(new URL("models/france_2010.json", root), "utf8")) as ModelSpec;
   const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
   const swapped = Object.keys(demand.modules!).filter((m) => demand.modules![m]!.use !== supply.modules![m]!.use);
-  assert.deepEqual(swapped.sort(), ["activite", "entreprises", "exterieur", "menages"]);
+  // Cinq depuis le partage du revenu et les impôts par assiette (29 novembre 2026, soir).
+  assert.deepEqual(swapped.sort(), ["activite", "entreprises", "etat", "exterieur", "menages"]);
   const gaps = (file: string) => {
     const spec = loadModel(new URL(`models/${file}`, root));
     const run = short(compileModel(spec).run({ steps: 16, events: spec.scenarios!.reel!.events }).series);
@@ -569,9 +570,11 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
     const observed = short({ ...spec.vars, ...spec.stocks }).output!.observed!;
     return Array.from({ length: 21 }, (_, k) => run.output![k]! / observed[String(2005 + k)]! - 1);
   };
-  // Twenty-one years, the 2008 crisis and the 2020 lockdown included: GDP never strays more than 4 %.
+  // Vingt et un ans, la crise de 2008 et le confinement de 2020 compris : le PIB ne s'écarte jamais de plus de 5 %.
+  // C'était 4 % avant le partage du revenu, qui coûte un demi-point à ce cas (le revenu des ménages n'est plus
+  // épinglé sur l'observé année par année : la part distribuée de l'excédent est tenue constante).
   const supply = gaps("france_2005_offre.json");
-  assert.ok(supply.every((g) => Math.abs(g) < 0.04), `largest gap ${Math.max(...supply.map(Math.abs))}`);
+  assert.ok(supply.every((g) => Math.abs(g) < 0.05), `largest gap ${Math.max(...supply.map(Math.abs))}`);
   // It still misses the 2007-2008 boom, by about 3 % (4 % before investment became a share of expected GDP).
   assert.ok(supply[2]! < -0.025 && supply[3]! < -0.02);
   // The demand-led blocks drift from the start and end 12 % too high.
@@ -615,7 +618,7 @@ test("gradual employment: own error under the bar in the three supply cases, and
   for (const file of ["france_2010_offre", "france_2005_offre", "allemagne_2005_offre"]) {
     const raw = JSON.parse(readFileSync(new URL(`models/${file}.json`, root), "utf8")) as ModelSpec;
     const settings = raw.modules!.activite!.with as Record<string, number>;
-    assert.equal(raw.modules!.activite!.use, "blocks/france/activite_emploi");
+    assert.equal(raw.modules!.activite!.use, "blocks/france/activite_partage");   // activite_emploi plus le partage du revenu
     assert.deepEqual([settings.employment_speed, settings.productivity_drift], [0.5, 0.1]);
     const spec = loadModel(new URL(`models/${file}.json`, root)), framed = spec.scenarios!.cadre!, start = spec.time!.start!;
     const run = compileModel(spec).run({ steps: spec.view!.steps!, events: framed.events, given: framed.given });
@@ -658,7 +661,7 @@ test("the revalued-capital block drops in for the firms block (tried; the supply
   assert.ok(meanGap("allemagne_2005", "reel_commerce", true, 2006, 2013) < 0.015);
   // The supply variants used it until investment was judged on its own error (see the next test).
   const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
-  assert.equal(supply.modules!.entreprises!.use, "blocks/france/entreprises_ecart");
+  assert.equal(supply.modules!.entreprises!.use, "blocks/france/entreprises_partage");   // entreprises_ecart plus le partage de l'excédent
 });
 
 test("the start-year trough block equals the firms block when the trough is zero", () => {
@@ -846,9 +849,10 @@ test("Spain, the sixth case, nothing retouched: the model prolongs the boom of 2
   const free = compileModel(spec).run({ steps, overrides: reel.overrides, events: reel.events });
   const gdp = spec.vars["activite.output"]!.observed!;
   const gaps = Array.from({ length: 10 }, (_, k) => free.series["activite.output"]![5 + k]! / gdp[2010 + k]! - 1);
-  // PIB 11 à 23 % trop haut de 2010 à 2019 (20 à 33 % avant que l'investissement suive le coût de l'argent) :
-  // les anticipations de départ (7,5 % de croissance) sont lues sur 2000-2005.
-  assert.ok(Math.min(...gaps) > 0.09, String(Math.min(...gaps)));
+  // PIB 5,6 à 17 % trop haut de 2010 à 2019 : 20 à 33 % avant que l'investissement suive le coût de l'argent,
+  // 11 à 23 % avant le partage du revenu, qui abaisse encore le niveau (l'Espagne est le cas qu'il améliore le plus,
+  // écart moyen 11,9 → 8,1 %). Les anticipations de départ (7,5 % de croissance) sont lues sur 2000-2005.
+  assert.ok(Math.min(...gaps) > 0.05, String(Math.min(...gaps)));
 });
 
 test("investment follows the cost of money: adopted on direction (stand-alone error, six cases) and on a case never looked at", () => {
@@ -956,8 +960,8 @@ test("ce que le clamp du chômage cache est mesuré à côté de lui", () => {
     allemagne_2005: { manque: 0.098, butee: null },
     pologne_2005: { manque: 0.196, butee: null },
     france_2010_offre: { manque: 0, butee: 0 },
-    allemagne_2005_offre: { manque: 0, butee: 0.03 },
-    pologne_2005_offre: { manque: 0, butee: 0.036 },
+    allemagne_2005_offre: { manque: 0, butee: 0.036 },   // 0,030 avant le partage du revenu
+    pologne_2005_offre: { manque: 0, butee: 0.041 },     // 0,036 avant
   };
   for (const [file, { manque, butee }] of Object.entries(attendu)) {
     const spec = loadModel(new URL(`models/${file}.json`, root));

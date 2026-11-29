@@ -1,0 +1,405 @@
+{
+  "name": "activite_partage",
+  "label": "Production, prix, emploi et partage du revenu",
+  "doc": "La production, les prix et l'emploi. La production suit la demande, les prix réagissent à la tension sur les capacités et aux prix étrangers. L'emploi ne suit la production qu'à moitié dans l'année : les entreprises gardent leurs salariés quand l'activité baisse et tardent à embaucher quand elle repart. Elle partage aussi la production entre les trois revenus que la comptabilité nationale distingue : les salaires, l'excédent des entreprises et des indépendants, et les impôts que l'État prélève sur la production. Les trois font le PIB, par définition.",
+  "headline": "unemployment_rate",
+  "inputs": {
+    "productivity_growth": {
+      "doc": "Gains de productivité"
+    },
+    "consumption": {
+      "doc": "Consommation des ménages"
+    },
+    "investment": {
+      "doc": "Investissement privé"
+    },
+    "public_spending": {
+      "doc": "Dépenses publiques de fonctionnement et d'investissement"
+    },
+    "exports": {
+      "doc": "Exportations"
+    },
+    "imports": {
+      "doc": "Importations"
+    },
+    "import_price_growth": {
+      "doc": "Hausse des prix étrangers"
+    }
+  },
+  "outputs": [
+    "capacity",
+    "expected_growth_0",
+    "final_demand",
+    "gross_surplus",
+    "growth_expectation",
+    "inflation",
+    "last_output",
+    "net_production_taxes",
+    "output",
+    "output_0",
+    "potential",
+    "unemployed",
+    "wages"
+  ],
+  "params": {
+    "output_0": {
+      "value": 2991.1,
+      "status": "calibrated",
+      "label": "PIB de 2025",
+      "doc": "La richesse produite en France en 2025, en milliards d'euros. C'est le point de départ de la simulation : tous les autres montants de départ en découlent.",
+      "unit": "Md€",
+      "min": 2500,
+      "max": 3500
+    },
+    "employment_0": {
+      "value": 30.5,
+      "status": "calibrated",
+      "label": "Emploi en 2025",
+      "doc": "Le nombre de personnes en emploi en France fin 2025, en millions.",
+      "unit": "M",
+      "min": 25,
+      "max": 35
+    },
+    "labor_growth": {
+      "value": 0.002,
+      "status": "hypothesis",
+      "label": "Croissance de la population active",
+      "doc": "De combien le nombre de personnes qui travaillent ou cherchent un emploi augmente chaque année. 0,002 fait 0,2 % par an.",
+      "unit": "/an",
+      "min": -0.005,
+      "max": 0.01
+    },
+    "unemployment_ref": {
+      "value": 0.077,
+      "status": "calibrated",
+      "label": "Chômage de référence",
+      "doc": "Le taux de chômage de 2025. Il sert à définir le PIB potentiel : ce que l'économie produit quand le chômage est à ce niveau.",
+      "unit": "part",
+      "min": 0.04,
+      "max": 0.12
+    },
+    "expected_growth_0": {
+      "value": 0.027,
+      "status": "calibrated",
+      "label": "Croissance attendue en 2025",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient en 2025.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.06
+    },
+    "expectation_time": {
+      "value": 3,
+      "status": "hypothesis",
+      "label": "Temps d'ajustement des attentes",
+      "doc": "En combien d'années ménages et entreprises révisent la croissance qu'ils attendent quand la tendance change.",
+      "unit": "ans",
+      "min": 1,
+      "max": 10,
+      "step": 1
+    },
+    "price_tension": {
+      "value": 0.3,
+      "min": 0,
+      "max": 0.7,
+      "status": "hypothesis",
+      "unit": "/an par point",
+      "label": "Sensibilité des prix à la tension",
+      "doc": "De combien la hausse des prix accélère quand l'économie produit plus que son potentiel. À 0,3, une production supérieure de 1 % au potentiel ajoute 0,3 point de hausse des prix. À 0, les prix ignorent l'activité. Au-delà d'environ 1,1 la boucle prix-capacité diverge (mesuré sur l'Italie 2005) : le curseur s'arrête avant. Le maximum est mesuré, pas choisi : au-delà de 0,7, croisé avec une sensibilité des importations aux prix de 1, la boucle prix-capacité s'emballe dans le cas espagnol et le modèle n'a plus rien à dire."
+    },
+    "inflation_memory": {
+      "value": 3,
+      "min": 1,
+      "max": 10,
+      "status": "hypothesis",
+      "unit": "ans",
+      "label": "Mémoire des hausses de prix",
+      "doc": "En combien d'années ménages et entreprises révisent la hausse des prix qu'ils attendent. Plus c'est long, plus les attentes sont stables et moins un choc de prix s'installe."
+    },
+    "expected_inflation_0": {
+      "value": 0.015,
+      "min": 0,
+      "max": 0.05,
+      "status": "calibrated",
+      "unit": "/an",
+      "label": "Hausse des prix attendue au départ",
+      "doc": "La hausse des prix sur laquelle ménages et entreprises comptent au début de la simulation."
+    },
+    "import_price_weight": {
+      "value": 0.22,
+      "min": 0,
+      "max": 0.5,
+      "status": "calibrated",
+      "unit": "part",
+      "label": "Poids des prix étrangers",
+      "doc": "La part de la hausse des prix qui vient directement de l'étranger, à travers ce que la France importe. Posée égale à la part importée de la demande."
+    },
+    "import_price_lag": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Retard des prix étrangers",
+      "doc": "La part de la hausse des prix étrangers qui met un an à passer dans les prix intérieurs. À 0, tout passe dans l'année. À 1, tout passe l'année suivante : les entreprises encaissent d'abord la hausse de leurs coûts, puis la répercutent."
+    },
+    "last_import_price_growth_0": {
+      "value": 0.0134,
+      "min": -0.1,
+      "max": 0.2,
+      "status": "calibrated",
+      "unit": "/an",
+      "label": "Hausse des prix étrangers l'année d'avant le départ",
+      "doc": "La hausse des prix étrangers constatée juste avant le début de la simulation. Elle ne compte que si une part des prix étrangers passe avec retard."
+    },
+    "unemployment_floor": {
+      "value": 0.02,
+      "min": 0,
+      "max": 0.06,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Chômage incompressible",
+      "doc": "La part de la population active qui reste sans emploi même quand l'économie tourne à plein : les personnes entre deux postes. Elle fixe ce que le pays peut produire au maximum."
+    },
+    "idle_share": {
+      "value": 0,
+      "min": 0,
+      "max": 0.2,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Emplois maintenus sans activité",
+      "doc": "La part des personnes en emploi qui sont payées sans travailler, parce que leur entreprise est à l'arrêt : l'activité partielle. Elles gardent leur emploi et ne produisent pas. À 0,05, il faut 5 % d'emplois de plus pour la même production. C'est ce qui a évité une explosion du chômage en 2020. Le curseur s'arrête à 0,2 : à 0,3 avec une forte tension des prix, le modèle japonais cesse de tenir ses comptes ; les valeurs observées en 2020 vont de 3 à 5 %."
+    },
+    "employment_speed": {
+      "value": 0.5,
+      "min": 0.05,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Vitesse d'ajustement de l'emploi",
+      "doc": "La part de l'écart entre l'emploi en place et l'emploi qu'il faudrait pour produire, comblée dans l'année. À 1, l'emploi suit la production sans délai ; à 0,5, la moitié de l'écart est comblée chaque année. La valeur est posée, pas réglée."
+    },
+    "productivity_drift": {
+      "value": 0.1,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Révision de la productivité habituelle",
+      "doc": "Chaque année, les entreprises rapprochent d'autant ce qu'elles tiennent pour la production normale d'une personne de ce qu'elles constatent. À 0, elles s'en tiennent à la tendance de départ. La valeur est posée, pas réglée."
+    },
+    "wage_share": {
+      "value": 0.517,
+      "min": 0.3,
+      "max": 0.65,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part des salaires dans le PIB",
+      "doc": "La part de la production qui revient aux salariés, cotisations patronales comprises. C'est une grandeur mesurée, très différente d'un pays à l'autre : environ 52 % en France et en Allemagne, 48 % aux États-Unis, mais 38 % en Italie et 37 % en Pologne, où beaucoup de gens travaillent à leur compte et où leur revenu est compté dans l'excédent. Ce que le modèle ne dit pas : pourquoi elle bouge."
+    },
+    "net_production_tax_share": {
+      "value": 0.127,
+      "min": 0.03,
+      "max": 0.25,
+      "status": "calibrated",
+      "unit": "part du PIB",
+      "label": "Part des impôts sur la production dans le PIB",
+      "doc": "Les impôts que l'État prélève sur la production et les importations (TVA, taxes sur les produits, impôts de production), moins les subventions qu'il verse aux producteurs. Ils séparent le prix payé par l'acheteur du revenu qui arrive aux salariés et aux entreprises. Mesuré : environ 13 % du PIB en France, 21 % en Suède, 7 % aux États-Unis, qui n'ont pas de TVA."
+    }
+  },
+  "stocks": {
+    "growth_expectation": {
+      "init": "expected_growth_0",
+      "delta": "(trend_growth - growth_expectation) / expectation_time",
+      "status": "hypothesis",
+      "label": "Croissance attendue",
+      "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptent. Il se rapproche peu à peu de la tendance réelle quand celle-ci change.",
+      "unit": "/an"
+    },
+    "last_output": {
+      "init": "output_0 / (1 + expected_growth_0)",
+      "delta": "output - last_output",
+      "status": "accounting",
+      "label": "PIB de l'année précédente",
+      "doc": "Le PIB de l'an dernier. Les entreprises et les prêteurs s'en servent pour former leurs attentes. C'est par lui que l'économie réagit avec un an de retard, et c'est ce retard qui permet au modèle de se calculer sans tourner en rond.",
+      "unit": "Md€"
+    },
+    "price_level": {
+      "status": "accounting",
+      "label": "Niveau des prix",
+      "doc": "L'indice des prix, 1 en 2025. Il sert à passer des euros courants aux euros de 2025. Il monte chaque année de l'inflation de l'année.",
+      "unit": "indice",
+      "init": "1",
+      "delta": "price_level * inflation"
+    },
+    "labor_force": {
+      "status": "calibrated",
+      "label": "Population active",
+      "doc": "Le nombre de personnes qui travaillent ou cherchent un emploi, en millions. Elle grandit chaque année au rythme de la croissance de la population active.",
+      "unit": "M",
+      "init": "employment_0 / (1 - unemployment_ref)",
+      "delta": "labor_force * labor_growth"
+    },
+    "productivity": {
+      "status": "calibrated",
+      "label": "Production par travailleur",
+      "doc": "Ce que produit un travailleur en un an, en milliers d'euros courants. Elle augmente avec les gains de productivité et avec les prix. Elle grandit chaque année des gains de productivité et de la hausse des prix.",
+      "unit": "k€/an",
+      "init": "output_0 / employment_0",
+      "delta": "productivity * (productivity_growth + inflation)"
+    },
+    "expected_inflation": {
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Hausse des prix attendue",
+      "doc": "La hausse des prix sur laquelle ménages et entreprises comptent. Elle se rapproche peu à peu de la hausse constatée.",
+      "init": "expected_inflation_0",
+      "delta": "(inflation - expected_inflation) / inflation_memory"
+    },
+    "last_import_price_growth": {
+      "init": "last_import_price_growth_0",
+      "delta": "import_price_growth - last_import_price_growth",
+      "status": "accounting",
+      "unit": "/an",
+      "label": "Hausse des prix étrangers de l'année précédente",
+      "doc": "Simple mémoire : la hausse des prix étrangers de l'an dernier, pour la part qui se répercute avec un an de retard."
+    },
+    "carried_employment": {
+      "init": "employment_0",
+      "delta": "employment * (1 + labor_growth) - carried_employment",
+      "status": "accounting",
+      "unit": "M",
+      "label": "Emploi hérité de l'an passé",
+      "doc": "L'emploi de l'année précédente, augmenté de la croissance de la population active : ce que serait l'emploi si rien ne changeait."
+    },
+    "usual_productivity": {
+      "init": "output_0 / employment_0",
+      "delta": "usual_productivity * (productivity_growth + inflation) + productivity_drift * (output / (employment * (1 - idle_share)) - usual_productivity)",
+      "status": "hypothesis",
+      "unit": "k€/an",
+      "label": "Productivité habituelle",
+      "doc": "Ce que les entreprises tiennent pour la production normale d'une personne au travail, en euros courants. Elle suit la tendance et se rapproche peu à peu de ce qui est constaté. Elle ne sert qu'à l'emploi : le PIB potentiel garde la productivité tendancielle."
+    }
+  },
+  "vars": {
+    "trend_growth": {
+      "expr": "labor_growth + productivity_growth + expected_inflation",
+      "status": "accounting",
+      "label": "Croissance tendancielle",
+      "doc": "Le rythme auquel l'économie grossit en euros courants quand tout va normalement : population active, productivité et prix additionnés.",
+      "unit": "/an"
+    },
+    "potential": {
+      "expr": "productivity * labor_force * (1 - unemployment_ref)",
+      "status": "accounting",
+      "label": "PIB potentiel",
+      "doc": "Ce que l'économie produirait si le chômage restait à son niveau de référence. C'est le repère sur lequel l'État règle ses dépenses, pour qu'elles ne baissent pas quand l'activité ralentit.",
+      "unit": "Md€"
+    },
+    "final_demand": {
+      "expr": "consumption + investment + public_spending + exports",
+      "status": "accounting",
+      "label": "Demande totale",
+      "doc": "Tout ce qui est acheté dans l'année : par les ménages, les entreprises, l'État et l'étranger. Une partie est produite en France, l'autre importée.",
+      "unit": "Md€/an"
+    },
+    "output": {
+      "expr": "final_demand - imports",
+      "status": "accounting",
+      "label": "PIB",
+      "doc": "La richesse produite en France dans l'année, en euros courants : tout ce qui est acheté, moins ce qui est importé. Dans ce modèle, c'est la demande qui décide de la production : les entreprises produisent ce qu'on leur achète.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "growth": {
+      "expr": "output / last_output - 1 - inflation",
+      "status": "accounting",
+      "label": "Croissance du PIB, hors prix",
+      "doc": "De combien le PIB augmente par rapport à l'an dernier, une fois retirée la hausse des prix. 0,01 fait 1 %.",
+      "unit": "/an",
+      "better": "higher"
+    },
+    "output_gap": {
+      "expr": "output / potential - 1",
+      "status": "accounting",
+      "label": "Écart au PIB potentiel",
+      "doc": "De combien l'activité dépasse ou manque le niveau normal. Positif, l'économie est en surchauffe ; négatif, elle tourne au ralenti.",
+      "unit": "part"
+    },
+    "employment": {
+      "expr": "carried_employment + employment_speed * (output / usual_productivity / (1 - idle_share) - carried_employment)",
+      "status": "hypothesis",
+      "label": "Emploi",
+      "doc": "Le nombre de personnes en emploi, en millions. Il part de l'emploi de l'an passé et fait une partie du chemin vers l'emploi qu'il faudrait pour produire le PIB de l'année à la productivité habituelle.",
+      "unit": "M",
+      "better": "higher"
+    },
+    "unemployed": {
+      "expr": "max(0, labor_force - employment)",
+      "status": "accounting",
+      "label": "Chômeurs",
+      "doc": "Les personnes de la population active qui n'ont pas d'emploi, en millions.",
+      "unit": "M",
+      "better": "lower"
+    },
+    "unemployment_rate": {
+      "expr": "unemployed / labor_force",
+      "status": "accounting",
+      "label": "Taux de chômage",
+      "doc": "La part de la population active sans emploi. En dessous de 5 % environ, le modèle sort de son domaine de validité : une vraie économie buterait sur ses capacités et les prix s'emballeraient, ce qu'il ne sait pas représenter.",
+      "unit": "part",
+      "better": "lower"
+    },
+    "main_doeuvre_manquante": {
+      "expr": "max(0, employment - labor_force) / labor_force",
+      "status": "accounting",
+      "label": "Main-d'œuvre qui manque",
+      "doc": "La part de population active qu'il faudrait en plus pour produire ce que le modèle produit. Elle vaut zéro tant que l'emploi calculé tient dans la population active. Si elle est positive, le modèle fait travailler des gens qui n'existent pas : le taux de chômage affiché tombe à zéro et ne dit plus rien, parce qu'il est calculé comme max(0 ; actifs − emploi). C'est alors cette grandeur qu'il faut lire à sa place : elle mesure exactement ce que ce zéro cache.",
+      "unit": "part des actifs",
+      "witness": true
+    },
+    "real_output": {
+      "expr": "output / price_level",
+      "status": "accounting",
+      "label": "PIB en euros de 2025",
+      "doc": "Le PIB une fois retirée la hausse des prix, pour comparer les années entre elles.",
+      "unit": "Md€ de 2025",
+      "better": "higher"
+    },
+    "inflation": {
+      "expr": "(1 - import_price_weight) * (expected_inflation + price_tension * output_gap) + import_price_weight * ((1 - import_price_lag) * import_price_growth + import_price_lag * last_import_price_growth)",
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Hausse des prix",
+      "doc": "La hausse des prix qui mènera à l'année suivante. Elle part de la hausse attendue, accélère quand l'économie produit plus que son potentiel, ralentit quand elle produit moins, et reprend une part de la hausse des prix étrangers, tout de suite ou avec un an de retard.",
+      "better": "lower"
+    },
+    "capacity": {
+      "expr": "productivity * labor_force * (1 - unemployment_floor) * (1 - idle_share)",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Production maximale",
+      "doc": "Ce que le pays produirait si toute la population active travaillait, au chômage incompressible près et hors emplois maintenus sans activité. Quand la demande dépasse ce plafond, le surplus est importé."
+    },
+    "wages": {
+      "expr": "wage_share * output",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Salaires versés",
+      "doc": "La masse salariale : tout ce que la production verse aux salariés, cotisations patronales comprises."
+    },
+    "net_production_taxes": {
+      "expr": "net_production_tax_share * output",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Impôts sur la production, nets des subventions",
+      "doc": "Ce que l'État prélève sur la production, moins ce qu'il reverse en subventions. C'est l'écart entre ce que les acheteurs paient et ce que la production distribue en revenus."
+    },
+    "gross_surplus": {
+      "expr": "output - wages - net_production_taxes",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Excédent brut et revenu mixte",
+      "doc": "Ce qui reste de la production une fois payés les salaires et les impôts sur la production : les profits des entreprises et le revenu des indépendants. Par construction, les trois parts font le PIB."
+    }
+  }
+}

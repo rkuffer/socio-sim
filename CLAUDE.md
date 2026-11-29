@@ -1188,6 +1188,54 @@ must not steer silently either. Three levels, to be kept apart in every model:
 The eleven back-tests are replayed at every version as a dashboard. A third check is to be built:
 responses to levers within the ranges the literature gives. Caveat told to Rodolphe: even level 2
 orients by what it leaves out; saying what is missing is part of each block's `doc`.
+**Income split and taxes by base: built and kept, the first step of the new regime (2026-11-29, 19:00–20:00;
+Rodolphe: « je valide ce programme, tu peux commencer par le point 1 »).** Levels 1 and 2 only — the GDP
+income identity and the tax system as the law writes it. Nothing here is a behaviour.
+- **What the model now holds.** GDP = wages + gross operating surplus and mixed income + taxes on production
+  net of subsidies (the identity; checked against Eurostat in the eight European cases, within 0.25 point
+  every year). Each levy sits on the base the law gives it and is paid by the sector that owes it:
+  social contributions on the wage bill, income tax on household income, corporate tax on the surplus,
+  production taxes on output (paid by firms, with subsidies flowing back to them), other revenue the
+  residual. Households no longer "receive" the VAT and the corporate tax before paying them.
+  Blocks `activite_partage`, `etat_assiettes`, `entreprises_partage`, `menages_partage`; the supply models
+  now swap five blocks instead of four. Version 21. `france.json` and the demand-led back-tests are unchanged
+  (their blocks would need the same treatment; not done).
+- **Data** (`data/collected/income_split.json`, read 2026-11-29 with WebFetch; `tools/read_income_split.py`
+  turns it into `data/income_split.json`): income side from Eurostat `nama_10_gdp` in % of GDP (D1, D2X3,
+  B2A3G) and from the OECD income table for Japan and the US; tax receipts from Eurostat `gov_10a_taxag`
+  (S13, % of GDP, one decimal) and OECD `DF_TABLE12`; and, for the "who pays" split, the current taxes
+  **paid** by households (D5, uses of S14_S15) from Eurostat `nasa_10_nf_tr` and OECD `DF_TABLE14` — the
+  same concept in all ten countries, which the D51A/D51B split is not (Germany, Spain and Hungary do not
+  publish it). Eurostat rejects a repeated `na_item` parameter: filtering keeps only the first, so the whole
+  table has to be fetched per country. Flagged in the file: the US D2X3 collapse of 2020 (the Paycheck
+  Protection Program is recorded as subsidies) and the US capital tax of 2017 (the one-off repatriation tax).
+- **What the measurement shows about the countries**, all of it structural and none of it a model choice:
+  the wage share runs from 37 % of GDP (Italy, Poland, where self-employment puts the income in the surplus)
+  to 52–54 % (France, Germany, US); social contributions take 35 % of the wage bill in France and 8 % in
+  Sweden, which taxes income instead (17.7 % of GDP against 8.8 % in France); production taxes are 21 % of
+  GDP in Sweden and 7 % in the US, which has no VAT.
+- **Checks, written before the runs.** (1) The accounts balance: the engine accepts all eleven cases under all
+  three scenarios — the real test of the structure, since the first version did not balance until the
+  subsidies were taken out of household transfers and given their own flow. (2) First year exact: simulated
+  revenue and household income land on the observed accounts in all eleven cases (Japan 0.04 % off, the rest
+  below 0.01 %). (3) Witnesses unchanged: worst 0.081 → 0.084. (4) The framed scenario is untouched
+  (GDP gap 9.98 → 9.98 summed), which confirms the identity changes nothing where everything is given.
+- **The eleven back-tests, free runs, summed mean gaps** (reported, not a veto): GDP 55.6 → 51.2 % with
+  5/11 improved — **Spain 11.9 → 8.1 and the US 6.6 → 5.2, the two cases that fail on 2008**; consumption
+  31.5 → 28.2; deficit 32.2 → 30.9 with 7/11 improved; unemployment 27.6 → 28.1, flat. Worse: France 2010
+  (0.99 → 1.28), France 2005 (2.34 → 2.75) and Sweden (1.44 → 2.18), where household income used to be
+  pinned to the observed path year by year and is now computed from a constant distributed share.
+- **A new free check, and it is harsh**: household income, computed instead of fed, is off by 1.5 points of
+  GDP in France and Germany but 4.7 in Hungary, 5.7 in Italy, 8.8 in Poland and 9.1 in Spain. The share of
+  the surplus that reaches households is not a constant in those countries. That is the next structural
+  question, and it is the same one Italy raised in the morning.
+- Slider bound, measured again: `price_tension` max 0.9 → 0.7. Crossed with an import-price elasticity of 1,
+  0.8 makes the price-capacity loop diverge in Spain, which it did not before (the split lowers the Spanish
+  level). 0.7 holds in all eleven cases and in the full pair sweep: 107,355 simulations, 0 absurd.
+- Workbench: `ui/app.ts` lists the blocks it bundles by hand — a new block must be added there or the page
+  dies at startup with "bloc introuvable". The local visual check needs a server (`python3 -m http.server`
+  in `ui/dist`): from `file://` Chrome runs nothing and the screenshot shows only the static header.
+  The five tax rates are now levers in the Résultats column.
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
