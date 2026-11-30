@@ -1236,6 +1236,30 @@ income identity and the tax system as the law writes it. Nothing here is a behav
   dies at startup with "bloc introuvable". The local visual check needs a server (`python3 -m http.server`
   in `ui/dist`): from `file://` Chrome runs nothing and the screenshot shows only the static header.
   The five tax rates are now levers in the Résultats column.
+**Price-wage loop on costs, after Mésange: judged and refused (2026-11-30; Rodolphe validated the
+program after a reading of Mésange's 2017 working paper, `tools/price_wage_trial.ts`).** One postulate,
+values posited before the run from Mésange's dynamic elasticities (rule, case 1): wages per head indexed on
+consumption prices with dynamic homogeneity (0.6 this year, 0.4 last year), the trend productivity, and an
+error correction at 0.3 a year toward productivity minus 2 % per point of unemployment above the model's
+reference; the GDP deflator in error correction at 0.45 a year on unit labour costs with a constant margin
+(the wage share of the year before), plus the model's tension term, no expected inflation; consumption
+prices = deflator and import prices weighted by the model's import weight. Judged alone (prices and
+wages freed, everything else observed), criterion written in the file: summed worst price-level gap
+**141.1 → 545.6**, 2 of 11 cases improved. Wages per head, a free check, as far off (476 summed).
+- Diagnostic, not a variant: without the unemployment term, 247.0, still 2 of 11.
+- **Why, measured:** with full homogeneity the only nominal anchor is the import price, and over
+  2005–2025 the GDP deflator outran import prices in 9 cases out of 11 — by 0.3 to 2.7 points a year,
+  9 to 55 % cumulated (Hungary 2.7, Czechia 2.2, US 1.4, Germany 1.1, Poland 1.0; the reverse only in
+  Spain −0.3 and Japan −1.3). Domestic prices rise faster than imported ones (services, catching up),
+  so a loop pinned to import prices drifts down; the unemployment term, divided by the import weight
+  in the long run, amplifies it (Spain −157 %, Italy −89 %).
+- What this closes: Mésange is built for variants around a baseline whose inflation is posited; its
+  homogeneous price-wage system determines relative prices, not the nominal level. With the target-pull
+  family, the expectation families and the common wage equation, every candidate anchor the model can
+  compute has now been refuted on the eleven cases. **The domestic inflation trend is not explained by
+  anything the model holds.** Options put to Rodolphe: give it as a condition (as the import share is),
+  keeping a cost loop for the dynamics around it; or leave the price equation as it is.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
