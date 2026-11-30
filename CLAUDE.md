@@ -53,7 +53,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root). What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1314,6 +1314,40 @@ A condition, like the import share, not a behaviour; no adoption criterion, the 
   25.9 (in `cadre` the price formula still anchors on the model's own expectations: the trend is only in `reel`),
   employment and the rate on debt 9.98 (no effect on GDP). All free 54.6: no single culprit, and the errors
   compound through the demand–income loop.
+
+**Lever responses, the third check: first run (2026-11-30; Rodolphe: « ok »).** `tools/lever_responses.ts`
+applies to `france.json` (from 2026, scenario `inchange`) and `france_2010_offre` (from 2011, `reel` and
+`tendances`) the shocks the Mésange working paper (DG Trésor 2017) quantifies as variants, and compares the
+gap to the baseline: GDP %, unemployment points, at 1, 2, 5 years and at the end (24 years for France, 14
+for the supply model, against Mésange's long run). Nothing fitted; the mapping of each shock is written at
+the top of the tool. Mésange is a model, not a fact: this says where we sit against one reference.
+- **Short run, in range.** Public spending +1 pt of GDP: GDP +0.74 to +0.78 the first year, +0.94 to +1.02
+  the second (Mésange 0.78, 1.06); unemployment −0.6 to −0.9 at two years (−0.61). World demand +1 %:
+  +0.21 to +0.24, then +0.27 to +0.31 (0.27, 0.32). Taxes −1 pt: from the second year +0.47 to +0.53
+  (0.83), unemployment about right; but **nothing in the first year** (Mésange 0.41): consumption reads last
+  year's income.
+- **Long run, out of range: demand effects never fade, they grow.** Spending +1 pt: +1.1 % after 24 years
+  in `france.json`, +1.7 to +2.1 % after 14 in the supply model, against +0.16 in Mésange; unemployment
+  stays 0.7 to 1 point lower (−0.05). World demand +0.2 to +0.5 against +0.05. Nothing crowds out: the
+  price tension is 0.1 to 0.3, the market rate does not move, and with the trend given (`reel`) prices
+  cannot react at all. In Mésange the crowding-out goes through prices and wages (competitiveness).
+- **The interest rate, wrong sign in the long run in `france.json`.** +100 bp: GDP −0.3 to −0.4 for five
+  years (Mésange −0.17 to −1.00), then **+0.83 % in 2050, unemployment −0.78** (Mésange −3.06 and +1.36).
+  Decomposed: investment −0.5 pt of GDP throughout, but the interest bill grows to +4.6 pts of GDP by 2050
+  (the debt reprices and snowballs, no fiscal rule closes the gap: deficit +4 pts), and the half paid to
+  residents raises household income and consumption (+1.6 pts). The supply model keeps the sign (−0.33 at
+  14 years) for the same reason, smaller. Mésange's −3 comes from the cost of capital lowering the capital
+  stock, which our investment-share formula barely does.
+- **Supply shocks act as fiscal expansions.** Labour force or efficiency +1 %: GDP +1.26 the first year in
+  `france.json`, +0.37 in the supply model (Mésange +0.04), and unemployment falls (−0.4) where Mésange has
+  it rise (+0.66) before output catches up. Cause: public spending and transfers are shares of *potential*,
+  so a larger potential is spent at once. The two shocks give the same numbers in the supply model.
+- **What the models cannot tell apart.** Income tax and social contributions give identical responses
+  (both paid by households; no employer contribution, no labour cost, so Mésange's long-run 1.73 for an
+  employer cut has no counterpart); in `france.json` VAT and income tax are one lever with opposite signs.
+- Reading: the short run is where a demand model is right, and it is; the long run needs what the eleven
+  cases also asked for — prices and wages that move and a closure (fiscal rule, rate reacting) — and the
+  rule tying spending to potential should be questioned before levers on supply are shown in the workbench.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
