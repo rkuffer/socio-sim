@@ -1260,6 +1260,34 @@ wages freed, everything else observed), criterion written in the file: summed wo
   anything the model holds.** Options put to Rodolphe: give it as a condition (as the import share is),
   keeping a cost loop for the dynamics around it; or leave the price equation as it is.
 
+**Domestic price trend given as a condition: adopted (2026-11-30; Rodolphe: « prendre l'inflation intérieure
+comme donnée historique semble effectivement sage », to be re-examined once the rest of the model holds).**
+A condition, like the import share, not a behaviour; no adoption criterion, the dashboard is reported.
+- Block `activite_partage`: `price_anchor` = `trend_given × inflation_trend + (1 − trend_given) ×
+  expected_inflation`, used in place of `expected_inflation` in the price formula. `trend_given` is 0 by
+  default, so every other use is unchanged (tested: under `tendances` the anchor is the model's own
+  expectation). Supply models version 22; demand-led back-tests and `france.json` untouched.
+- `build_backtest.py`: under `reel`, `trend_given = 1` and each year's `inflation_trend` is the observed
+  GDP-deflator rise averaged over five years centred on the year (window posited, hindsight assumed),
+  less the import-price part as the formula counts it (import weight, one-year lag), divided by
+  (1 − weight). The formula then explains only the deviations: capacity tension and foreign-price shocks.
+- Dashboard (`income_split_check.ts`, which now also reports the yearly inflation gap), eleven free runs,
+  summed mean gaps: GDP 51.2 → 44.0 % (7/11 better), unemployment 28.1 → 24.2 points (8/11), yearly
+  inflation 13.6 → 9.4 points (9/11); consumption 28.2 → 30.6 (5/11), deficit 30.9 → 35.6 (1/11). Japan's
+  GDP in 2025 goes from 21 % too low to 0.2 %, France 2005 2.75 → 1.23, the US 5.2 → 2.9, Hungary 6.8 → 4.4,
+  Czechia 4.9 → 2.5. Framed scenario untouched (9.98).
+- **Errors revealed, not created:** Germany GDP 2.0 → 4.5 % and Sweden 2.2 → 6.9 %. In both the price level
+  now drifts up (+9 % in Germany, +6 % in Sweden by 2025) while it used to drift down: with the trend given,
+  the tension term adds on top of it, and the measured output gap stays positive for years (+7 to +9 % in
+  Germany) because potential output uses a productivity trend averaged over the whole period — the same
+  bias found on 2026-11-29 ("the tension has the wrong sign" in France). Before, prices too low were
+  offsetting volume too high (Sweden 2022: prices −8 %). **The output-gap measure is the next lead.** Spain
+  now crosses the observed path (+8.6 % in 2010, −11 % in 2019) instead of staying 5 to 17 % above it.
+  Four guard tests updated to the new findings (Italy, Sweden, Spain, the clamp: German demand over the
+  ceiling 3.6 → 1.4 %, Polish 4.1 → 2.8 %), one test added for the switch.
+- For `france.json` and any projection, the trend becomes a hypothesis to set (as Mésange posits its
+  baseline inflation), once the backbone gets the supply blocks.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

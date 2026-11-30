@@ -204,6 +204,25 @@
       "unit": "part du PIB",
       "label": "Part des impôts sur la production dans le PIB",
       "doc": "Les impôts que l'État prélève sur la production et les importations (TVA, taxes sur les produits, impôts de production), moins les subventions qu'il verse aux producteurs. Ils séparent le prix payé par l'acheteur du revenu qui arrive aux salariés et aux entreprises. Mesuré : environ 13 % du PIB en France, 21 % en Suède, 7 % aux États-Unis, qui n'ont pas de TVA."
+    },
+    "trend_given": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "status": "hypothesis",
+      "unit": "oui/non",
+      "label": "Tendance des prix donnée",
+      "doc": "À 1, la hausse des prix intérieurs suit une tendance donnée de l'extérieur au lieu des attentes que le modèle calcule. Raison (2026-11-30) : sur onze pays, rien de ce que le modèle contient n'explique le rythme de fond de l'inflation d'un pays (anticipations, cible de la banque centrale, salaires, prix importés ont tous été essayés et réfutés). Le modèle garde ce qu'il sait faire : la réaction des prix à la tension et aux prix étrangers. À 0, il calcule tout lui-même, comme avant."
+    },
+    "inflation_trend": {
+      "value": 0.015,
+      "min": -0.02,
+      "max": 0.08,
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Tendance de la hausse des prix intérieurs",
+      "doc": "Le rythme de fond de la hausse des prix intérieurs, hors effet direct des prix étrangers, quand la tendance est donnée. Dans les tests historiques, elle est lue chaque année dans l'histoire : la moyenne sur cinq ans, centrée sur l'année, de la hausse observée des prix du PIB, dont on retire la part qui vient des prix étrangers. C'est une donnée connue après coup, assumée comme telle, au même titre que la part importée."
     }
   },
   "stocks": {
@@ -366,7 +385,7 @@
       "better": "higher"
     },
     "inflation": {
-      "expr": "(1 - import_price_weight) * (expected_inflation + price_tension * output_gap) + import_price_weight * ((1 - import_price_lag) * import_price_growth + import_price_lag * last_import_price_growth)",
+      "expr": "(1 - import_price_weight) * (price_anchor + price_tension * output_gap) + import_price_weight * ((1 - import_price_lag) * import_price_growth + import_price_lag * last_import_price_growth)",
       "unit": "/an",
       "status": "hypothesis",
       "label": "Hausse des prix",
@@ -400,6 +419,13 @@
       "unit": "Md€/an",
       "label": "Excédent brut et revenu mixte",
       "doc": "Ce qui reste de la production une fois payés les salaires et les impôts sur la production : les profits des entreprises et le revenu des indépendants. Par construction, les trois parts font le PIB."
+    },
+    "price_anchor": {
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Ancrage de la hausse des prix",
+      "doc": "Le rythme autour duquel se fait la hausse des prix intérieurs, avant la tension sur les capacités et les prix étrangers. Par défaut c'est la hausse des prix attendue, que le modèle calcule lui-même. Quand la tendance est donnée (scénario « Conditions réelles » des tests historiques), c'est la tendance observée : le modèle n'explique alors que les écarts autour d'elle.",
+      "expr": "trend_given * inflation_trend + (1 - trend_given) * expected_inflation"
     }
   }
 }

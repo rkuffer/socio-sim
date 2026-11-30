@@ -806,11 +806,12 @@ test("Italy, the fourth case, run with nothing retouched: the adopted formulas d
   const years = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
   // Réglages : ceux de la France 2010, comme pour les autres cas.
   assert.equal(spec.params["activite.price_tension"]!.value, loadModel(new URL("models/france_2010_offre.json", root)).params["activite.price_tension"]!.value);
-  // Tout libre : dans les années 2010, le PIB est 3,6 % trop haut (5 % avant que l'investissement suive le coût de l'argent).
+  // Tout libre : dans les années 2010, le PIB est 1,2 % trop haut depuis que la tendance des prix est donnée
+  // (2026-11-30) ; 3,6 % avant, 5 % avant que l'investissement suive le coût de l'argent.
   const reel = spec.scenarios!.reel!;
   const free = compiled.run({ steps, overrides: reel.overrides, events: reel.events });
   const gap = mean(years(2010, 2019).map((y) => Math.abs(free.series["activite.output"]![y - 2005]! / gdp[y]! - 1)));
-  assert.ok(gap > 0.03 && gap < 0.045, String(gap));
+  assert.ok(gap < 0.02, String(gap));
   // L'investissement libéré seul : la part investie italienne ne revient pas à sa valeur habituelle après 2011.
   const cadre = spec.scenarios!.cadre!;
   const alone = compiled.run({ steps, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
@@ -836,8 +837,10 @@ test("Sweden, the fifth case and the first outside the euro, nothing retouched: 
   const seen = (id: string) => (spec.vars[id] ?? spec.stocks[id])!.observed!;
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const years = Array.from({ length: 21 }, (_, k) => 2005 + k);
-  const gdp = mean(years.map((y) => Math.abs(free.series["activite.output"]![y - 2005]! / seen("activite.output")[y]! - 1)));
-  assert.ok(gdp < 0.025, String(gdp));
+  // Depuis que la tendance des prix est donnée (2026-11-30), le PIB est 6,4 % trop haut en moyenne : il tenait à
+  // moins de 2,5 % parce que des prix trop bas (−8 % en 2022) compensaient un volume trop haut. Erreur révélée.
+  const gdp = mean(years.map((y) => free.series["activite.output"]![y - 2005]! / seen("activite.output")[y]! - 1));
+  assert.ok(gdp > 0.05, String(gdp));
   // Le chômage simulé tombe vers 3 % quand le vrai reste autour de 8 %.
   const late = mean(years.filter((y) => y >= 2020).map((y) => seen("activite.unemployment_rate")[y]! - free.series["activite.unemployment_rate"]![y - 2005]!));
   assert.ok(late > 0.04, String(late));
@@ -852,7 +855,11 @@ test("Spain, the sixth case, nothing retouched: the model prolongs the boom of 2
   // PIB 5,6 à 17 % trop haut de 2010 à 2019 : 20 à 33 % avant que l'investissement suive le coût de l'argent,
   // 11 à 23 % avant le partage du revenu, qui abaisse encore le niveau (l'Espagne est le cas qu'il améliore le plus,
   // écart moyen 11,9 → 8,1 %). Les anticipations de départ (7,5 % de croissance) sont lues sur 2000-2005.
-  assert.ok(Math.min(...gaps) > 0.05, String(Math.min(...gaps)));
+  // Depuis que la tendance des prix est donnée (2026-11-30) : le boom est encore prolongé au début (8,6 % trop haut
+  // en 2010), puis le PIB passe sous l'observé (−11 % en 2019). Avant, il restait trop haut de 5,6 à 17 % : la
+  // dérive des prix (+30 % en 2018) portait le PIB nominal.
+  assert.ok(gaps[0]! > 0.05, String(gaps[0]));
+  assert.ok(gaps[9]! < -0.05, String(gaps[9]));
 });
 
 test("investment follows the cost of money: adopted on direction (stand-alone error, six cases) and on a case never looked at", () => {
@@ -960,8 +967,8 @@ test("ce que le clamp du chômage cache est mesuré à côté de lui", () => {
     allemagne_2005: { manque: 0.098, butee: null },
     pologne_2005: { manque: 0.196, butee: null },
     france_2010_offre: { manque: 0, butee: 0 },
-    allemagne_2005_offre: { manque: 0, butee: 0.036 },   // 0,030 avant le partage du revenu
-    pologne_2005_offre: { manque: 0, butee: 0.041 },     // 0,036 avant
+    allemagne_2005_offre: { manque: 0, butee: 0.014 },   // 0,036 avant la tendance des prix donnée, 0,030 avant le partage
+    pologne_2005_offre: { manque: 0, butee: 0.028 },     // 0,041 avant, 0,036 avant le partage
   };
   for (const [file, { manque, butee }] of Object.entries(attendu)) {
     const spec = loadModel(new URL(`models/${file}.json`, root));
@@ -1021,5 +1028,22 @@ test("witnesses: scalar notions, at zero in every scenario a model ships with, a
     const spec = loadModel(new URL(`models/${file}.json`, root));
     const r = compileModel(spec).run({ steps: spec.view?.steps ?? 20, overrides });
     assert.ok(Math.max(...Array.from(r.series[id]!)) > 1e-3, `${file} ${id} ne se réveille pas`);
+  }
+});
+
+test("the domestic price trend is given only where a scenario says so: elsewhere the model anchors on its own expectations", () => {
+  // Décidé avec Rodolphe le 2026-11-30 : sur onze cas, rien de ce que le modèle contient n'explique le rythme de fond
+  // de l'inflation. Sous « Conditions réelles », l'ancrage devient la tendance observée ; partout ailleurs, rien ne change.
+  for (const name of ["france_2010", "japon_2005", "hongrie_2005"]) {
+    const spec = loadModel(new URL(`models/${name}_offre.json`, root));
+    const steps = spec.view!.steps!, model = compileModel(spec);
+    assert.equal(spec.params["activite.trend_given"]!.value, 0);
+    const tend = model.run({ steps, overrides: spec.scenarios!.tendances!.overrides });
+    for (let t = 0; t < steps; t++) assert.equal(tend.series["activite.price_anchor"]![t], tend.series["activite.expected_inflation"]![t]);
+    const reel = spec.scenarios!.reel!;
+    assert.equal(reel.overrides!["activite.trend_given"], 1);
+    assert.ok(reel.events!.every((e) => typeof e.set["activite.inflation_trend"] === "number"));
+    const r = model.run({ steps, overrides: reel.overrides, events: reel.events });
+    for (let t = 0; t < steps; t++) assert.equal(r.series["activite.price_anchor"]![t], r.params["activite.inflation_trend"]![t]);
   }
 });

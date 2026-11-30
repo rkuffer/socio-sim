@@ -362,7 +362,7 @@ SPLIT = os.environ.get("SPLIT") == "1"
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=21 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=22 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -437,6 +437,18 @@ supply["scenarios"] = {
                                 "exterieur.import_share": r4(M[e["at"]] / (GDP[e["at"]] + M[e["at"]]))}} for e in events]},
     "tendances": {"label": "Tendances de 2010 prolongées", "overrides": {}},
 }
+# Tendance des prix intérieurs donnée (2026-11-30, décidé avec Rodolphe) : sur onze cas, rien de ce que le modèle
+# contient n'explique le rythme de fond de l'inflation d'un pays. Sous « Conditions réelles », l'ancrage de la formule
+# des prix devient la tendance observée : moyenne sur cinq ans centrée (posée) de la hausse des prix du PIB, dont on
+# retire la part des prix étrangers telle que la formule la compte (poids des importations, un an de retard). La
+# formule n'explique plus que les écarts : tension sur les capacités et chocs de prix étrangers.
+W_IMP = M[START] / (GDP[START] + M[START])
+imp_term = {y: pm.get(y - 1, PM[START] / 100) for y in YEARS}
+def window(y): return [x for x in range(y - 2, y + 3) if x in YEARS]
+mean_ = lambda xs: sum(xs) / len(xs)
+TREND = {y: (mean_([infl[x] for x in window(y)]) - W_IMP * mean_([imp_term[x] for x in window(y)])) / (1 - W_IMP) for y in YEARS}
+supply["scenarios"]["reel"]["overrides"] = {"activite.trend_given": 1}
+for e in supply["scenarios"]["reel"]["events"]: e["set"]["activite.inflation_trend"] = r4(TREND[e["at"]])
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
 supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.main_doeuvre_manquante"]
 if SPLIT: supply["view"]["indicators"][1]["items"] = ["menages.consumption", "menages.saving_rate", "entreprises.business_investment", "entreprises.household_investment"]

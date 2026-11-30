@@ -36,7 +36,7 @@ function measure(spec: ModelSpec) {
                       obsTaxes: all["etat.taxes"]!.observed![String(start)]!, obsIncome: all["menages.household_income"]?.observed?.[String(start)] ?? NaN };
   return { first: firstYear, gdp: gap(free.series, "activite.output", "%"), u: gap(free.series, "activite.unemployment_rate", "pt"),
            c: gap(free.series, "menages.consumption", "pib"), def: gap(free.series, "etat.deficit_ratio", "pt"),
-           cadreGdp: gap(framed.series, "activite.output", "%"), witness: worstWitness,
+           cadreGdp: gap(framed.series, "activite.output", "%"), witness: worstWitness, infl: gap(free.series, "activite.inflation", "pt"),
            income: all["menages.household_income"] ? gap(free.series, "menages.household_income", "pib") : NaN };
 }
 console.log("cas              PIB (%)        chômage (pt)   conso (pt PIB)  déficit (pt)   témoin   revenu mén. (pt PIB)");
@@ -49,10 +49,10 @@ for (const name of CASES) {
   const c = (k: keyof typeof b) => `${f(b[k])} → ${f(a[k])}`.padEnd(15);
   console.log(name.padEnd(17) + c("gdp") + c("u") + c("c") + c("def") + a.witness.toFixed(3).padStart(7) + "   " + (Number.isNaN(a.income) ? "—" : a.income.toFixed(2)));
 }
-const ok = (k: "gdp" | "u" | "c" | "def" | "cadreGdp") => rows.filter((r) => !Number.isNaN(r.a[k]) && !Number.isNaN(r.b[k]));
-const sum = (side: "b" | "a", k: "gdp" | "u" | "c" | "def" | "cadreGdp") => ok(k).reduce((s, r) => s + r[side][k], 0);
-const better = (k: "gdp" | "u" | "c" | "def") => ok(k).filter((r) => r.a[k] < r.b[k] - 0.02).length;
-for (const k of ["gdp", "u", "c", "def", "cadreGdp"] as const)
+const ok = (k: "gdp" | "u" | "c" | "def" | "infl" | "cadreGdp") => rows.filter((r) => !Number.isNaN(r.a[k]) && !Number.isNaN(r.b[k]));
+const sum = (side: "b" | "a", k: "gdp" | "u" | "c" | "def" | "infl" | "cadreGdp") => ok(k).reduce((s, r) => s + r[side][k], 0);
+const better = (k: "gdp" | "u" | "c" | "def" | "infl") => ok(k).filter((r) => r.a[k] < r.b[k] - 0.02).length;
+for (const k of ["gdp", "u", "c", "def", "infl", "cadreGdp"] as const)
   console.log(`${k.padEnd(9)} somme ${sum("b", k).toFixed(2)} → ${sum("a", k).toFixed(2)}` + (k === "cadreGdp" ? "" : `, améliorés ${better(k)}/${ok(k).length}`));
 console.log("\nPremière année, recettes publiques puis revenu des ménages (simulé contre observé, en Md de monnaie locale) :");
 for (let i = 0; i < CASES.length; i++) {
