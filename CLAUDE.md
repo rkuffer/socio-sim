@@ -53,7 +53,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root). What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1348,6 +1348,25 @@ the top of the tool. Mésange is a model, not a fact: this says where we sit aga
 - Reading: the short run is where a demand model is right, and it is; the long run needs what the eleven
   cases also asked for — prices and wages that move and a closure (fiscal rule, rate reacting) — and the
   rule tying spending to potential should be questioned before levers on supply are shown in the workbench.
+
+**Precautionary saving, after Mésange's short-run consumption: judged and refused (2026-11-30, 15:45;
+Rodolphe: « vas y »).** Announced as Mésange's whole consumption equation; two of its three pieces cannot be
+tried here: this year's income makes an instantaneous loop (consumption → GDP → income) that the engine refuses
+until it has a solver (step 5), and the gradual return toward a target share is the habit already refused on
+2026-11-29. What remained was the new piece, unemployment. Block `menages_precaution` (used by no model;
+`tools/precaution_trial.ts`): consumption × (1 − `precaution` × (last year's unemployment − usual
+unemployment)), the usual level following last year's rate over `unemployment_memory` years. Rule, case 1,
+values posited before the run: precaution 0.4 (0.4 % less consumption per point above the usual level), memory
+5 years; adopted if consumption freed alone falls in summed error and a majority of cases improve.
+- Consumption freed alone 19.73 → 20.88 points of GDP, **3 of 11 improved** (Spain 3.85 → 3.49, Czechia,
+  Japan): refused. GDP freed with it 19.44 → 20.12; all free GDP 54.6 → 56.3, unemployment flat.
+- Why: the effect is symmetric, and where unemployment fell for a decade it makes households spend more —
+  Germany (11 → 3 %) 1.34 → 1.73, Poland (18 → 3 %) 2.54 → 3.18 — while what those two cases need is the
+  reverse (the thriftiness drift). The US, where unemployment doubled in 2009, barely moves (1.99 → 2.01).
+  An asymmetric variant (only rises count) is a choice among variants and would go to cross-validation; not tried.
+- Kept: `activite_partage` now lists `unemployment_rate` among its outputs (no computation changes).
+- What remains of Mésange's equation, this year's income, waits for the solver. It is also what would give a
+  tax cut its first-year effect in the lever check.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over

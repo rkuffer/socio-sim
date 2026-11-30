@@ -1,0 +1,248 @@
+{
+  "name": "menages_precaution",
+  "label": "Ménages, épargne de précaution",
+  "doc": "Ce que les ménages gagnent, dépensent et mettent de côté. Ils voient tout de suite quand les prix accélèrent et comptent que leurs revenus suivront, au lieu de ne réviser leurs attentes que lentement. Leur revenu n'est plus ce qui reste du PIB : ce sont les salaires qu'ils touchent et la part de l'excédent qui leur revient. Variante d'essai : quand le chômage dépasse ce à quoi les ménages sont habitués, ils mettent davantage de côté (épargne de précaution), comme dans le court terme de la consommation de Mésange.",
+  "headline": "consumption",
+  "inputs": {
+    "expected_growth_0": {
+      "doc": "Croissance attendue en 2025"
+    },
+    "debt_home": {
+      "doc": "Dette publique détenue en France"
+    },
+    "firm_debt": {
+      "doc": "Créances des ménages sur les entreprises"
+    },
+    "foreign_assets": {
+      "doc": "Avoirs nets à l'étranger"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "transfers": {
+      "doc": "Prestations versées aux ménages"
+    },
+    "interest_home": {
+      "doc": "Intérêts versés aux résidents"
+    },
+    "inflation": {
+      "doc": "Hausse des prix"
+    },
+    "wages": {
+      "doc": "Salaires versés"
+    },
+    "distributed": {
+      "doc": "Excédent distribué aux ménages"
+    },
+    "household_taxes": {
+      "doc": "Prélèvements payés par les ménages"
+    },
+    "unemployment_rate": {
+      "doc": "Taux de chômage"
+    }
+  },
+  "outputs": [
+    "consumption",
+    "household_income"
+  ],
+  "params": {
+    "income_0": {
+      "value": 1977.2,
+      "status": "calibrated",
+      "label": "Revenu disponible des ménages en 2025",
+      "doc": "Ce que les ménages avaient à dépenser ou à épargner en 2025, une fois payés les impôts et reçues les prestations. Il est choisi pour que le taux d'épargne de départ soit d'environ 18 %, le niveau observé.",
+      "unit": "Md€",
+      "min": 1500,
+      "max": 2500
+    },
+    "consumption_income": {
+      "value": 0.6137,
+      "status": "hypothesis",
+      "label": "Part du revenu consommée",
+      "doc": "Sur un euro de revenu attendu, combien les ménages dépensent. Le reste est épargné. La valeur est réglée pour retrouver la consommation de 2025.",
+      "unit": "part",
+      "min": 0.5,
+      "max": 0.95
+    },
+    "consumption_wealth": {
+      "value": 0.03,
+      "status": "hypothesis",
+      "label": "Part du patrimoine financier consommée",
+      "doc": "Chaque année, les ménages dépensent aussi une petite part de leur épargne accumulée. À 0,03, c'est 3 %. Conséquence importante : comme la dette publique est une épargne pour ceux qui la détiennent, plus elle grossit, plus elle soutient la consommation.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    },
+    "consumption_restraint": {
+      "value": 0,
+      "min": 0,
+      "max": 0.3,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Consommation empêchée",
+      "doc": "La part de leur consommation habituelle que les ménages ne peuvent pas faire, parce que les commerces, les restaurants ou les voyages sont fermés. À 0,07, ils dépensent 7 % de moins qu'ils ne le voudraient, et l'argent non dépensé s'ajoute à leur épargne. C'est ce qui s'est passé pendant les confinements de 2020 et 2021."
+    },
+    "price_awareness": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Attention aux prix",
+      "doc": "La part d'une accélération des prix que les ménages ajoutent aussitôt au revenu qu'ils attendent. À 0, ils ne révisent leurs attentes que lentement ; à 1, ils comptent que leurs revenus suivront entièrement les prix."
+    },
+    "price_trend_0": {
+      "value": 0.015,
+      "min": 0,
+      "max": 0.05,
+      "status": "calibrated",
+      "unit": "/an",
+      "label": "Hausse des prix habituelle au départ",
+      "doc": "La hausse des prix que les ménages tiennent pour normale la première année."
+    },
+    "price_trend_time": {
+      "value": 12,
+      "min": 1,
+      "max": 20,
+      "status": "hypothesis",
+      "unit": "ans",
+      "label": "Mémoire des prix des ménages",
+      "doc": "En combien d'années les ménages révisent la hausse des prix qu'ils tiennent pour normale."
+    },
+    "unemployment_0": {
+      "value": 0.09,
+      "min": 0,
+      "max": 0.3,
+      "status": "calibrated",
+      "unit": "part des actifs",
+      "label": "Chômage de l'année de départ",
+      "doc": "Le taux de chômage observé l'année de départ. Il sert seulement de point de départ aux deux mémoires du chômage."
+    },
+    "precaution": {
+      "value": 0,
+      "min": 0,
+      "max": 1.5,
+      "status": "hypothesis",
+      "unit": "part de la consommation par point",
+      "label": "Épargne de précaution",
+      "doc": "De combien la consommation baisse, en part, pour chaque point de chômage au-dessus de ce à quoi les ménages sont habitués. 0,4 veut dire : un point de chômage de plus que d'habitude, et les ménages consomment 0,4 % de moins (ils épargnent davantage). Valeur posée, ordre de grandeur des études sur l'épargne de précaution, pas ajustée sur nos cas."
+    },
+    "unemployment_memory": {
+      "value": 5,
+      "min": 1,
+      "max": 20,
+      "status": "hypothesis",
+      "unit": "ans",
+      "label": "Mémoire du chômage",
+      "doc": "En combien d'années les ménages s'habituent à un nouveau niveau de chômage. Posée à 5 ans."
+    }
+  },
+  "stocks": {
+    "last_income": {
+      "init": "income_0 / (1 + expected_growth_0)",
+      "delta": "disposable_income - last_income",
+      "status": "accounting",
+      "label": "Revenu des ménages de l'année précédente",
+      "doc": "Le revenu disponible de l'an dernier. Les ménages règlent leurs dépenses sur lui plutôt que sur le revenu de l'année, qu'ils ne connaissent pas encore.",
+      "unit": "Md€"
+    },
+    "last_inflation": {
+      "init": "price_trend_0",
+      "delta": "inflation - last_inflation",
+      "status": "accounting",
+      "unit": "/an",
+      "label": "Hausse des prix de l'année précédente",
+      "doc": "Simple mémoire : la hausse des prix qui a mené à cette année."
+    },
+    "price_trend": {
+      "init": "price_trend_0",
+      "delta": "(inflation - price_trend) / price_trend_time",
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Hausse des prix habituelle",
+      "doc": "La hausse des prix que les ménages tiennent pour normale. Elle suit la hausse constatée avec retard."
+    },
+    "last_unemployment": {
+      "init": "unemployment_0",
+      "delta": "unemployment_rate - last_unemployment",
+      "status": "accounting",
+      "unit": "part des actifs",
+      "label": "Chômage de l'année précédente",
+      "doc": "Simple mémoire : les ménages décident de leur consommation avant de connaître le chômage de l'année, ils voient celui de l'année passée."
+    },
+    "usual_unemployment": {
+      "init": "unemployment_0",
+      "delta": "(last_unemployment - usual_unemployment) / unemployment_memory",
+      "status": "hypothesis",
+      "unit": "part des actifs",
+      "label": "Chômage habituel",
+      "doc": "Le niveau de chômage auquel les ménages sont habitués : il suit le chômage réel avec retard, en quelques années. C'est l'écart à ce niveau, et non le niveau lui-même, qui pousse à épargner."
+    }
+  },
+  "vars": {
+    "wealth": {
+      "expr": "debt_home + firm_debt + foreign_assets",
+      "status": "accounting",
+      "label": "Patrimoine financier des ménages",
+      "doc": "Tout ce que les ménages possèdent en créances : sur l'État, sur les entreprises et sur l'étranger. Le logement n'est pas compté.",
+      "unit": "Md€"
+    },
+    "expected_income": {
+      "expr": "last_income * (1 + growth_expectation + price_awareness * (last_inflation - price_trend))",
+      "status": "hypothesis",
+      "label": "Revenu attendu par les ménages",
+      "doc": "Le revenu sur lequel les ménages comptent cette année : celui de l'an dernier, augmenté de la croissance habituelle. Quand les prix viennent d'accélérer, les ménages comptent que leurs revenus suivront.",
+      "unit": "Md€/an"
+    },
+    "consumption": {
+      "expr": "(1 - consumption_restraint) * (1 - precaution_effect) * (consumption_income * expected_income + consumption_wealth * wealth)",
+      "status": "hypothesis",
+      "label": "Consommation des ménages",
+      "doc": "Ce que les ménages dépensent : une part de leur revenu attendu, plus une petite part de leur patrimoine financier. C'est plus de la moitié du PIB. Quand une partie de la consommation est empêchée (confinement), elle est réduite d'autant. Elle baisse aussi quand le chômage dépasse son niveau habituel (épargne de précaution).",
+      "unit": "Md€/an"
+    },
+    "household_income": {
+      "expr": "wages + distributed",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Revenus versés aux ménages",
+      "doc": "Tout ce que la production distribue aux ménages : les salaires, cotisations patronales comprises, et la part de l'excédent qui leur revient (revenu des indépendants, loyers, dividendes)."
+    },
+    "disposable_income": {
+      "expr": "household_income + transfers + interest_home - household_taxes",
+      "status": "accounting",
+      "label": "Revenu disponible des ménages",
+      "doc": "Ce que les ménages ont à dépenser ou à épargner : leurs revenus, plus les prestations et les intérêts reçus, moins les prélèvements.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "saving_rate": {
+      "expr": "(disposable_income - consumption) / disposable_income",
+      "status": "accounting",
+      "label": "Taux d'épargne des ménages",
+      "doc": "La part de leur revenu disponible que les ménages ne dépensent pas.",
+      "unit": "part"
+    },
+    "precaution_effect": {
+      "expr": "precaution * (last_unemployment - usual_unemployment)",
+      "status": "hypothesis",
+      "unit": "part de la consommation",
+      "label": "Effet de précaution",
+      "doc": "La part de consommation que les ménages retiennent par prudence parce que le chômage dépasse son niveau habituel (négative quand il est plus bas : ils se sentent en sécurité)."
+    }
+  },
+  "flows": [
+    {
+      "from": "firms",
+      "to": "households",
+      "value": "household_income",
+      "label": "Revenus versés aux ménages"
+    },
+    {
+      "from": "households",
+      "to": "firms",
+      "value": "consumption",
+      "label": "Consommation des ménages"
+    }
+  ]
+}
