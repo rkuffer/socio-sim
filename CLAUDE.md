@@ -1300,6 +1300,21 @@ A condition, like the import share, not a behaviour; no adoption criterion, the 
 - For `france.json` and any projection, the trend becomes a hypothesis to set (as Mésange posits its
   baseline inflation), once the backbone gets the supply blocks.
 
+**Household income too high: measured, nothing built (2026-11-30, late afternoon).** `entreprises.distributed_share`
+(the share of the gross surplus that reaches households) is a start anchor, deduced from the first year alone.
+- The share each case would have needed, year by year in the framed run ((deduced observed household income −
+  wages) / gross surplus), first half → second half of the run: France 2010 0.60 → 0.59, France 2005 0.60 → 0.58,
+  Germany 0.63 → 0.59, Italy 0.75 → 0.65, Poland 0.67 → 0.58, Spain 0.53 → 0.53; rising in Sweden 0.42 → 0.44,
+  Czechia 0.48 → 0.52, the US 0.65 → 0.66. The inscribed start-year value often sits near the period maximum.
+- **Ceiling, not a model:** feeding that exact required share year by year in the free runs takes summed GDP
+  54.6 → 49.0 (7/11) and consumption 47.0 → 41.4 (7/11); Sweden (5.8 → 8.0) and the US (5.3 → 6.6) get worse,
+  unemployment 27.9 → 29.2. A measured series from the sector accounts (households' B2A3G and net property
+  income) could at best approach this: not collected, the lead is worth about a tenth of the GDP error.
+- Freed alone from the framed run (summed GDP gap, framed 9.98): consumption 19.4, investment 24.9, price rise
+  25.9 (in `cadre` the price formula still anchors on the model's own expectations: the trend is only in `reel`),
+  employment and the rate on debt 9.98 (no effect on GDP). All free 54.6: no single culprit, and the errors
+  compound through the demand–income loop.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
