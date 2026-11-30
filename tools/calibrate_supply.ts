@@ -94,7 +94,10 @@ function simulate(s: Settings) {
   Object.assign(spec.modules!.exterieur!.with!, { import_price_sensitivity: s.import_price_sensitivity, export_price_sensitivity: s.export_price_sensitivity });
   const model = compileModel(flatten(spec, library));
   const events: EventSpec[] = structuredClone(spec.scenarios!.reel!.events!);
-  let series = model.run({ steps: STEPS, events }).series;
+  // Les réglages du scénario comptent aussi (2026-11-30) : « Conditions réelles » donne la tendance des prix par un
+  // réglage ; sans lui, les parts budgétaires étaient ajustées sur un potentiel qui n'est pas celui du scénario.
+  const overrides = spec.scenarios!.reel!.overrides ?? {};
+  let series = model.run({ steps: STEPS, overrides, events }).series;
   const shares: Record<string, Record<string, number>> = {};
   for (let pass = 0; pass < 4; pass++) {
     for (const e of events) {
@@ -106,7 +109,7 @@ function simulate(s: Settings) {
       shares[String(y)] = { "etat.spending_share": +(spending / potential).toFixed(5), "etat.transfer_share": +((transfers - benefits) / potential).toFixed(5) };
       Object.assign(e.set, shares[String(y)]);
     }
-    series = model.run({ steps: STEPS, events }).series;
+    series = model.run({ steps: STEPS, overrides, events }).series;
   }
   return { series, shares };
 }
