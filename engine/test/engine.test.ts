@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AccountingError, compileModel, ModelError, type ModelSpec, type RunResult } from "../src/engine.ts";
+import { AccountingError, compileModel, ModelError, type ModelSpec, type RunResult, SolverError } from "../src/engine.ts";
 import { loadModel } from "../src/load.ts";
 import { provenance } from "../src/given.ts";
 import { type BlockSpec, flatten } from "../src/modules.ts";
@@ -1053,4 +1053,87 @@ test("the domestic price trend is given only where a scenario says so: elsewhere
     const r = model.run({ steps, overrides: reel.overrides, events: reel.events });
     for (let t = 0; t < steps; t++) assert.equal(r.series["activite.price_anchor"]![t], r.params["activite.inflation_trend"]![t]);
   }
+});
+
+// --- Simultaneous blocks (the solver) ---
+
+/** Godley and Lavoie's model SIM (Monetary Economics, ch. 3): consumption reads this period's income. */
+const sim = (): ModelSpec => ({
+  name: "sim",
+  simultaneous: true,
+  params: { g: { value: 20 }, theta: { value: 0.2 }, alpha1: { value: 0.6 }, alpha2: { value: 0.4 } },
+  stocks: { h: { init: "0", delta: "yd - c", holder: "households", issuer: "government" } },
+  vars: { y: { expr: "c + g" }, tax: { expr: "theta * y" }, yd: { expr: "y - tax" }, c: { expr: "alpha1 * yd + alpha2 * h" } },
+  flows: [
+    { from: "government", to: "firms", value: "g" },
+    { from: "households", to: "firms", value: "c" },
+    { from: "firms", to: "households", value: "y" },
+    { from: "households", to: "government", value: "tax" },
+  ],
+});
+
+test("the solver reproduces Godley and Lavoie's model SIM", () => {
+  const model = compileModel(sim());
+  assert.deepEqual(model.blocks, [["y", "tax", "yd", "c"]]);
+  const r = model.run({ steps: 200 });
+  // Table 3.4 of the book, first two periods of spending, to the published decimal.
+  const round = (v: number) => Math.round(v * 10) / 10;
+  assert.deepEqual([r.series.y![0]!, r.series.tax![0]!, r.series.yd![0]!, r.series.c![0]!].map(round), [38.5, 7.7, 30.8, 18.5]);
+  assert.equal(round(r.series.h![1]!), 12.3);
+  assert.equal(round(r.series.y![1]!), 47.9);
+  // The closed form of the first period, and the stationary state Y* = G / theta.
+  assert.ok(Math.abs(r.series.y![0]! - 20 / (1 - 0.6 * 0.8)) < 1e-9);
+  assert.ok(Math.abs(r.series.y![199]! - 100) < 1e-6 && Math.abs(r.series.h![199]! - 80) < 1e-6);
+});
+
+test("a loop is refused unless the model declares it accepts them", () => {
+  const spec = sim();
+  delete spec.simultaneous;
+  assert.throws(() => compileModel(spec), (e: Error) => e instanceof ModelError && /circulaire/.test(e.message) && /simultaneous/.test(e.message));
+});
+
+test("declaring loops on a model that has none changes nothing", () => {
+  for (const file of ["models/france.json", "models/france_2010_offre.json", "models/commons_deciles.json"]) {
+    const spec = loadModel(new URL(file, root));
+    const scenario = Object.values(spec.scenarios ?? {})[0];
+    const options = { steps: 20, overrides: scenario?.overrides, events: scenario?.events };
+    const plain = compileModel(spec), declared = compileModel({ ...spec, simultaneous: true });
+    assert.deepEqual(declared.blocks, []);
+    const a = plain.run(options), b = declared.run(options);
+    for (const id of Object.keys(a.series)) assert.deepEqual(b.series[id], a.series[id], `${file} ${id}`);
+  }
+});
+
+test("the solver handles kinks, starting values and given notions", () => {
+  // x = 10 / y, y = max(x, 1): the solution is the square root of 10, on the upper branch of the kink.
+  const spec: ModelSpec = { name: "kink", simultaneous: true, params: { a: { value: 10 } }, stocks: {},
+    vars: { x: { expr: "a / y" }, y: { expr: "max(x, 1)", guess: "a / 4", observed: { "0": 5 } } } };
+  const r = compileModel(spec).run({ steps: 3 });
+  assert.ok(Math.abs(r.series.x![2]! - Math.sqrt(10)) < 1e-9 && Math.abs(r.series.y![0]! - Math.sqrt(10)) < 1e-9);
+  // From zero the first formula divides by zero: the error asks for a starting value.
+  delete spec.vars.y!.guess;
+  assert.throws(() => compileModel(spec).run({ steps: 1 }), (e: Error) => e instanceof SolverError && /guess/.test(e.message));
+  // A given notion cuts the loop where it is observed, and keeps what its formula would have made.
+  const given = compileModel(spec).run({ steps: 2, given: ["y"] });
+  assert.equal(given.series.y![0], 5);
+  assert.equal(given.series.x![0], 2);
+  assert.equal(given.formula.y![0], 2);
+  assert.ok(Math.abs(given.series.x![1]! - Math.sqrt(10)) < 1e-9);
+});
+
+test("a block without a solution stops the run and names the notions", () => {
+  const none: ModelSpec = { name: "none", simultaneous: true, params: {}, stocks: {}, vars: { x: { expr: "y + 1" }, y: { expr: "x" } } };
+  assert.throws(() => compileModel(none).run({ steps: 1 }), (e: Error) => e instanceof SolverError && e.step === 0 && e.block.join() === "x,y");
+  const complex: ModelSpec = { name: "complex", simultaneous: true, params: {}, stocks: {}, vars: { x: { expr: "x * x + 1", guess: "2" } } };
+  assert.throws(() => compileModel(complex).run({ steps: 1 }), SolverError);
+});
+
+test("a notion detailed by group cannot be part of a loop, and blocks rename starting values", () => {
+  const detailed: ModelSpec = { name: "d", simultaneous: true, dimensions: { g: { labels: ["a", "b"] } }, params: {}, stocks: {},
+    vars: { x: { expr: "y / 2", over: "g" }, y: { expr: "x + 1", over: "g" } } };
+  assert.throws(() => compileModel(detailed), (e: Error) => e instanceof ModelError && /boucle/.test(e.message));
+  const block: BlockSpec = { name: "b", label: "B", params: { a: { value: 10 } }, vars: { x: { expr: "a / y" }, y: { expr: "x", guess: "a / 4" } }, outputs: ["x"] };
+  const flat = flatten({ name: "m", simultaneous: true, params: {}, stocks: {}, vars: {}, modules: { m: { use: "b" } } }, { b: block });
+  assert.equal(flat.vars["m.y"]!.guess, "m.a / 4");
+  assert.ok(Math.abs(compileModel(flat).run({ steps: 1 }).series["m.x"]![0]! - Math.sqrt(10)) < 1e-9);
 });

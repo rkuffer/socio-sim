@@ -170,7 +170,17 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   formula edits).
 - Formulas: `+ - * / ^`, comparisons, `min max exp log abs sqrt if step clamp`, `t` (step index),
   and over a dimension `mean total gini at top_share bottom_share`.
-- **A feedback loop must go through a stock.** The engine rejects instantaneous circular definitions.
+- **A feedback loop goes through a stock, unless the model declares `"simultaneous": true`** (2026-12-01).
+  Without the declaration the engine rejects instantaneous circular definitions, as before (most are
+  typos). With it, variables that read each other within a step form a *simultaneous block* (strongly
+  connected components, Tarjan; `CompiledModel.blocks`), solved together at each step by a damped Newton
+  search on f(x) − x = 0, starting from the previous step's solution; at the first step from each var's
+  `guess` (a formula reading params only, like a stock's `init`; 0 without it). The rest of the model is
+  computed in order as before, and a model without loops follows the very same path (tested: identical
+  series). A given notion observed at a step is not an unknown: it cuts the loop, and `formula` still
+  records what its formula made. No solution, no number, or no convergence throws `SolverError` (block,
+  step) — never a silent approximation. Refused: a notion detailed by group inside a loop. The accounting
+  check runs after the solve, unchanged. `flatten` renames `guess`; `with` cannot retouch it.
 - **Accounting.** At every step, for each sector: inflows − outflows = change in its assets −
   change in its liabilities. Stocks declare `holder` / `issuer`. `open_sectors` are exempt
   (they create or absorb what circulates). A model that does not balance does not run.
@@ -241,7 +251,9 @@ subjects the engine could take; he picked this one. Built in one step, nothing r
 - Units are stored, not checked.
 - One dimension per quantity; no crossing (age × income), no ageing cohorts.
 - Detailed models run about ten times slower (one closure call per group).
-- No simultaneous-equation solver, hence no within-period price or wage adjustment.
+- The simultaneous-equation solver exists (2026-12-01) but no shipped model uses it yet: no within-period
+  price, wage or income adjustment in the models. No forward-looking expectations (Dynare-style), by choice.
+  The workbench shows a `SolverError` like any other error and does not yet draw a block as such.
 - No randomness. No series on a param detailed by group, no CSV import.
 - In the France blocks, a growth rate dated year y carries the level from y to y+1 (levels are stocks).
 - `tools/build_*.py` predate groups and dated levers: the JSON files are ahead of them.
@@ -286,6 +298,7 @@ commons credit can be grafted (a "Russian doll" interface: groups you can enter)
    (euros per adult per quarter vs billions per year) and the arbiter question below.
 4. Fast columns, several dimensions, ageing cohorts.
 5. A solver for simultaneous equations (supply side, interchangeable macro closure), then unit checking.
+   Solver built 2026-12-01 (see "Solver" below); its first uses and unit checking remain.
    Supply side tried without a solver on 2026-11-28 (lagged price adjustment through stocks):
    see `france_2010_offre.json`. It halves the late error but misses the bar, and leaves imports
    unexplained; with the import share given as a condition it lands within the bar on GDP, with
@@ -1367,6 +1380,32 @@ values posited before the run: precaution 0.4 (0.4 % less consumption per point 
 - Kept: `activite_partage` now lists `unemployment_rate` among its outputs (no computation changes).
 - What remains of Mésange's equation, this year's income, waits for the solver. It is also what would give a
   tax cut its first-year effect in the lever check.
+
+**Fiscal rule: set aside (2026-12-01).** Proposed by Claude after the lever check; Rodolphe objected that
+it would bring arbitrary political choices into the experiments. Agreed: no neutral rule exists
+(instrument, speed, debt target are political), it plays no part in the back-tests (the voted budget is
+given), and it would mask rather than fix the long-run gap with Mésange, which comes from prices and wages
+not reacting. If built one day, it is a visible setting left to the user ("no rule" by default), never a
+choice the model makes.
+
+**Solver: step 5 of the agreed order, engine part built (2026-12-01; design proposed, Rodolphe: « ça me
+convient »).** Why now: the last two days of trials all stopped at the same wall — this year's income cannot
+enter consumption (so a tax cut does nothing in its first year), and prices and wages cannot adjust within
+the year. Three decisions, his: loops must be **declared** by the model (`simultaneous`), an unsolved block
+**stops** the run with an error rather than showing an approximation, and the first version is limited to
+**scalar** notions. Mechanics in "Model format".
+- External reference, as lead 7 of the notebook suggested: Godley and Lavoie's model SIM (*Monetary
+  Economics*, ch. 3), written inline in the tests. The engine gives the book's Table 3.4 to the published
+  decimal (first period Y 38.5, T 7.7, YD 30.8, C 18.5; then H 12.3 and Y 47.9), the closed form
+  G / (1 − α1(1 − θ)) to 1e-9, the stationary state Y* = G/θ = 100, and the accounts balance at every step.
+- Also tested: `france.json`, `france_2010_offre` and `commons_deciles` give bit-identical series with the
+  declaration on (no block found); a kinked block (`max`) converges; a division by zero from the default
+  start asks for a `guess`; x = y + 1, y = x and x = x² + 1 stop with `SolverError`. 56 tests.
+- Speed unchanged where there is no loop. No model changed, no version bumped.
+- Not done: SIM as a shipped workbench model (it would need the graph to draw a loop); a dedicated display
+  of a block and of a solver failure in the workbench.
+- Next, in the order agreed: (2) consumption reading this year's income, as a trial block judged by the
+  usual rule on the eleven cases; (3) the lever check replayed.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over

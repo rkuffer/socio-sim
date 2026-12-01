@@ -6,6 +6,10 @@
  * leurs dépendances, fait avancer les stocks par un pas d'Euler simultané et
  * vérifie à chaque pas que les flux de chaque secteur s'équilibrent.
  *
+ * Un modèle qui le déclare (`simultaneous`) peut contenir des variables qui
+ * dépendent les unes des autres dans le même pas : elles forment un bloc
+ * simultané, que le moteur résout ensemble (méthode de Newton).
+ *
  * Une grandeur peut être détaillée par tranche d'une population (`over`) : sa
  * valeur est alors une colonne de nombres, et les formules s'appliquent
  * tranche par tranche.
@@ -198,7 +202,20 @@ export interface ModelSpec {
    * l'épargne. `RunResult.revaluations` en garde la trace.
    */
   stocks: Record<string, Common & Reading & { init: string; delta: string; revaluation?: string; holder?: string; issuer?: string }>;
-  vars: Record<string, Common & Reading & { expr: string }>;
+  /**
+   * `guess` : pour une variable prise dans une boucle (voir `simultaneous`), la valeur d'où part la
+   * recherche au premier pas. Comme `init` pour un stock, elle ne lit que des paramètres. Sans elle, la
+   * recherche part de zéro ; aux pas suivants, elle part de la solution du pas précédent.
+   */
+  vars: Record<string, Common & Reading & { expr: string; guess?: string }>;
+  /**
+   * Le modèle accepte les boucles dans un même pas : des variables qui dépendent les unes des autres
+   * sans passer par un stock (la consommation dépend du revenu de l'année, qui dépend de la
+   * consommation). Le moteur les regroupe en blocs simultanés et cherche, à chaque pas, les valeurs qui
+   * satisfont toutes leurs formules à la fois. Sans cette déclaration, une boucle est refusée : c'est
+   * le plus souvent une erreur d'écriture.
+   */
+  simultaneous?: boolean;
   /**
    * Flux entre secteurs. Pour chaque secteur : entrées - sorties = variation
    * de ses avoirs - variation de ses dettes.
@@ -236,6 +253,17 @@ export class AccountingError extends Error {
     this.sector = sector;
     this.step = step;
     this.imbalance = imbalance;
+  }
+}
+
+/** Le moteur n'a pas trouvé de valeurs qui satisfont ensemble les formules d'un bloc simultané. */
+export class SolverError extends Error {
+  readonly block: string[];
+  readonly step: number;
+  constructor(block: string[], step: number, why: string) {
+    super(`Pas de solution trouvée au pas ${step} pour les grandeurs qui dépendent les unes des autres (${block.join(", ")}) : ${why}`);
+    this.block = block;
+    this.step = step;
   }
 }
 
@@ -299,6 +327,8 @@ export interface CompiledModel {
   spec: ModelSpec;
   /** Noms des variables dans l'ordre d'évaluation. */
   order: string[];
+  /** Les blocs simultanés : groupes de variables qui dépendent les unes des autres dans le même pas. */
+  blocks: string[][];
   sectors: string[];
   run(options?: RunOptions): RunResult;
   graph(): { nodes: GraphNode[]; edges: GraphEdge[] };
@@ -306,6 +336,11 @@ export interface CompiledModel {
 
 const TIME = "t";
 const BALANCE_TOLERANCE = 1e-9;
+/** Un bloc simultané est résolu quand chaque formule rend sa propre grandeur à cette précision relative près. */
+const SOLVER_TOLERANCE = 1e-12;
+const SOLVER_ITERATIONS = 60;
+/** Écart en dessous duquel une recherche qui n'avance plus est tenue pour aboutie (limite de précision des nombres). */
+const SOLVER_FLOOR = 1e-9;
 
 /** Où vit une grandeur : case d'un nombre seul, ou colonne d'une grandeur détaillée. */
 interface Place {
@@ -460,24 +495,69 @@ export function compileModel(spec: ModelSpec): CompiledModel {
   for (const n of varNames) checkReads(`vars.${n}`, owner.get(n), varAst.get(n)!);
 
   const order: string[] = [];
-  const state = new Map<string, "visiting" | "done">();
-  const visit = (name: string, path: string[]) => {
-    if (state.get(name) === "done") return;
-    if (state.get(name) === "visiting") {
-      const loop = [...path.slice(path.indexOf(name)), name].join(" -> ");
-      throw new ModelError(`Définition circulaire : ${loop}. Pour créer une boucle, faites-la passer par un stock.`);
-    }
-    state.set(name, "visiting");
-    for (const dep of varDeps.get(name)!) if (varDeps.has(dep)) visit(dep, [...path, name]);
-    state.set(name, "done");
-    order.push(name);
-  };
-  for (const name of varNames) visit(name, []);
+  /** Pour chaque variable de `order` : le bloc simultané auquel elle appartient, ou -1. */
+  const blockOfVar: number[] = [];
+  const blocks: string[][] = [];
+  if (!spec.simultaneous) {
+    const state = new Map<string, "visiting" | "done">();
+    const visit = (name: string, path: string[]) => {
+      if (state.get(name) === "done") return;
+      if (state.get(name) === "visiting") {
+        const loop = [...path.slice(path.indexOf(name)), name].join(" -> ");
+        throw new ModelError(`Définition circulaire : ${loop}. Pour créer une boucle, faites-la passer par un stock, ou déclarez que le modèle accepte les boucles ("simultaneous": true).`);
+      }
+      state.set(name, "visiting");
+      for (const dep of varDeps.get(name)!) if (varDeps.has(dep)) visit(dep, [...path, name]);
+      state.set(name, "done");
+      order.push(name);
+    };
+    for (const name of varNames) visit(name, []);
+    for (const _ of order) blockOfVar.push(-1);
+  } else {
+    // Composantes fortement connexes (Tarjan) : chaque groupe de variables qui se lisent en rond forme un
+    // bloc. Une composante n'est fermée qu'après toutes celles dont elle dépend : l'ordre de fermeture
+    // est donc l'ordre de calcul.
+    const index = new Map<string, number>(), low = new Map<string, number>();
+    const stack: string[] = [], onStack = new Set<string>();
+    let counter = 0;
+    const connect = (name: string) => {
+      index.set(name, counter), low.set(name, counter), counter++;
+      stack.push(name), onStack.add(name);
+      for (const dep of varDeps.get(name)!) {
+        if (!varDeps.has(dep)) continue;
+        if (!index.has(dep)) connect(dep), low.set(name, Math.min(low.get(name)!, low.get(dep)!));
+        else if (onStack.has(dep)) low.set(name, Math.min(low.get(name)!, index.get(dep)!));
+      }
+      if (low.get(name) !== index.get(name)) return;
+      const members: string[] = [];
+      for (let member = ""; member !== name; ) members.push((member = stack.pop()!)), onStack.delete(member);
+      members.sort((a, b) => varNames.indexOf(a) - varNames.indexOf(b));
+      const loops = members.length > 1 || varDeps.get(name)!.has(name);
+      if (loops) {
+        for (const member of members)
+          if (places.get(member)!.dim)
+            throw new ModelError(`vars.${member} : une grandeur détaillée par tranche ne peut pas faire partie d'une boucle (${members.join(", ")})`);
+        blocks.push(members);
+      }
+      for (const member of members) order.push(member), blockOfVar.push(loops ? blocks.length - 1 : -1);
+    };
+    for (const name of varNames) if (!index.has(name)) connect(name);
+  }
 
   const varFns = order.map((n) => {
     const place = places.get(n)!;
-    return { ...place, name: n, fn: compileFor(`vars.${n}`, varAst.get(n)!, place.dim) };
+    const guess = spec.vars[n]!.guess;
+    if (guess !== undefined) checkReads(`vars.${n}.guess`, owner.get(n), parseIn(`vars.${n}.guess`, guess));
+    return { ...place, name: n, fn: compileFor(`vars.${n}`, varAst.get(n)!, place.dim),
+             guess: guess === undefined ? null : compileFor(`vars.${n}.guess`, parseIn(`vars.${n}.guess`, guess), null, true) };
   });
+  // Le calcul d'un pas enchaîne des unités : une variable seule, ou un bloc simultané (indices dans varFns).
+  const units: (number | number[])[] = [];
+  for (let k = 0; k < order.length; k++) {
+    const b = blockOfVar[k]!;
+    if (b < 0) units.push(k);
+    else if (k === 0 || blockOfVar[k - 1] !== b) units.push(blocks[b]!.map((_, i) => k + i));
+  }
 
   // --- stocks ---
   const stockDeltaAst = new Map(stockNames.map((n) => [n, parseIn(`stocks.${n}.delta`, spec.stocks[n]!.delta)]));
@@ -627,6 +707,102 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     const fedVars = varFns.map((v) => fed.get(v.name));
     const fedStocks = stockFns.map((s) => fed.get(s.name));
 
+    /**
+     * Résout un bloc simultané au pas `t` : cherche les valeurs x telles que chaque formule du bloc,
+     * nourrie de x, rende sa propre grandeur (f(x) − x = 0). Méthode de Newton : on mesure comment
+     * l'écart réagit à chaque inconnue (dérivées par petites variations), on en déduit le pas à faire,
+     * et on le raccourcit tant qu'il n'améliore pas l'écart — les formules ont des coudes (max, min)
+     * où un pas entier ferait osciller. On part de la solution du pas précédent, encore en place.
+     * Une grandeur donnée et observée à ce pas n'est pas une inconnue : elle coupe la boucle.
+     */
+    const solve = (members: number[], t: number) => {
+      const names = () => members.map((k) => varFns[k]!.name);
+      if (t === 0) for (const k of members) ctx.s[varFns[k]!.slot] = varFns[k]!.guess ? varFns[k]!.guess!(ctx, 0) : 0;
+      const free: number[] = [];
+      for (const k of members) {
+        const seen = fedVars[k]?.seen[t];
+        if (seen === undefined || Number.isNaN(seen)) free.push(k);
+        else ctx.s[varFns[k]!.slot] = seen;
+      }
+      const n = free.length;
+      const slots = free.map((k) => varFns[k]!.slot);
+      const x = new Float64Array(n), gap = new Float64Array(n), moved = new Float64Array(n), trial = new Float64Array(n);
+      const jac = new Float64Array(n * n), dx = new Float64Array(n);
+      /** Écarts f(x) − x pour les valeurs en place ; rend le plus grand, rapporté à la taille de la grandeur. */
+      const gaps = (into: Float64Array) => {
+        let worst = 0;
+        for (let i = 0; i < n; i++) {
+          const here = ctx.s[slots[i]!]!;
+          into[i] = varFns[free[i]!]!.fn(ctx, 0) - here;
+          const size = Math.abs(into[i]!) / Math.max(1, Math.abs(here));
+          if (!(size <= worst)) worst = size; // un écart qui n'est pas un nombre l'emporte
+        }
+        return worst;
+      };
+      for (let i = 0; i < n; i++) x[i] = ctx.s[slots[i]!]!;
+      let worst = gaps(gap);
+      for (let iteration = 0; n > 0 && !(worst <= SOLVER_TOLERANCE); iteration++) {
+        if (!Number.isFinite(worst))
+          throw new SolverError(names(), t, t === 0
+            ? `une formule ne rend pas un nombre depuis la valeur de départ. Donnez une valeur de départ ("guess") aux grandeurs de la boucle.`
+            : "une formule ne rend plus un nombre.");
+        if (iteration >= SOLVER_ITERATIONS) throw new SolverError(names(), t, `la recherche ne converge pas (écart restant ${worst.toExponential(1)}).`);
+        // Dérivées de l'écart par rapport à chaque inconnue.
+        for (let j = 0; j < n; j++) {
+          const h = 1e-7 * Math.max(1, Math.abs(x[j]!));
+          ctx.s[slots[j]!] = x[j]! + h;
+          gaps(moved);
+          ctx.s[slots[j]!] = x[j]!;
+          for (let i = 0; i < n; i++) jac[i * n + j] = (moved[i]! - gap[i]!) / h;
+        }
+        // Pas de Newton : résoudre jac · dx = −écart (élimination de Gauss avec pivot).
+        for (let i = 0; i < n; i++) dx[i] = -gap[i]!;
+        for (let c = 0; c < n; c++) {
+          let pivot = c;
+          for (let r = c + 1; r < n; r++) if (Math.abs(jac[r * n + c]!) > Math.abs(jac[pivot * n + c]!)) pivot = r;
+          if (!(Math.abs(jac[pivot * n + c]!) > 1e-300)) throw new SolverError(names(), t, "les formules ne déterminent pas une solution unique.");
+          if (pivot !== c) {
+            for (let j = 0; j < n; j++) [jac[c * n + j], jac[pivot * n + j]] = [jac[pivot * n + j]!, jac[c * n + j]!];
+            [dx[c], dx[pivot]] = [dx[pivot]!, dx[c]!];
+          }
+          for (let r = c + 1; r < n; r++) {
+            const f = jac[r * n + c]! / jac[c * n + c]!;
+            if (f === 0) continue;
+            for (let j = c; j < n; j++) jac[r * n + j] = jac[r * n + j]! - f * jac[c * n + j]!;
+            dx[r] = dx[r]! - f * dx[c]!;
+          }
+        }
+        for (let r = n - 1; r >= 0; r--) {
+          let sum = dx[r]!;
+          for (let j = r + 1; j < n; j++) sum -= jac[r * n + j]! * dx[j]!;
+          dx[r] = sum / jac[r * n + r]!;
+        }
+        // On raccourcit le pas tant qu'il n'améliore pas l'écart.
+        let scale = 1, next = NaN;
+        for (let halvings = 0; halvings < 30; halvings++, scale /= 2) {
+          for (let i = 0; i < n; i++) ctx.s[slots[i]!] = x[i]! + scale * dx[i]!;
+          next = gaps(trial);
+          if (next < worst) break;
+        }
+        if (!(next < worst)) {
+          for (let i = 0; i < n; i++) ctx.s[slots[i]!] = x[i]!;
+          if (worst <= SOLVER_FLOOR) break; // on bute sur la précision des nombres : c'est résolu
+          throw new SolverError(names(), t, `la recherche n'avance plus (écart restant ${worst.toExponential(1)}).`);
+        }
+        for (let i = 0; i < n; i++) x[i] = ctx.s[slots[i]!]!;
+        gap.set(trial);
+        worst = next;
+      }
+      // Dernier passage dans l'ordre : chaque grandeur prend exactement ce que rend sa formule, pour que
+      // les identités comptables tombent juste ; une grandeur donnée garde trace de ce que la sienne rend.
+      for (const k of members) {
+        const v = varFns[k]!, made = v.fn(ctx, 0);
+        const given = fedVars[k];
+        if (given) given.made[t] = made;
+        if (!given || Number.isNaN(given.seen[t]!)) ctx.s[v.slot] = made;
+      }
+    };
+
     const net = new Map<string, number>();
     const gross = new Map<string, number>();
     const scalarDeltas = new Float64Array(stockFns.length);
@@ -646,7 +822,12 @@ export function compileModel(spec: ModelSpec): CompiledModel {
         given.made[t] = ctx.s[stockFns[k]!.slot]!;
         if (!Number.isNaN(given.seen[t]!)) ctx.s[stockFns[k]!.slot] = given.seen[t]!;
       }
-      for (let k = 0; k < varFns.length; k++) {
+      for (const unit of units) {
+        if (typeof unit !== "number") {
+          solve(unit, t);
+          continue;
+        }
+        const k = unit;
         const v = varFns[k]!;
         if (!v.dim) ctx.s[v.slot] = v.fn(ctx, 0);
         else for (let i = 0, col = ctx.v[v.slot]!; i < col.length; i++) col[i] = v.fn(ctx, i);
@@ -728,5 +909,5 @@ export function compileModel(spec: ModelSpec): CompiledModel {
     return { nodes, edges };
   }
 
-  return { spec, order, sectors, run, graph };
+  return { spec, order, blocks, sectors, run, graph };
 }
