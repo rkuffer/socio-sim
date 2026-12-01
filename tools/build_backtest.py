@@ -360,6 +360,7 @@ import copy, os
 # de l'investissement des ménages, activée par SPLIT=1 (tools/household_split_trial.ts la juge).
 SPLIT = os.environ.get("SPLIT", "1") == "1"   # adopté le 2026-12-01 (variante B) ; SPLIT=0 pour l'ancien assemblage
 NOWEALTH = os.environ.get("NOWEALTH", "0") == "1"   # essai : consommation sans terme de patrimoine
+ECM = os.environ.get("ECM", "0") == "1"   # essai : consommation à correction d'erreur
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
@@ -551,6 +552,11 @@ if SPLIT:
     mods["menages"].setdefault("with", {})["consumption_income"] = r4(c_y - c_w * H0 / YD)
 # Essai du 1er décembre : la consommation sans terme de patrimoine (NOWEALTH=1). La part du revenu consommée est
 # recalée pour que la première année ne bouge pas.
+# Essai du 1er décembre (après-midi) : la consommation revient vers la formule habituelle au lieu de la suivre
+# (ECM=1). La part dépensée l'an dernier sert d'habitude ; elle part de la part observée la première année.
+if ECM:
+    mods["menages"]["use"] = "blocks/france/menages_correction"
+    mods["menages"].setdefault("with", {}).update(consumed_share_0=r4(C[START] / YD), target_return=float(os.environ.get("ECM_RETURN", "0.5")))
 if NOWEALTH:
     mods["menages"].setdefault("with", {}).update(consumption_wealth=0, consumption_income=r4(C[START] / YD))
 mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=BEFORE["expected_inflation"], price_trend_time=mods["activite"]["with"]["inflation_memory"])

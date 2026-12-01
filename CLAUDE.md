@@ -1516,6 +1516,28 @@ consumption reads this year's income, the term was no longer needed to carry nom
   What both seem to ask for is Mésange's shape: a high short-run response to income around a long-run target
   that moves slowly. The habit already refused (2026-11-29) was a target on the consumed share, not this.
 
+**Consumption in error correction, after Mésange: conditions met, not adopted on judgment (2026-12-01, 13:45;
+Rodolphe left the choice of the next step to Claude).** Block `menages_correction` (used by no model; `ECM=1
+build_backtest.py`, `tools/consumption_ecm_trial.ts`): the version-25 formula becomes the target; desired
+spending = (1 − return) × last year's consumed share × this year's income + return × target; the lockdown
+restraint applies after, so it does not enter the habit. One variant, return 0.5 a year posited from Mésange
+(0.16 a quarter). It is the 2026-11-29 habit, redone with this year's income and judged by the fourth rule.
+- Conditions written before, all met: accounts and witnesses held; history within 5 % (consumption freed alone
+  14.67 → 14.97, +2.0 %, 4 of 11 better; free GDP 47.00 → 47.23, +0.5 %; unemployment −0.3 %); lever distance to
+  Mésange 57.25 → 56.89.
+- **Not adopted: the shape is the reverse of the reference.** Income-tax cut, France 2010 `reel`, GDP at 1 and 2
+  years: +0.24 / +0.56 → **+0.50 / +0.60** (Mésange +0.41 / +0.83). The effect now peaks in the first year and
+  fades, where Mésange's builds. Cause: the habit spends about 0.82 of a new euro of income at once, while the
+  target spends about 0.31 (0.61 × the half weight on this year's income; the wealth term carries the rest of
+  consumption), so the pull toward the target undoes the habit. In Mésange the long-run elasticity to income is
+  1 and the short run is below it. The distance improved by netting an overshoot against an undershoot; the
+  history did not move. Good sense over the letter, in the refusing direction this time.
+- What it adds to the previous trial: every route to a high response to income runs into the wealth term,
+  which holds about a quarter of consumption and leaves income a low long-run propensity. History keeps that
+  term because, without it, consumption follows income too closely (deduced, not tested: computed household
+  income is itself 1.5 to 9 points of GDP off, see "Household income too high", and the stock damps its
+  errors). The upstream fix is household income, not the consumption function.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
