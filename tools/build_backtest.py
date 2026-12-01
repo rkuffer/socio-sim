@@ -358,11 +358,11 @@ open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(rebound(model)), 
 import copy, os
 # Essai du 29 novembre 2026, non adopté (5 cas sur 11 améliorés sur l'investissement libéré seul) : la séparation
 # de l'investissement des ménages, activée par SPLIT=1 (tools/household_split_trial.ts la juge).
-SPLIT = os.environ.get("SPLIT") == "1"
+SPLIT = os.environ.get("SPLIT", "1") == "1"   # adopté le 2026-12-01 (variante B) ; SPLIT=0 pour l'ancien assemblage
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=24 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=25 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -419,7 +419,7 @@ mods["entreprises"]["with"].update(
                          "Choisie pour que l'investissement des entreprises de 2010 soit celui des comptes." if SPLIT else "Choisie pour que l'investissement de 2010 soit celui des comptes."),
 depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."))
 if SPLIT: mods["entreprises"]["with"].update(
-    household_share_ref=HH_REF, household_return=HH_RETURN, housing_depreciation=0.02, household_rate_effect=float(os.environ.get("HRATE", "0")),
+    household_share_ref=HH_REF, household_return=HH_RETURN, housing_depreciation=0.02, household_rate_effect=float(os.environ.get("HRATE", "3")),
     housing_0=P(round(H0, 1), "Logements des ménages fin 2010", "La valeur des logements des ménages fin 2010, constructions seules (le terrain n'est pas publié). Source : OCDE, comptes de patrimoine non financier par secteur."),
     household_share_0=P(round(HH[START] / Y, 5), "Part du PIB investie par les ménages en 2010", "L'investissement des ménages de 2010 rapporté au PIB. Source : OCDE, comptes par secteur (formation brute de capital fixe des ménages et des institutions à leur service)."),
     household_investment=SEEN(HH, "Formation brute de capital fixe des ménages et des institutions sans but lucratif à leur service, surtout du logement. Source : OCDE, comptes par secteur (DSD_NASEC10, tableau 14)."),

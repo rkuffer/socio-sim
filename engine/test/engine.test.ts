@@ -8,6 +8,8 @@ import { type BlockSpec, flatten } from "../src/modules.ts";
 import { compile, ExprError, parse } from "../src/expr.ts";
 
 const root = new URL("../../", import.meta.url);
+/** Les grandeurs d'investissement données dans « cadre » : depuis la version 25, entreprises et ménages séparément. */
+const INVESTMENT = ["entreprises.investment", "entreprises.business_investment", "entreprises.household_investment"];
 const loadSpec = () => JSON.parse(readFileSync(new URL("models/commons.json", root), "utf8")) as ModelSpec;
 
 /** The France model is an assembly of modules: it is flattened on load, and its series are named `module.notion`. */
@@ -578,7 +580,8 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
   // 6,3 à 6,7 % trop haut, le reste bouge de quelques dixièmes.
   const supply = gaps("france_2005_offre.json");
   assert.ok(supply.every((g) => Math.abs(g) < 0.07), `largest gap ${Math.max(...supply.map(Math.abs))}`);
-  assert.ok(supply.slice(4).every((g) => g > 0.024), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
+  // Logement séparé (version 25) : l'écart après 2009 se resserre, de 1,2 à 4,9 % (au plus bas en 2022).
+  assert.ok(supply.slice(4).every((g) => g > 0.011), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
   assert.ok(supply[2]! < 0 && supply[2]! > -0.02);
   // The demand-led blocks drift from the start and end 12 % too high.
   const demand = gaps("france_2005.json");
@@ -607,10 +610,12 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   // Avant : à moins de 5 % chaque année sauf 2020 (6 %).
   assert.ok(supply.gdp.every((g) => Math.abs(g) < 0.095), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
   // Revenu de l'année (version 24) : 2011 n'est plus que 0,9 % trop haut.
-  assert.ok(supply.gdp.slice(4).every((g) => g > 0.008), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
+  // Logement séparé (version 25) : 2011 n'est plus que 0,3 % trop haut ; au plus 8 % en 2020.
+  assert.ok(supply.gdp.slice(4).every((g) => g > 0.002), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
   // Unemployment stays within 2.5 points every year (it used to stay 4 to 5 points too high until 2013;
   // 2.1 before investment followed the cost of money, which slows the recovery of 2008-2010)...
-  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.025), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
+  // (2,5 points au plus en 2023 depuis le logement séparé, version 25.)
+  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.026), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
   // ...within 1 point from 2015 to 2021, then about 2 points too high from 2023 (2026-11-30: with prices on their
   // trend the 2022 shock costs more jobs in the model than it did). The fall of 2007-2014 is followed too slowly.
   assert.ok(supply.unemployment.slice(10, 17).every((g) => Math.abs(g) < 0.011));
@@ -668,7 +673,7 @@ test("the revalued-capital block drops in for the firms block (tried; the supply
   assert.ok(meanGap("allemagne_2005", "reel_commerce", true, 2006, 2013) < 0.015);
   // The supply variants used it until investment was judged on its own error (see the next test).
   const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
-  assert.equal(supply.modules!.entreprises!.use, "blocks/france/entreprises_partage");   // entreprises_ecart plus le partage de l'excédent
+  assert.equal(supply.modules!.entreprises!.use, "blocks/france/entreprises_partage_logement");   // entreprises_ecart, le partage de l'excédent et le logement des ménages
 });
 
 test("the start-year trough block equals the firms block when the trough is zero", () => {
@@ -768,13 +773,17 @@ test("investment as a slowly moving share of expected GDP: own error under the b
     assert.equal((raw.modules!.entreprises!.with as Record<string, number>).share_return, 0.25);
     const spec = loadModel(new URL(`models/${file}.json`, root)), framed = spec.scenarios!.cadre!, start = spec.time!.start!;
     const run = compileModel(spec).run({ steps: spec.view!.steps!, events: framed.events, given: framed.given });
+    // Depuis la version 25, l'investissement est la somme de celui des entreprises et de celui des ménages : on juge
+    // la somme des deux formules, les années où l'investissement des ménages est observé.
     const seen = spec.vars["entreprises.investment"]!.observed!, gdp = spec.vars["activite.output"]!.observed!;
-    const gaps = Object.keys(seen).filter((y) => Number(y) > start).map((y) => 100 * (run.formula["entreprises.investment"]![Number(y) - start]! - seen[y]!) / gdp[y]!);
+    const household = spec.vars["entreprises.household_investment"]!.observed!;
+    const made = (t: number) => run.formula["entreprises.business_investment"]![t]! + run.formula["entreprises.household_investment"]![t]!;
+    const gaps = Object.keys(seen).filter((y) => Number(y) > start && y in household).map((y) => 100 * (made(Number(y) - start) - seen[y]!) / gdp[y]!);
     const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     assert.ok(mean(gaps.map(Math.abs)) < 1.2, `${file}: own error ${mean(gaps.map(Math.abs))}`);
     assert.ok(Math.abs(mean(gaps)) < 0.5, `${file}: bias ${mean(gaps)}`);
     // The first year still lands on the accounts.
-    assert.ok(Math.abs(run.formula["entreprises.investment"]![0]! / seen[String(start)]! - 1) < 1e-3);
+    assert.ok(Math.abs(made(0) / seen[String(start)]! - 1) < 1e-3);
   }
 });
 
@@ -818,13 +827,15 @@ test("Italy, the fourth case, run with nothing retouched: the adopted formulas d
   const reel = spec.scenarios!.reel!;
   const free = compiled.run({ steps, overrides: reel.overrides, events: reel.events });
   const gap = mean(years(2010, 2019).map((y) => Math.abs(free.series["activite.output"]![y - 2005]! / gdp[y]! - 1)));
-  assert.ok(gap > 0.03 && gap < 0.05, String(gap));
+  // Logement séparé (version 25) : 2,9 %.
+  assert.ok(gap > 0.02 && gap < 0.05, String(gap));
   // L'investissement libéré seul : la part investie italienne ne revient pas à sa valeur habituelle après 2011.
   const cadre = spec.scenarios!.cadre!;
-  const alone = compiled.run({ steps, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
+  const alone = compiled.run({ steps, events: cadre.events, given: cadre.given!.filter((id) => !INVESTMENT.includes(id)) });
   const invest = seen("entreprises.investment");
   const off = mean(years(2012, 2019).map((y) => (alone.series["entreprises.investment"]![y - 2005]! - invest[y]!) / gdp[y]!));
-  assert.ok(off > 0.03, String(off));
+  // 2,6 points de PIB trop haut en moyenne depuis le logement séparé (version 25) ; plus de 3 avant.
+  assert.ok(off > 0.02, String(off));
 });
 
 test("a model reuses blocks written for France: view.wording rewrites what people read, never the formulas", () => {
@@ -868,9 +879,10 @@ test("Spain, the sixth case, nothing retouched: the model prolongs the boom of 2
   // dérive des prix (+30 % en 2018) portait le PIB nominal.
   // Transferts ajustés sur le scénario (2026-11-30) : le PIB reste au-dessus de l'observé toute la décennie, de 14 à
   // 16 % en 2010-2013 à 2 % en 2018-2019 (le croisement annoncé le matin venait de transferts faux).
-  assert.ok(Math.min(...gaps) > 0.015, String(Math.min(...gaps)));
-  // Revenu de l'année (version 24) : 2013 à 14,1 % au lieu de plus de 15.
-  assert.ok(gaps[3]! > 0.13, String(gaps[3]));
+  // Logement séparé (version 25) : l'investissement des ménages, qui s'effondre en vrai, est ramené vers 6 % du PIB ;
+  // le PIB reste 11 à 13 % trop haut en 2010-2013, puis rejoint l'observé (−0,2 % en 2018).
+  assert.ok(Math.min(...gaps) > -0.01, String(Math.min(...gaps)));
+  assert.ok(gaps[3]! > 0.11, String(gaps[3]));
 });
 
 test("investment follows the cost of money: adopted on direction (stand-alone error, six cases) and on a case never looked at", () => {
@@ -882,9 +894,11 @@ test("investment follows the cost of money: adopted on direction (stand-alone er
     const raw = JSON.parse(readFileSync(new URL(`models/${name}_offre.json`, root), "utf8")) as ModelSpec;
     const firms = raw.modules!.entreprises!.with as Record<string, unknown>;
     // Rien n'est propre au pays : mêmes quatre valeurs partout.
-    assert.deepEqual([firms.usual_share, firms.gap_effect, firms.growth_memory, firms.share_return, firms.rate_growth_gap_0], [0.18, 3, 2, 0.25, 0]);
+    // Depuis la version 25 (logement séparé), la référence des entreprises est 18 − 6 = 12 % et celle des ménages 6 %.
+    assert.deepEqual([firms.usual_share, firms.gap_effect, firms.growth_memory, firms.share_return, firms.rate_growth_gap_0], [0.12, 3, 2, 0.25, 0]);
+    assert.deepEqual([firms.household_share_ref, firms.household_rate_effect], [0.06, 3]);
     const spec = loadModel(new URL(`models/${name}_offre.json`, root)), start = spec.time!.start!, cadre = spec.scenarios!.cadre!;
-    const alone = compileModel(spec).run({ steps: spec.view!.steps!, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
+    const alone = compileModel(spec).run({ steps: spec.view!.steps!, events: cadre.events, given: cadre.given!.filter((id) => !INVESTMENT.includes(id)) });
     const seen = spec.vars["entreprises.investment"]!.observed!, gdp = spec.vars["activite.output"]!.observed!;
     const gaps = Object.keys(seen).filter((y) => Number(y) > start).map((y) => Math.abs(100 * (alone.series["entreprises.investment"]![Number(y) - start]! - seen[y]!) / gdp[y]!));
     const error = gaps.reduce((a, b) => a + b, 0) / gaps.length;
@@ -898,7 +912,7 @@ test("Poland, the seventh case: a counter-example to the adopted investment form
   // (1,95 point de PIB, investissement libéré seul) : l'investissement public y pèse le double d'ailleurs,
   // et l'effet « taux moins croissance » y va dans le mauvais sens.
   const spec = loadModel(new URL("models/pologne_2005_offre.json", root)), cadre = spec.scenarios!.cadre!;
-  const alone = compileModel(spec).run({ steps: spec.view!.steps!, events: cadre.events, given: cadre.given!.filter((id) => id !== "entreprises.investment") });
+  const alone = compileModel(spec).run({ steps: spec.view!.steps!, events: cadre.events, given: cadre.given!.filter((id) => !INVESTMENT.includes(id)) });
   const seen = spec.vars["entreprises.investment"]!.observed!, gdp = spec.vars["activite.output"]!.observed!;
   const gaps = Object.keys(seen).filter((y) => Number(y) > 2005).map((y) => Math.abs(100 * (alone.series["entreprises.investment"]![Number(y) - 2005]! - seen[y]!) / gdp[y]!));
   const error = gaps.reduce((a, b) => a + b, 0) / gaps.length;

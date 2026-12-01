@@ -22,6 +22,11 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   the repository; only this file is mirrored there, one way, from here.
 - **Design before large changes.** For anything that reshapes the engine or the model format,
   propose the design and the decisions that are his, then build.
+- **Good sense over the letter of a condition** (Rodolphe, 2026-12-01: « privilégier le bon sens au respect
+  borné des conditions, de façon raisonnable »). Conditions are still written before a run, and still
+  reported as met or missed; when one is missed by a little and everything else points the other way, judge
+  the whole and say why, rather than refusing by reflex. What stays firm: no tuning after seeing results
+  passed off as posited, and every verdict traced.
 
 ## Layout
 
@@ -1485,6 +1490,15 @@ from Mésange (summed distance over the eight shocks, France 2010, both scenario
   Germany); and the budget shares are refitted in the same run, which the 11-29 trial did not do.
 - Shipped models left at version 24. Put to Rodolphe: adopt B (large, broad history gain against a lever
   check 2.5 % further from one reference model), or keep the rule's letter.
+- **Adopted, variant B, version 25** (Rodolphe, 12:09: « Adoptons B »). `build_backtest.py` now assembles the
+  split by default (`SPLIT=0` for the old assembly; `household_rate_effect` 3); chain rerun for the eleven
+  cases, demand-led back-tests unchanged, the models identical to trial B. In `cadre`, investment is given as
+  two notions (business, households); the workbench shows both (Spain: household investment's own error 50 %,
+  the formula cannot follow a collapse from 10 % to 3 % of GDP). Guards restated: France 2005 GDP after 2009
+  between +1.2 and +4.9 %, Germany 2011 +0.3 % and unemployment within 2.5 points, Italy 2010–2019 2.9 %, Spain
+  11 to 13 % too high in 2010–2013 then on the path (−0.2 % in 2018); the investment tests now judge the sum of
+  the two formulas (own error 0.82 / 0.95 / 1.15 point of GDP in the three first cases, bias under 0.1).
+  Stress test: 132,105 simulations, 0 absurd.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
