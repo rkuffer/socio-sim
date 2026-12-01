@@ -1571,6 +1571,33 @@ key `A.<country>.S1M...B2A3G+D4...XDC....` (the first try used a wrong key), 200
   Poland's fall (0.6 → 0, 1.5 → 0.5 %). Guards restated: France 2005 from 2009 +0.6 to +5.1 %, Germany unemployment
   within 3 points, Italy 2010–2019 GDP 2.9 → 1.4 %, Spain 6.5 to 8.2 % too high in 2010–2013 then −3.8 % in 2018.
 
+**Periodic refit by cross-validation: done once, adopted, version 28 (2026-12-01, 14:15; Rodolphe: « ok »).**
+Point 3 of the fourth rule, after three structural changes the same day. `tools/refit_cv.ts` carries the protocol,
+written before any run: five declared settings, a grid of three values each with the current one in the middle —
+`price_tension` 0.05 / 0.1 / 0.3, `employment_speed` 0.3 / 0.5 / 0.7, `gap_effect` = `household_rate_effect`
+1 / 3 / 5, `share_return` = `household_return` 0.1 / 0.25 / 0.5, `import_price_sensitivity` 0 / 0.25 / 0.5 (243
+combinations); criterion per case = mean free-run GDP gap (%) + mean unemployment gap (points) under `reel`;
+leave-one-out; adopt if the held-out sum falls and at least six cases improve. Left out: what is calibrated on the
+first year (consumed share, wealth weight), the current-income weight just taken from Mésange, and the given conditions.
+- **Verdict: adopt.** Held-out sum 70.4 → 53.6 (−24 %), 10 of 11 cases better (Czechia worse, 3.8 → 4.9); 9 folds of
+  11 pick the same combination, the one chosen on all eleven: **tension 0.05, employment speed 0.7, rate-minus-growth
+  effect 1, return of the invested shares 0.5, import-price sensitivity 0**. Four of the five sit at the edge of the
+  grid: the grid was not widened afterwards (that would be a second choice made after seeing results); a later
+  refit can declare a wider one.
+- Rejudged after refitting the budget shares (`calibrate_supply --keep`, which the search held fixed, as said
+  beforehand), against version 27: free GDP 43.1 → 28.3 % (−34 %, **11 of 11 better**), household income 26.9 → 22.0,
+  consumption 30.7 → 26.4 (10/11), unemployment 27.4 → 26.1 (5/11; worse in Hungary 2.2 → 3.0, Czechia 1.1 → 1.6);
+  witnesses fall (Hungary 4.4 → 0.4 %, Czechia 2.4 → 0.2 %). Germany 3.2 → 1.5 %, Hungary 5.3 → 1.7 %, Japan 4.4 → 2.5 %.
+- **Cost, and a real one: the rate lever loses its long-run sign in the supply model.** Lever distance to Mésange
+  57.3 → 58.0 (+1 %), but +100 bp now gives +0.2 % of GDP after 14 years (−0.3 before, Mésange −3.1) and lower
+  unemployment: with the rate effect on investment at 1 instead of 3, the interest paid to residents (already the
+  cause in `france.json`) outweighs it. History prefers a weak rate effect; the reference needs a strong one. The
+  fix is not to tune it back but the channel itself — lead 3 of the notebook, a cost of capital à la Jorgenson.
+- Slider bound measured again: `price_tension` max 0.7 → 0.6 (at 0.7 with import-price sensitivity 1 Spain's
+  price-capacity loop diverges under `reel`; 0.6 holds in the eleven cases and three scenarios). Stress test
+  132,105 simulations, 0 absurd. Guards restated (France 2005 from 2009 −0.1 to +4.9 %, Germany GDP from 2009 within
+  −0.9 / +4.5 % and unemployment within 3.3 points, Sweden mean GDP 4.8 %, Poland's demand over the ceiling 0.1 %).
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

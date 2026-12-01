@@ -582,7 +582,8 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
   assert.ok(supply.every((g) => Math.abs(g) < 0.07), `largest gap ${Math.max(...supply.map(Math.abs))}`);
   // Logement séparé (version 25) : l'écart après 2009 se resserre, de 1,2 à 4,9 % (au plus bas en 2022).
   // Part distribuée donnée par les comptes des ménages (version 26) : de 0,6 à 5,1 % trop haut après 2009 (au plus bas en 2022).
-  assert.ok(supply.slice(4).every((g) => g > 0.005), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
+  // Recalage par validation croisée (version 28) : de −0,1 à +4,9 % après 2009, presque sur la trajectoire de 2019 à 2022.
+  assert.ok(supply.slice(4).every((g) => g > -0.005), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
   assert.ok(supply[2]! < 0 && supply[2]! > -0.02);
   // The demand-led blocks drift from the start and end 12 % too high.
   const demand = gaps("france_2005.json");
@@ -613,17 +614,22 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   // Revenu de l'année (version 24) : 2011 n'est plus que 0,9 % trop haut.
   // Logement séparé (version 25) : 2011 n'est plus que 0,3 % trop haut ; au plus 8 % en 2020.
   // Part distribuée mesurée (version 26) : 2011 à +0,1 %, au plus 7 % en 2020.
-  assert.ok(supply.gdp.slice(4).every((g) => g > 0), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
+  // Recalage (version 28) : de −0,9 % (2022) à +4,5 % (2009).
+  assert.ok(supply.gdp.slice(4).every((g) => g > -0.01), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
   // Unemployment stays within 2.5 points every year (it used to stay 4 to 5 points too high until 2013;
   // 2.1 before investment followed the cost of money, which slows the recovery of 2008-2010)...
   // (2,5 points au plus en 2023 depuis le logement séparé, version 25.)
   // (3,0 points au plus en 2023 depuis la part distribuée mesurée, version 26.)
-  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.031), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
+  // (3,3 points au plus en 2023 depuis le recalage, version 28.)
+  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.035), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
   // ...within 1 point from 2015 to 2021, then about 2 points too high from 2023 (2026-11-30: with prices on their
   // trend the 2022 shock costs more jobs in the model than it did). The fall of 2007-2014 is followed too slowly.
   // (1,4 point au plus sur 2015-2021 depuis la version 26 ; 1 avant.)
-  assert.ok(supply.unemployment.slice(10, 17).every((g) => Math.abs(g) < 0.015));
-  assert.ok(supply.unemployment[3]! > 0.015 && supply.unemployment[8]! > 0.015);
+  // (1,8 point au plus sur 2015-2021 depuis le recalage, version 28.)
+  assert.ok(supply.unemployment.slice(10, 17).every((g) => Math.abs(g) < 0.02));
+  // Recalage (version 28, emploi plus rapide) : la baisse de 2007-2014 n'est plus suivie qu'avec un léger retard
+  // (0,8 point trop haut en 2008, 1,5 en 2013 ; 1,9 et 2,2 avant).
+  assert.ok(supply.unemployment[3]! > 0.005 && supply.unemployment[8]! > 0.01);
   // The demand-led blocks end 12 % too high, as they do for France.
   assert.ok(run("allemagne_2005.json").gdp[20]! > 0.10);
 });
@@ -635,7 +641,8 @@ test("gradual employment: own error under the bar in the three supply cases, and
     const raw = JSON.parse(readFileSync(new URL(`models/${file}.json`, root), "utf8")) as ModelSpec;
     const settings = raw.modules!.activite!.with as Record<string, number>;
     assert.equal(raw.modules!.activite!.use, "blocks/france/activite_partage");   // activite_emploi plus le partage du revenu
-    assert.deepEqual([settings.employment_speed, settings.productivity_drift], [0.5, 0.1]);
+    // Vitesse recalée par validation croisée le 2026-12-01 (tools/refit_cv.ts) : 0,7 (0,5 posée avant).
+    assert.deepEqual([settings.employment_speed, settings.productivity_drift], [0.7, 0.1]);
     const spec = loadModel(new URL(`models/${file}.json`, root)), framed = spec.scenarios!.cadre!, start = spec.time!.start!;
     const run = compileModel(spec).run({ steps: spec.view!.steps!, events: framed.events, given: framed.given });
     const seen = spec.vars["activite.employment"]!.observed!;
@@ -774,7 +781,8 @@ test("investment as a slowly moving share of expected GDP: own error under the b
   // set per country (the yearly return toward the usual share is posited at 0.25 everywhere).
   for (const file of ["france_2010_offre", "france_2005_offre", "allemagne_2005_offre"]) {
     const raw = JSON.parse(readFileSync(new URL(`models/${file}.json`, root), "utf8")) as ModelSpec;
-    assert.equal((raw.modules!.entreprises!.with as Record<string, number>).share_return, 0.25);
+    // Retour recalé par validation croisée le 2026-12-01 : 0,5 (0,25 posé avant).
+    assert.equal((raw.modules!.entreprises!.with as Record<string, number>).share_return, 0.5);
     const spec = loadModel(new URL(`models/${file}.json`, root)), framed = spec.scenarios!.cadre!, start = spec.time!.start!;
     const run = compileModel(spec).run({ steps: spec.view!.steps!, events: framed.events, given: framed.given });
     // Depuis la version 25, l'investissement est la somme de celui des entreprises et de celui des ménages : on juge
@@ -863,7 +871,8 @@ test("Sweden, the fifth case and the first outside the euro, nothing retouched: 
   // Depuis que la tendance des prix est donnée (2026-11-30), le PIB est 6,4 % trop haut en moyenne : il tenait à
   // moins de 2,5 % parce que des prix trop bas (−8 % en 2022) compensaient un volume trop haut. Erreur révélée.
   const gdp = mean(years.map((y) => free.series["activite.output"]![y - 2005]! / seen("activite.output")[y]! - 1));
-  assert.ok(gdp > 0.05, String(gdp));
+  // 4,8 % depuis le recalage par validation croisée (version 28).
+  assert.ok(gdp > 0.04, String(gdp));
   // Le chômage simulé tombe vers 3 % quand le vrai reste autour de 8 %.
   const late = mean(years.filter((y) => y >= 2020).map((y) => seen("activite.unemployment_rate")[y]! - free.series["activite.unemployment_rate"]![y - 2005]!));
   // 3 points depuis que la tendance des prix est donnée (2026-11-30) ; 4,7 avant.
@@ -901,8 +910,9 @@ test("investment follows the cost of money: adopted on direction (stand-alone er
     const firms = raw.modules!.entreprises!.with as Record<string, unknown>;
     // Rien n'est propre au pays : mêmes quatre valeurs partout.
     // Depuis la version 25 (logement séparé), la référence des entreprises est 18 − 6 = 12 % et celle des ménages 6 %.
-    assert.deepEqual([firms.usual_share, firms.gap_effect, firms.growth_memory, firms.share_return, firms.rate_growth_gap_0], [0.12, 3, 2, 0.25, 0]);
-    assert.deepEqual([firms.household_share_ref, firms.household_rate_effect], [0.06, 3]);
+    // Effet taux − croissance et vitesse de retour recalés par validation croisée le 2026-12-01 : 1 et 0,5 (3 et 0,25 avant).
+    assert.deepEqual([firms.usual_share, firms.gap_effect, firms.growth_memory, firms.share_return, firms.rate_growth_gap_0], [0.12, 1, 2, 0.5, 0]);
+    assert.deepEqual([firms.household_share_ref, firms.household_rate_effect], [0.06, 1]);
     const spec = loadModel(new URL(`models/${name}_offre.json`, root)), start = spec.time!.start!, cadre = spec.scenarios!.cadre!;
     const alone = compileModel(spec).run({ steps: spec.view!.steps!, events: cadre.events, given: cadre.given!.filter((id) => !INVESTMENT.includes(id)) });
     const seen = spec.vars["entreprises.investment"]!.observed!, gdp = spec.vars["activite.output"]!.observed!;
@@ -999,7 +1009,7 @@ test("ce que le clamp du chômage cache est mesuré à côté de lui", () => {
     pologne_2005: { manque: 0.196, butee: null },
     france_2010_offre: { manque: 0, butee: 0 },
     allemagne_2005_offre: { manque: 0, butee: 0 },       // 0,006 avant la part distribuée mesurée, 0,036 avant la tendance des prix donnée
-    pologne_2005_offre: { manque: 0, butee: 0.005 },     // 0,015 avant la part distribuée mesurée, 0,041 avant la tendance des prix
+    pologne_2005_offre: { manque: 0, butee: 0.001 },     // 0,005 avant le recalage (version 28)     // 0,015 avant la part distribuée mesurée, 0,041 avant la tendance des prix
   };
   for (const [file, { manque, butee }] of Object.entries(attendu)) {
     const spec = loadModel(new URL(`models/${file}.json`, root));

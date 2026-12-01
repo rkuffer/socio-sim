@@ -364,7 +364,7 @@ ECM = os.environ.get("ECM", "0") == "1"   # essai : consommation à correction d
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=27 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=28 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -388,7 +388,9 @@ mods = supply["modules"]
 # et la productivité que les entreprises tiennent pour normale se rapproche lentement de ce qu'elles constatent.
 # Les deux valeurs sont posées, les mêmes partout ; jugée sur son erreur propre, la formule fait mieux dans les trois cas.
 mods["activite"]["use"] = "blocks/france/activite_emploi"   # remplacé par activite_partage plus bas si PARTAGE
-mods["activite"]["with"].update(employment_speed=0.5, productivity_drift=0.1)
+# Vitesses et effets recalés une fois par validation croisée le 2026-12-01 (tools/refit_cv.ts) : emploi 0,7 (0,5 avant),
+# retour des parts investies 0,5 (0,25), effet taux − croissance 1 (3), tension 0,05 (0,1), prix importés 0 (0,25).
+mods["activite"]["with"].update(employment_speed=0.7, productivity_drift=0.1)
 # Les prix étrangers passent dans les prix intérieurs avec un an de retard (constaté en 2022-2023).
 mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r4(PM[START] / 100), expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
                                 inflation={"observed": {str(y): round(DEFL[y + 1] / 100, 4) for y in YEARS[:-1]}})
@@ -407,8 +409,8 @@ usual_share = I / Y / (1 - BEFORE["investment_slack"])   # ne sert plus qu'à l'
 # référence des entreprises devient 18 % − 6 % = 12 %. Les deux valeurs sont les mêmes partout.
 HB = json.load(open("data/collected/household_balance.json"))["household_investment_mio"][KEY]
 HH = {y: HB[str(y)] / 1000 for y in YEARS if str(y) in HB}
-HH_REF, HH_RETURN = 0.06, 0.25
-RETURN, NORM, GAP_EFFECT, GROWTH_MEMORY = 0.25, 0.18 - (HH_REF if SPLIT else 0), 3, 2
+HH_REF, HH_RETURN = 0.06, 0.5
+RETURN, NORM, GAP_EFFECT, GROWTH_MEMORY = 0.5, 0.18 - (HH_REF if SPLIT else 0), 1, 2
 target_0 = NORM * (1 - GAP_EFFECT * (RATE[START] / 100 - BEFORE["expected_growth"]))
 I_B = I - (HH[START] if SPLIT else 0)
 H0 = json.load(open("data/collected/household_balance.json"))["household_dwellings_mio"][KEY][str(START)] / 1000
@@ -421,7 +423,7 @@ mods["entreprises"]["with"].update(
                          "Choisie pour que l'investissement des entreprises de 2010 soit celui des comptes." if SPLIT else "Choisie pour que l'investissement de 2010 soit celui des comptes."),
 depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."))
 if SPLIT: mods["entreprises"]["with"].update(
-    household_share_ref=HH_REF, household_return=HH_RETURN, housing_depreciation=0.02, household_rate_effect=float(os.environ.get("HRATE", "3")),
+    household_share_ref=HH_REF, household_return=HH_RETURN, housing_depreciation=0.02, household_rate_effect=float(os.environ.get("HRATE", "1")),
     housing_0=P(round(H0, 1), "Logements des ménages fin 2010", "La valeur des logements des ménages fin 2010, constructions seules (le terrain n'est pas publié). Source : OCDE, comptes de patrimoine non financier par secteur."),
     household_share_0=P(round(HH[START] / Y, 5), "Part du PIB investie par les ménages en 2010", "L'investissement des ménages de 2010 rapporté au PIB. Source : OCDE, comptes par secteur (formation brute de capital fixe des ménages et des institutions à leur service)."),
     household_investment=SEEN(HH, "Formation brute de capital fixe des ménages et des institutions sans but lucratif à leur service, surtout du logement. Source : OCDE, comptes par secteur (DSD_NASEC10, tableau 14)."),
