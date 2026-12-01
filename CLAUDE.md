@@ -1544,9 +1544,10 @@ restraint applies after, so it does not enter the habit. One variant, return 0.5
 `entreprises.distributed_share` follows each year the movement measured in the household accounts, starting from
 the share deduced from the first year: share(y) = share(start) × m(y) / m(start), m = (households' B2A3G + D4
 received − D4 paid) / (the economy's gross surplus from `income_split`). Data: `data/collected/household_primary.json`
-(Eurostat `nasa_10_nf_tr`, S14_S15, CP_MNAC; B2A3G is filed under direct=PAID). Japan and the United States not
-collected (the OECD call needed an approval that went unanswered): they keep the start-year share. `DISTRIBUTED=0`
-gives the old assembly. Nothing fitted.
+(Eurostat `nasa_10_nf_tr`, S14_S15, CP_MNAC; B2A3G is filed under direct=PAID). Japan and the United States
+added the same afternoon, version 27 (Rodolphe: « retente l'appel OCDE ») from OECD SDMX `DSD_NASEC10@DF_TABLE14`,
+key `A.<country>.S1M...B2A3G+D4...XDC....` (the first try used a wrong key), 2003–2024; 2025 holds the 2024 share.
+`DISTRIBUTED=0` gives the old assembly. Nothing fitted.
 - Checked before building: mean gap to the share the framed run would have required, constant → measured, France
   2010 0.024 → 0.005, France 2005 0.014 → 0.008, Germany 0.020 → 0.012, Italy 0.074 → 0.018, Sweden 0.100 → 0.010,
   Spain 0.075 → 0.014, Poland 0.094 → 0.016; slightly worse in Czechia (0.028 → 0.033) and Hungary (0.038 →
@@ -1557,6 +1558,13 @@ gives the old assembly. Nothing fitted.
   consumption 36.6 → 29.2 (−20 %, 8/11); saving rate 31.8 → 29.2 (8/11); unemployment 25.9 → 27.3 (+5 %, 4/11;
   Poland 3.5 → 5.3, Sweden 2.1 → 3.2). Lever distance unchanged (57.25 → 57.31). Accounts balance; stress test
   132,105 simulations, 0 absurd.
+- Japan and the United States (version 27), checked the same way before building: mean gap to the required share,
+  constant → measured, US 0.039 → 0.017, Japan 0.011 → 0.017 (worse, like Czechia and Hungary: kept, the same rule
+  for all). **Then the reverse in the free runs**: Japan improves (household income 3.3 → 2.9, GDP 4.8 → 4.4 %), the
+  US worsens (household income 2.3 → 3.8 points of GDP, GDP 4.2 → 5.4 %, consumption 2.7 → 3.8) — the constant share
+  was offsetting the US run's GDP, already too high for want of the 2008 recession. Totals against version 25, eleven
+  cases: household income 40.9 → 26.9 (−34 %, 8/11), GDP 47.0 → 43.1 % (−8 %, 9/11), consumption 36.6 → 30.7
+  (−16 %), saving rate 31.8 → 28.8 (10/11), unemployment 25.9 → 27.4 (+6 %, 5/11). Tests unchanged, stress test 0 absurd.
 - Costs, recorded as errors revealed: **Sweden worse everywhere** (household income 1.1 → 4.6, GDP 5.3 → 7.6 %): its
   measured property income rises steeply (D4 received 118 → 590 bn kr), and the constant share had been offsetting
   another error. Witnesses: Hungary's demand over the ceiling 3.4 → 4.4 % of demand, Sweden 0 → 0.5 %; Germany's and
