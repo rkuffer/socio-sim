@@ -1,0 +1,366 @@
+{
+  "name": "dette_detenteurs",
+  "label": "Dette publique, détenteurs et taux",
+  "doc": "La dette accumulée, ce qu'elle coûte et qui la détient : les ménages en direct, le secteur financier (banques, assureurs, fonds, compté avec les entreprises comme dans les comptes nationaux), la banque centrale et l'étranger. Les intérêts suivent le détenteur : la banque centrale rend les siens à l'État, le secteur financier n'en reverse qu'une part aux ménages. Ce que le bloc ignore : les intérêts que la banque centrale verse aux banques sur leurs réserves, qui ont effacé ses bénéfices en 2023–2025 ; les plus-values et moins-values sur les titres.",
+  "headline": "debt_ratio",
+  "inputs": {
+    "deficit": {
+      "doc": "Déficit public"
+    },
+    "last_output": {
+      "doc": "PIB de l'année précédente"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "output": {
+      "doc": "PIB"
+    }
+  },
+  "outputs": [
+    "interest_abroad",
+    "foreign_share",
+    "debt_home",
+    "market_rate",
+    "base_rate_0",
+    "interest_home",
+    "interest",
+    "interest_net",
+    "cb_share",
+    "fin_share"
+  ],
+  "params": {
+    "debt_0": {
+      "value": 3457.7,
+      "status": "calibrated",
+      "label": "Dette publique fin 2025",
+      "doc": "Ce que les administrations publiques devaient fin 2025 : environ 116 % du PIB.",
+      "unit": "Md€",
+      "min": 2500,
+      "max": 4500
+    },
+    "apparent_rate_0": {
+      "value": 0.0187,
+      "status": "calibrated",
+      "label": "Taux payé sur la dette en 2025",
+      "doc": "Les intérêts versés en 2025 rapportés à la dette. Il est bas parce qu'une grande partie de la dette a été empruntée quand les taux étaient presque nuls.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.06
+    },
+    "base_rate_0": {
+      "value": 0.035,
+      "status": "calibrated",
+      "label": "Taux d'intérêt de marché en 2025",
+      "doc": "Le taux auquel l'État empruntait à dix ans fin 2025, arrondi. Ordre de grandeur posé. Il sert de repère : les entreprises investissent un peu moins quand emprunter coûte plus cher qu'à ce taux.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    },
+    "base_rate": {
+      "value": 0.035,
+      "status": "hypothesis",
+      "label": "Taux d'intérêt de marché",
+      "doc": "Le taux auquel l'État emprunte à partir de 2026, hors prime de risque. Il est nettement plus élevé que le taux moyen payé sur la dette existante : c'est pourquoi la charge d'intérêts va monter même si rien ne change.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08,
+      "from": 2026
+    },
+    "debt_maturity": {
+      "value": 8,
+      "status": "calibrated",
+      "label": "Durée moyenne de la dette",
+      "doc": "En combien d'années la dette est renouvelée. Avec 8 ans, il faut environ une décennie pour que le taux moyen payé rattrape le taux de marché.",
+      "unit": "ans",
+      "min": 2,
+      "max": 15,
+      "step": 1
+    },
+    "risk_threshold": {
+      "value": 1.2,
+      "status": "hypothesis",
+      "label": "Seuil de défiance des prêteurs",
+      "doc": "Le niveau de dette, en proportion du PIB, à partir duquel les prêteurs demandent une prime. À 1,2, c'est 120 % du PIB.",
+      "unit": "part du PIB",
+      "min": 0.6,
+      "max": 2.5
+    },
+    "risk_sensitivity": {
+      "value": 0.02,
+      "status": "hypothesis",
+      "label": "Prime de risque par point de dette",
+      "doc": "De combien le taux monte pour chaque fois que la dette dépasse le seuil de 100 % du PIB supplémentaires. À 0,02, une dette à 170 % avec un seuil à 120 % ajoute un point de taux. À 0, les prêteurs ne réagissent jamais. Le curseur s'arrête à 0,05 : au-delà, avec une dette de 2,4 fois le PIB comme au Japon et une dette détenue à l'étranger, la charge d'intérêts emballe la dette et la production devient négative (mesuré le 2026-11-29).",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.05
+    },
+    "foreign_share": {
+      "value": 0.5,
+      "status": "calibrated",
+      "label": "Part de la dette publique détenue à l'étranger",
+      "doc": "La part de la dette publique détenue par des non-résidents. Les intérêts correspondants sortent du pays.",
+      "unit": "part",
+      "min": 0,
+      "max": 1
+    },
+    "cb_share": {
+      "value": 0.03,
+      "status": "calibrated",
+      "label": "Part de la dette détenue par la banque centrale",
+      "doc": "La part de la dette publique que détient la banque centrale du pays (en zone euro, sa banque centrale nationale pour le compte de l'Eurosystème). Elle a monté avec les achats de titres à partir de 2015. Les intérêts qu'elle reçoit reviennent à l'État avec ses bénéfices.",
+      "unit": "part",
+      "min": 0,
+      "max": 0.6
+    },
+    "fin_share": {
+      "value": 0.42,
+      "status": "calibrated",
+      "label": "Part de la dette détenue par le secteur financier",
+      "doc": "La part détenue par les banques, les assureurs et les fonds du pays. Ils la financent avec les dépôts et l'épargne (assurance-vie) des ménages.",
+      "unit": "part",
+      "min": 0,
+      "max": 0.9
+    },
+    "fin_pass": {
+      "value": 0.5,
+      "status": "hypothesis",
+      "label": "Part des intérêts reversée par le secteur financier aux ménages",
+      "doc": "Ce que les banques et les assureurs rendent aux ménages des intérêts qu'ils touchent sur la dette publique, sous forme d'intérêts sur les dépôts et de rendement de l'assurance-vie. Le reste est leur marge, qui reste dans le secteur des entreprises. Posé à la moitié, faute de mesure directe.",
+      "unit": "part",
+      "min": 0,
+      "max": 1
+    }
+  },
+  "stocks": {
+    "debt_households": {
+      "init": "debt_0 * (1 - foreign_share - cb_share - fin_share)",
+      "delta": "(1 - foreign_share - cb_share - fin_share) * (public_debt + deficit) - debt_households",
+      "status": "accounting",
+      "label": "Dette publique détenue en direct par les ménages",
+      "doc": "Les titres publics que les ménages et les entreprises non financières détiennent eux-mêmes. Peu de chose : environ 1 % du PIB en France.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "state"
+    },
+    "debt_fin": {
+      "init": "debt_0 * fin_share",
+      "delta": "fin_share * (public_debt + deficit) - debt_fin",
+      "status": "accounting",
+      "label": "Dette publique détenue par le secteur financier",
+      "doc": "Les titres publics au bilan des banques, assureurs et fonds du pays.",
+      "unit": "Md€",
+      "holder": "firms",
+      "issuer": "state"
+    },
+    "debt_cb": {
+      "init": "debt_0 * cb_share",
+      "delta": "cb_share * (public_debt + deficit) - debt_cb",
+      "status": "accounting",
+      "label": "Dette publique détenue par la banque centrale",
+      "doc": "Les titres publics achetés par la banque centrale.",
+      "unit": "Md€",
+      "holder": "central_bank",
+      "issuer": "state"
+    },
+    "debt_abroad": {
+      "init": "debt_0 * foreign_share",
+      "delta": "foreign_share * (public_debt + deficit) - debt_abroad",
+      "status": "accounting",
+      "label": "Dette publique détenue à l'étranger",
+      "doc": "La part de la dette publique détenue par le reste du monde.",
+      "unit": "Md€",
+      "holder": "world",
+      "issuer": "state"
+    },
+    "reserves": {
+      "init": "debt_0 * cb_share",
+      "delta": "cb_share * (public_debt + deficit) - debt_cb",
+      "status": "accounting",
+      "label": "Réserves des banques à la banque centrale",
+      "doc": "Ce que la banque centrale doit aux banques en échange des titres qu'elle leur achète : elle paie en créant ces réserves. Le bloc ne leur verse pas d'intérêts.",
+      "unit": "Md€",
+      "holder": "firms",
+      "issuer": "central_bank"
+    },
+    "deposits": {
+      "init": "debt_0 * (fin_share + cb_share)",
+      "delta": "fin_share * (public_debt + deficit) - debt_fin + cb_share * (public_debt + deficit) - debt_cb - (1 - fin_pass) * interest_fin",
+      "status": "accounting",
+      "label": "Dépôts et épargne des ménages qui financent ces titres",
+      "doc": "Ce que le secteur financier doit aux ménages (dépôts, assurance-vie) en contrepartie des titres publics et des réserves qu'il détient. Sa marge sur les intérêts le diminue d'autant.",
+      "unit": "Md€",
+      "holder": "households",
+      "issuer": "firms"
+    },
+    "apparent_rate": {
+      "init": "apparent_rate_0",
+      "delta": "(market_rate - apparent_rate) / debt_maturity",
+      "status": "calibrated",
+      "label": "Taux moyen payé sur la dette",
+      "doc": "Le taux d'intérêt moyen de toute la dette publique. Il se rapproche lentement du taux de marché, au rythme où les anciens emprunts sont remplacés par des nouveaux.",
+      "unit": "/an",
+      "better": "lower"
+    }
+  },
+  "vars": {
+    "public_debt": {
+      "expr": "debt_households + debt_fin + debt_cb + debt_abroad",
+      "status": "accounting",
+      "label": "Dette publique",
+      "doc": "Toute la dette des administrations, qu'elle soit détenue en France ou à l'étranger.",
+      "unit": "Md€",
+      "better": "lower"
+    },
+    "debt_ratio_expected": {
+      "expr": "public_debt / (last_output * (1 + growth_expectation))",
+      "status": "accounting",
+      "label": "Dette rapportée au PIB attendu",
+      "doc": "La dette comparée au PIB que les prêteurs attendent pour l'année. C'est ce qu'ils regardent pour fixer la prime de risque.",
+      "unit": "part du PIB"
+    },
+    "risk_premium": {
+      "expr": "risk_sensitivity * max(0, debt_ratio_expected - risk_threshold)",
+      "status": "hypothesis",
+      "label": "Prime de risque",
+      "doc": "Le supplément de taux que demandent les prêteurs quand la dette dépasse le seuil de défiance. Nulle en dessous.",
+      "unit": "/an",
+      "better": "lower"
+    },
+    "market_rate": {
+      "expr": "base_rate + risk_premium",
+      "status": "accounting",
+      "label": "Taux des nouveaux emprunts",
+      "doc": "Le taux auquel l'État emprunte cette année : le taux de marché plus la prime de risque.",
+      "unit": "/an",
+      "better": "lower"
+    },
+    "interest": {
+      "expr": "apparent_rate * public_debt",
+      "status": "accounting",
+      "label": "Intérêts de la dette publique",
+      "doc": "Ce que l'État verse en intérêts dans l'année : le taux moyen appliqué à toute la dette.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "interest_abroad": {
+      "expr": "apparent_rate * debt_abroad",
+      "status": "accounting",
+      "label": "Intérêts versés à l'étranger",
+      "doc": "La part des intérêts qui quitte le pays.",
+      "unit": "Md€/an",
+      "better": "lower"
+    },
+    "interest_ratio": {
+      "expr": "interest / output",
+      "status": "accounting",
+      "label": "Charge d'intérêts en part du PIB",
+      "doc": "Ce que coûte la dette chaque année, comparé à la richesse produite.",
+      "unit": "part du PIB",
+      "better": "lower"
+    },
+    "debt_ratio": {
+      "expr": "public_debt / output",
+      "status": "accounting",
+      "label": "Dette publique en part du PIB",
+      "doc": "La dette comparée à la richesse produite dans l'année. À 1,16, elle vaut 116 % du PIB.",
+      "unit": "part du PIB",
+      "better": "lower"
+    },
+    "debt_home": {
+      "expr": "debt_households + deposits",
+      "status": "accounting",
+      "label": "Créances des ménages liées à la dette publique",
+      "doc": "Ce que les ménages détiennent sur la dette publique, en direct ou à travers leurs dépôts et leur assurance-vie. C'est ce qui entre dans leur patrimoine.",
+      "unit": "Md€"
+    },
+    "interest_direct": {
+      "expr": "apparent_rate * debt_households",
+      "status": "accounting",
+      "label": "Intérêts versés aux ménages en direct",
+      "doc": "Les intérêts des titres que les ménages détiennent eux-mêmes.",
+      "unit": "Md€/an"
+    },
+    "interest_fin": {
+      "expr": "apparent_rate * debt_fin",
+      "status": "accounting",
+      "label": "Intérêts versés au secteur financier",
+      "doc": "Les intérêts touchés par les banques, assureurs et fonds sur les titres publics.",
+      "unit": "Md€/an"
+    },
+    "interest_passed": {
+      "expr": "fin_pass * interest_fin",
+      "status": "accounting",
+      "label": "Intérêts reversés aux ménages par le secteur financier",
+      "doc": "La part des intérêts que le secteur financier rend aux ménages.",
+      "unit": "Md€/an"
+    },
+    "interest_home": {
+      "expr": "interest_direct + interest_passed",
+      "status": "accounting",
+      "label": "Intérêts de la dette publique reçus par les ménages",
+      "doc": "Ce que les ménages touchent au total sur la dette publique, en direct et par le secteur financier. C'est ce qui entre dans leur revenu.",
+      "unit": "Md€/an"
+    },
+    "interest_cb": {
+      "expr": "apparent_rate * debt_cb",
+      "status": "accounting",
+      "label": "Intérêts versés à la banque centrale",
+      "doc": "Les intérêts des titres détenus par la banque centrale.",
+      "unit": "Md€/an"
+    },
+    "remittance": {
+      "expr": "interest_cb",
+      "status": "accounting",
+      "label": "Bénéfices rendus par la banque centrale à l'État",
+      "doc": "La banque centrale reverse à l'État ce qu'elle gagne sur ses titres. Le bloc suppose qu'elle reverse tout, l'année même.",
+      "unit": "Md€/an"
+    },
+    "interest_net": {
+      "expr": "interest - remittance",
+      "status": "accounting",
+      "label": "Charge d'intérêts nette de ce que rend la banque centrale",
+      "doc": "Ce que la dette coûte vraiment à l'État une fois que la banque centrale lui a rendu ses intérêts. C'est ce qui entre dans le déficit.",
+      "unit": "Md€/an",
+      "better": "lower"
+    }
+  },
+  "flows": [
+    {
+      "from": "state",
+      "to": "households",
+      "value": "interest_direct",
+      "label": "Intérêts versés aux ménages en direct"
+    },
+    {
+      "from": "state",
+      "to": "firms",
+      "value": "interest_fin",
+      "label": "Intérêts versés au secteur financier"
+    },
+    {
+      "from": "firms",
+      "to": "households",
+      "value": "interest_passed",
+      "label": "Intérêts reversés aux ménages"
+    },
+    {
+      "from": "state",
+      "to": "central_bank",
+      "value": "interest_cb",
+      "label": "Intérêts versés à la banque centrale"
+    },
+    {
+      "from": "central_bank",
+      "to": "state",
+      "value": "remittance",
+      "label": "Bénéfices rendus à l'État"
+    },
+    {
+      "from": "state",
+      "to": "world",
+      "value": "interest_abroad",
+      "label": "Intérêts versés à l'étranger"
+    }
+  ]
+}

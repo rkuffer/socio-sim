@@ -366,7 +366,7 @@ COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coû
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=29 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=30 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -386,6 +386,18 @@ supply["params"] = {
 }
 supply["groups"]["conditions"]["doc"] = "Ce qui s'impose à tous les acteurs à la fois : les gains de productivité et les prix étrangers. Tous les modules peuvent les lire."
 mods = supply["modules"]
+HH_INT = 1 - FOREIGN   # part des intérêts de la dette qui entre dans le revenu des ménages
+# Détenteurs de la dette publique (étape 1 des mécanismes financiers, 2026-12-01, par défaut ; HOLDERS=0 pour l ancien assemblage). Les ménages en
+# direct, le secteur financier (compté avec les entreprises), la banque centrale (un secteur à part, qui rend ses
+# intérêts à l'État) et l'étranger. Parts posées pour l'essai, en attendant la série historique par détenteur.
+if os.environ.get("HOLDERS", "1") == "1":
+    CB0 = {"japon": 0.12, "etatsunis": 0.08}.get(KEY, 0.03)
+    mods["dette"]["use"] = "blocks/france/dette_detenteurs"
+    mods["dette"]["with"]["cb_share"] = CB0
+    mods["dette"]["with"]["fin_share"] = round(0.85 * (1 - FOREIGN - CB0), 4)
+    mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "interest": "dette.interest_net"}
+    supply["sectors"] = {**supply["sectors"], "central_bank": "Banque centrale"}
+    HH_INT = (1 - FOREIGN - CB0) - mods["dette"]["with"]["fin_share"] * (1 - 0.5)   # direct + moitié du secteur financier
 # Emploi progressif : il ne comble dans l'année que la moitié de l'écart avec l'emploi qu'il faudrait pour produire,
 # et la productivité que les entreprises tiennent pour normale se rapproche lentement de ce qu'elles constatent.
 # Les deux valeurs sont posées, les mêmes partout ; jugée sur son erreur propre, la formule fait mieux dans les trois cas.
@@ -492,7 +504,7 @@ if PARTAGE:
     surplus0 = Y - wages0 - npt_bn
     # Les subventions aux producteurs sortent des prestations : elles étaient versées aux ménages jusqu'ici.
     hh_taxes0 = cot0 * wages0 + hh0 * Y + oth0 * Y
-    income0 = YD + hh_taxes0 - (TR - sub0 * Y) - INT[START] * (1 - FOREIGN)
+    income0 = YD + hh_taxes0 - (TR - sub0 * Y) - INT[START] * HH_INT
     dist0 = (income0 - wages0) / surplus0
     mods["activite"]["use"] = "blocks/france/activite_partage"
     mods["activite"]["with"].update(
@@ -533,7 +545,7 @@ if PARTAGE:
                                  "wages": "activite.wages", "distributed": "entreprises.distributed", "household_taxes": "etat.household_taxes"}
     HH_INCOME = {y: C[y] / (1 - SAVING[y] / 100) + spl("contribution_rate", y) * spl("wage_share", y) * GDP[y]
                  + (spl("household_income_tax_share", y) + spl("other_revenue_share", y)) * GDP[y]
-                 - (TRANSFERS[y] - spl("subsidy_share", y) * GDP[y]) - INT[y] * (1 - FOREIGN) for y in YEARS if y in SAVING}
+                 - (TRANSFERS[y] - spl("subsidy_share", y) * GDP[y]) - INT[y] * HH_INT for y in YEARS if y in SAVING}
     mods["menages"]["with"]["household_income"] = SEEN(HH_INCOME, "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés, une fois retirés les prélèvements et les prestations observés.")
     # Les conditions réelles donnent désormais les cinq taux à la place du taux de prélèvement unique, et la part des
     # salaires. Appelé à la fin, une fois les parts budgétaires reprises et les événements de « cadre » construits.
