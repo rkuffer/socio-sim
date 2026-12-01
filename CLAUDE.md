@@ -175,7 +175,11 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   typos). With it, variables that read each other within a step form a *simultaneous block* (strongly
   connected components, Tarjan; `CompiledModel.blocks`), solved together at each step by a damped Newton
   search on f(x) − x = 0, starting from the previous step's solution; at the first step from each var's
-  `guess` (a formula reading params only, like a stock's `init`; 0 without it). The rest of the model is
+  `guess` (a formula reading params only, like a stock's `init`; 0 without it), followed by 50 in-order
+  passes (each unknown takes what its formula returns). A step is kept if it lowers the sum of squared
+  gaps, each scaled by its size at the start of the search (scaling by the current value let a diverging
+  search look converged); when Newton's direction leads nowhere (a kink: `max`, the production ceiling),
+  the plain step x ← f(x), then in-order passes, are tried before giving up. The rest of the model is
   computed in order as before, and a model without loops follows the very same path (tested: identical
   series). A given notion observed at a step is not an unknown: it cuts the loop, and `formula` still
   records what its formula made. No solution, no number, or no convergence throws `SolverError` (block,
@@ -251,8 +255,8 @@ subjects the engine could take; he picked this one. Built in one step, nothing r
 - Units are stored, not checked.
 - One dimension per quantity; no crossing (age × income), no ageing cohorts.
 - Detailed models run about ten times slower (one closure call per group).
-- The simultaneous-equation solver exists (2026-12-01) but no shipped model uses it yet: no within-period
-  price, wage or income adjustment in the models. No forward-looking expectations (Dynare-style), by choice.
+- The simultaneous-equation solver is used by the eleven supply models since version 24 (the spending-income
+  loop); no within-period price or wage adjustment yet. No forward-looking expectations (Dynare-style), by choice.
   The workbench shows a `SolverError` like any other error and does not yet draw a block as such.
 - No randomness. No series on a param detailed by group, no CSV import.
 - In the France blocks, a growth rate dated year y carries the level from y to y+1 (levels are stocks).
@@ -1422,6 +1426,38 @@ does in its first year about half of its second-year effect). Nothing else chang
 - Reading: the eleven histories cannot tell the two behaviours apart (a difference of 0.35 on 19.7), while
   the response to a lever can. Not adopted, since the rule was written before; the question put to Rodolphe
   is whether the lever check should count in the rule for behaviours history does not discriminate.
+
+**Adoption rule, fourth version, agreed with Rodolphe (2026-12-01, 11:50; « je valide »).** His point: the
+method blocked every attempt; a model must grow more complex to progress, and a first complexification need
+not improve the scores before its settings are revisited. Agreed, and the fault was mine: the regime of
+2026-11-29 already said history is a witness, not a judge, yet every behaviour kept being gated on improving
+it — on a signal the eleven cases often cannot give (0.35 on 19.7 is noise), and inside a model whose
+settings were fitted around the old piece. The rule now:
+1. **Structural corrections enter by default** (accounting, calendar, simultaneity), provided nothing breaks
+   massively: accounts balance, no witness wakes.
+2. **A behaviour enters with three things**: a grounding (a published reference or a recognised model), a
+   lever check that moves toward the references, and a history that does not degrade by more than **5 %**
+   of the summed error, written before the run. History guards against damage; it no longer has to improve.
+3. **Settings are refitted periodically, not after each trial**: in one go, on a declared list of adjustable
+   params, by cross-validation (case 2 of the previous rule, unchanged).
+4. Everything stays traced and reversible.
+Applied to the recent trials: current income passes (+1.8 %, levers clearly better), the household-investment
+split would pass on investment (−3 %; levers not measured), precautionary saving fails (+5.8 %).
+
+**Consumption on this year's income: adopted in the eleven supply models, version 24** (2026-12-01, first
+use of the fourth rule). `build_backtest.py` now assembles `menages_revenu_courant` (weight 0.5) and sets
+`simultaneous: true`; the chain generator → `calibrate_supply.ts --keep --write` was rerun for the eleven
+cases; the demand-led back-tests came out identical. Each supply model holds one simultaneous block of 20
+notions. Free runs against version 23, summed mean gaps: GDP 54.57 → 54.62 (+0.1 %), consumption 47.0 →
+47.7 points of GDP (+1.4 %), unemployment 27.9 → 27.9, deficit 25.1 → 24.7; inside the 5 % tolerance.
+Lever check, France 2010, GDP in the first year (Mésange in brackets): income tax −1 pt 0 → +0.27 (+0.41),
+VAT / production taxes +1 pt 0 → −0.15 (−0.32), public spending +1 pt +0.76 → +0.83 (+0.78); the long run is
+unchanged (still out of range, see the lever check). Guards restated by a few tenths (France 2005 at most
+6.7 % in 2020, Germany 2011 0.9 %, Spain 2013 14.1 %). The first build met the solver's limits — Hungary under
+`tendances` stalled at a kink, the slider sweep failed from a zero start, and scaling gaps by the current
+value let x = y + 1, y = x "converge" at −9e8 — all three fixed in the engine (see "Model format") and tested.
+Stress test, every slider and every pair: 115,209 simulations, 0 absurd (a solver failure counts as absurd).
+The workbench bundles the block and runs the solver in the browser (checked on screen, accounts balanced).
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over

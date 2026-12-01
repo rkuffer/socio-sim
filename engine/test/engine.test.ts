@@ -574,9 +574,11 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
   // le PIB reste 3 à 6 % trop haut à partir de 2009 (au plus 6,3 %, en 2020) ; consommation trop haute, revenu des
   // ménages trop haut, une erreur que des prix trop hauts cachaient. Avant : jamais plus de 5 % d'écart (4 % avant le
   // partage du revenu). Le boom de 2007-2008 n'est plus manqué que d'environ 1 % (3 % avant).
+  // Les ménages règlent la moitié de leur dépense sur le revenu de l'année (version 24, 2026-12-01) : 2020 passe de
+  // 6,3 à 6,7 % trop haut, le reste bouge de quelques dixièmes.
   const supply = gaps("france_2005_offre.json");
-  assert.ok(supply.every((g) => Math.abs(g) < 0.065), `largest gap ${Math.max(...supply.map(Math.abs))}`);
-  assert.ok(supply.slice(4).every((g) => g > 0.025), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
+  assert.ok(supply.every((g) => Math.abs(g) < 0.07), `largest gap ${Math.max(...supply.map(Math.abs))}`);
+  assert.ok(supply.slice(4).every((g) => g > 0.024), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
   assert.ok(supply[2]! < 0 && supply[2]! > -0.02);
   // The demand-led blocks drift from the start and end 12 % too high.
   const demand = gaps("france_2005.json");
@@ -604,7 +606,8 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   // 2020), comme en France : revenu et consommation des ménages trop hauts une fois les prix sur leur tendance.
   // Avant : à moins de 5 % chaque année sauf 2020 (6 %).
   assert.ok(supply.gdp.every((g) => Math.abs(g) < 0.095), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
-  assert.ok(supply.gdp.slice(4).every((g) => g > 0.01), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
+  // Revenu de l'année (version 24) : 2011 n'est plus que 0,9 % trop haut.
+  assert.ok(supply.gdp.slice(4).every((g) => g > 0.008), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
   // Unemployment stays within 2.5 points every year (it used to stay 4 to 5 points too high until 2013;
   // 2.1 before investment followed the cost of money, which slows the recovery of 2008-2010)...
   assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.025), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
@@ -866,7 +869,8 @@ test("Spain, the sixth case, nothing retouched: the model prolongs the boom of 2
   // Transferts ajustés sur le scénario (2026-11-30) : le PIB reste au-dessus de l'observé toute la décennie, de 14 à
   // 16 % en 2010-2013 à 2 % en 2018-2019 (le croisement annoncé le matin venait de transferts faux).
   assert.ok(Math.min(...gaps) > 0.015, String(Math.min(...gaps)));
-  assert.ok(gaps[3]! > 0.15, String(gaps[3]));
+  // Revenu de l'année (version 24) : 2013 à 14,1 % au lieu de plus de 15.
+  assert.ok(gaps[3]! > 0.13, String(gaps[3]));
 });
 
 test("investment follows the cost of money: adopted on direction (stand-alone error, six cases) and on a case never looked at", () => {
@@ -1093,7 +1097,7 @@ test("a loop is refused unless the model declares it accepts them", () => {
 });
 
 test("declaring loops on a model that has none changes nothing", () => {
-  for (const file of ["models/france.json", "models/france_2010_offre.json", "models/commons_deciles.json"]) {
+  for (const file of ["models/france.json", "models/france_2010.json", "models/commons_deciles.json"]) {
     const spec = loadModel(new URL(file, root));
     const scenario = Object.values(spec.scenarios ?? {})[0];
     const options = { steps: 20, overrides: scenario?.overrides, events: scenario?.events };
@@ -1136,4 +1140,24 @@ test("a notion detailed by group cannot be part of a loop, and blocks rename sta
   const flat = flatten({ name: "m", simultaneous: true, params: {}, stocks: {}, vars: {}, modules: { m: { use: "b" } } }, { b: block });
   assert.equal(flat.vars["m.y"]!.guess, "m.a / 4");
   assert.ok(Math.abs(compileModel(flat).run({ steps: 1 }).series["m.x"]![0]! - Math.sqrt(10)) < 1e-9);
+});
+
+test("the supply models close the spending-income loop within the year (current income, adopted 2026-12-01)", () => {
+  // Règle révisée avec Rodolphe le 1er décembre 2026 : un comportement fondé entre si le contrôle des leviers se
+  // rapproche des références et si l'histoire ne se dégrade pas de plus de 5 %. Les ménages règlent la moitié de leur
+  // dépense sur le revenu de l'année ; la boucle dépense → revenu → dépense est résolue dans l'année par le solveur.
+  const spec = loadModel(new URL("models/france_2010_offre.json", root));
+  assert.equal(spec.simultaneous, true);
+  const model = compileModel(spec);
+  assert.equal(model.blocks.length, 1);
+  assert.ok(model.blocks[0]!.includes("menages.consumption") && model.blocks[0]!.includes("activite.output"));
+  // Une baisse d'impôt sur le revenu d'un point de PIB agit dès la première année (0 avant ; Mésange +0,41 %).
+  const reel = spec.scenarios!.reel!, steps = spec.view!.steps!, id = "etat.household_income_tax_rate";
+  const opts = { steps, overrides: reel.overrides, events: reel.events ?? [] };
+  const base = model.run(opts);
+  const d = -0.01 * base.series["activite.output"]![1]! / base.series["menages.household_income"]![1]!;
+  const value = (t: number) => base.params[id]?.[t] ?? spec.params[id]!.value!;
+  const cut = model.run({ ...opts, events: [...opts.events, ...Array.from({ length: steps - 1 }, (_, i) => ({ at: 2011 + i, set: { [id]: value(1 + i) + d } }))] });
+  const first = cut.series["activite.output"]![1]! / base.series["activite.output"]![1]! - 1;
+  assert.ok(first > 0.002 && first < 0.005, String(first));
 });

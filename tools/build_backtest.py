@@ -362,7 +362,7 @@ SPLIT = os.environ.get("SPLIT") == "1"
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=23 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=24 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -503,7 +503,10 @@ if PARTAGE:
     del mods["entreprises"]["with"]["retained"]
     mods["entreprises"]["with"]["distributed_share"] = P(round(dist0, 5), "Part de l'excédent qui va aux ménages en 2010",
         "Déduit : ce qu'il faut pour que le revenu des ménages de 2010 soit celui qu'on tire de la consommation et du taux d'épargne observés.")
-    mods["menages"]["use"] = "blocks/france/menages_partage"
+    # Les ménages règlent la moitié de leur dépense sur le revenu de l'année (adopté le 2026-12-01 sous la règle
+    # révisée) : la boucle dépense → revenu → dépense se ferme dans l'année, résolue par le solveur.
+    mods["menages"]["use"] = "blocks/france/menages_revenu_courant"
+    supply["simultaneous"] = True
     mods["menages"]["inputs"] = {**{k: v for k, v in mods["menages"]["inputs"].items() if k not in ("output", "retained", "taxes")},
                                  "wages": "activite.wages", "distributed": "entreprises.distributed", "household_taxes": "etat.household_taxes"}
     HH_INCOME = {y: C[y] / (1 - SAVING[y] / 100) + spl("contribution_rate", y) * spl("wage_share", y) * GDP[y]

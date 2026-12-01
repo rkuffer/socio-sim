@@ -338,7 +338,7 @@ const TIME = "t";
 const BALANCE_TOLERANCE = 1e-9;
 /** Un bloc simultané est résolu quand chaque formule rend sa propre grandeur à cette précision relative près. */
 const SOLVER_TOLERANCE = 1e-12;
-const SOLVER_ITERATIONS = 60;
+const SOLVER_ITERATIONS = 200;
 /** Écart en dessous duquel une recherche qui n'avance plus est tenue pour aboutie (limite de précision des nombres). */
 const SOLVER_FLOOR = 1e-9;
 
@@ -728,19 +728,43 @@ export function compileModel(spec: ModelSpec): CompiledModel {
       const slots = free.map((k) => varFns[k]!.slot);
       const x = new Float64Array(n), gap = new Float64Array(n), moved = new Float64Array(n), trial = new Float64Array(n);
       const jac = new Float64Array(n * n), dx = new Float64Array(n);
-      /** Écarts f(x) − x pour les valeurs en place ; rend le plus grand, rapporté à la taille de la grandeur. */
+      /**
+       * Écarts f(x) − x pour les valeurs en place. Rend le plus grand, rapporté à la taille de la grandeur
+       * (c'est lui qui dit si le bloc est résolu), et range dans `norm` la somme de leurs carrés (c'est elle
+       * qui dit si un pas améliore : le plus grand écart seul peut stagner quand l'ensemble progresse).
+       */
+      let norm = 0;
+      // L'échelle de chaque grandeur est fixée au départ de la recherche : rapporté à la valeur courante, un écart
+      // fondrait à mesure qu'une recherche diverge, et la divergence passerait pour une convergence.
+      const scale = new Float64Array(n);
       const gaps = (into: Float64Array) => {
         let worst = 0;
+        norm = 0;
         for (let i = 0; i < n; i++) {
           const here = ctx.s[slots[i]!]!;
           into[i] = varFns[free[i]!]!.fn(ctx, 0) - here;
-          const size = Math.abs(into[i]!) / Math.max(1, Math.abs(here));
+          const size = Math.abs(into[i]!) / scale[i]!;
+          norm += size * size;
           if (!(size <= worst)) worst = size; // un écart qui n'est pas un nombre l'emporte
         }
         return worst;
       };
+      /** Un passage dans l'ordre : chaque inconnue prend ce que rend sa formule, nourrie des valeurs déjà mises à jour. */
+      const sweep = () => {
+        for (const k of free) ctx.s[varFns[k]!.slot] = varFns[k]!.fn(ctx, 0);
+      };
+      // Au premier pas, rien ne dit d'où partir : quelques passages dans l'ordre rapprochent les inconnues de la
+      // solution (dans un circuit économique, chaque tour de la boucle ajoute moins que le précédent), puis
+      // Newton finit le travail.
+      if (t === 0)
+        for (let k = 0; k < 50; k++) {
+          sweep();
+          if (!free.every((f) => Number.isFinite(ctx.s[varFns[f]!.slot]!)))
+            throw new SolverError(names(), t, `une formule ne rend pas un nombre depuis la valeur de départ. Donnez une valeur de départ ("guess") aux grandeurs de la boucle.`);
+        }
       for (let i = 0; i < n; i++) x[i] = ctx.s[slots[i]!]!;
-      let worst = gaps(gap);
+      for (let i = 0; i < n; i++) scale[i] = Math.max(1, Math.abs(x[i]!), Math.abs(varFns[free[i]!]!.fn(ctx, 0)));
+      let worst = gaps(gap), current = norm;
       for (let iteration = 0; n > 0 && !(worst <= SOLVER_TOLERANCE); iteration++) {
         if (!Number.isFinite(worst))
           throw new SolverError(names(), t, t === 0
@@ -756,11 +780,12 @@ export function compileModel(spec: ModelSpec): CompiledModel {
           for (let i = 0; i < n; i++) jac[i * n + j] = (moved[i]! - gap[i]!) / h;
         }
         // Pas de Newton : résoudre jac · dx = −écart (élimination de Gauss avec pivot).
+        let singular = false;
         for (let i = 0; i < n; i++) dx[i] = -gap[i]!;
-        for (let c = 0; c < n; c++) {
+        for (let c = 0; c < n && !singular; c++) {
           let pivot = c;
           for (let r = c + 1; r < n; r++) if (Math.abs(jac[r * n + c]!) > Math.abs(jac[pivot * n + c]!)) pivot = r;
-          if (!(Math.abs(jac[pivot * n + c]!) > 1e-300)) throw new SolverError(names(), t, "les formules ne déterminent pas une solution unique.");
+          if (!(Math.abs(jac[pivot * n + c]!) > 1e-300)) { singular = true; break; }
           if (pivot !== c) {
             for (let j = 0; j < n; j++) [jac[c * n + j], jac[pivot * n + j]] = [jac[pivot * n + j]!, jac[c * n + j]!];
             [dx[c], dx[pivot]] = [dx[pivot]!, dx[c]!];
@@ -772,26 +797,46 @@ export function compileModel(spec: ModelSpec): CompiledModel {
             dx[r] = dx[r]! - f * dx[c]!;
           }
         }
-        for (let r = n - 1; r >= 0; r--) {
-          let sum = dx[r]!;
-          for (let j = r + 1; j < n; j++) sum -= jac[r * n + j]! * dx[j]!;
-          dx[r] = sum / jac[r * n + r]!;
+        if (!singular)
+          for (let r = n - 1; r >= 0; r--) {
+            let sum = dx[r]!;
+            for (let j = r + 1; j < n; j++) sum -= jac[r * n + j]! * dx[j]!;
+            dx[r] = sum / jac[r * n + r]!;
+          }
+        // On raccourcit le pas tant qu'il n'améliore pas l'écart d'ensemble.
+        const tryDirection = () => {
+          let step = 1;
+          for (let halvings = 0; halvings < 30; halvings++, step /= 2) {
+            for (let i = 0; i < n; i++) ctx.s[slots[i]!] = x[i]! + step * dx[i]!;
+            const w = gaps(trial);
+            if (norm < current) return w;
+          }
+          return NaN;
+        };
+        let next = singular ? NaN : tryDirection();
+        // Sur un coude (max, min), la direction de Newton peut ne mener nulle part : on essaie alors le pas le plus
+        // simple, celui qui donne à chaque grandeur ce que rend sa formule (x ← f(x)), raccourci au besoin.
+        if (Number.isNaN(next)) {
+          dx.set(gap);
+          next = tryDirection();
         }
-        // On raccourcit le pas tant qu'il n'améliore pas l'écart.
-        let scale = 1, next = NaN;
-        for (let halvings = 0; halvings < 30; halvings++, scale /= 2) {
-          for (let i = 0; i < n; i++) ctx.s[slots[i]!] = x[i]! + scale * dx[i]!;
-          next = gaps(trial);
-          if (next < worst) break;
+        // Dernier recours : quelques passages dans l'ordre, gardés s'ils améliorent l'écart d'ensemble.
+        if (Number.isNaN(next)) {
+          for (let k = 0; k < 20; k++) sweep();
+          const w = gaps(trial);
+          if (norm < current) next = w;
         }
-        if (!(next < worst)) {
+        if (Number.isNaN(next)) {
           for (let i = 0; i < n; i++) ctx.s[slots[i]!] = x[i]!;
           if (worst <= SOLVER_FLOOR) break; // on bute sur la précision des nombres : c'est résolu
-          throw new SolverError(names(), t, `la recherche n'avance plus (écart restant ${worst.toExponential(1)}).`);
+          throw new SolverError(names(), t, singular
+            ? "les formules ne déterminent pas une solution unique."
+            : `la recherche n'avance plus (écart restant ${worst.toExponential(1)}).`);
         }
         for (let i = 0; i < n; i++) x[i] = ctx.s[slots[i]!]!;
         gap.set(trial);
         worst = next;
+        current = norm;
       }
       // Dernier passage dans l'ordre : chaque grandeur prend exactement ce que rend sa formule, pour que
       // les identités comptables tombent juste ; une grandeur donnée garde trace de ce que la sienne rend.
