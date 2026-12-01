@@ -1,0 +1,214 @@
+{
+  "name": "menages_revenu_logement",
+  "label": "Ménages, revenu de l'année et logement",
+  "doc": "Ce que les ménages gagnent, dépensent et mettent de côté. Ils voient tout de suite quand les prix accélèrent et comptent que leurs revenus suivront, au lieu de ne réviser leurs attentes que lentement. Leur revenu n'est plus ce qui reste du PIB : ce sont les salaires qu'ils touchent et la part de l'excédent qui leur revient. Variante d'essai : les ménages règlent une partie de leur dépense sur le revenu qu'ils touchent dans l'année même, et non sur le seul revenu qu'ils attendaient. Cela crée une boucle dans l'année (la dépense fait le revenu, qui fait la dépense) : le modèle doit déclarer qu'il accepte les boucles. Leur patrimoine compte aussi leurs logements.",
+  "headline": "consumption",
+  "inputs": {
+    "expected_growth_0": {
+      "doc": "Croissance attendue en 2025"
+    },
+    "debt_home": {
+      "doc": "Dette publique détenue en France"
+    },
+    "firm_debt": {
+      "doc": "Créances des ménages sur les entreprises"
+    },
+    "foreign_assets": {
+      "doc": "Avoirs nets à l'étranger"
+    },
+    "growth_expectation": {
+      "doc": "Croissance attendue"
+    },
+    "transfers": {
+      "doc": "Prestations versées aux ménages"
+    },
+    "interest_home": {
+      "doc": "Intérêts versés aux résidents"
+    },
+    "inflation": {
+      "doc": "Hausse des prix"
+    },
+    "wages": {
+      "doc": "Salaires versés"
+    },
+    "distributed": {
+      "doc": "Excédent distribué aux ménages"
+    },
+    "household_taxes": {
+      "doc": "Prélèvements payés par les ménages"
+    },
+    "housing": {
+      "doc": "Logements des ménages"
+    }
+  },
+  "outputs": [
+    "consumption",
+    "household_income"
+  ],
+  "params": {
+    "income_0": {
+      "value": 1977.2,
+      "status": "calibrated",
+      "label": "Revenu disponible des ménages en 2025",
+      "doc": "Ce que les ménages avaient à dépenser ou à épargner en 2025, une fois payés les impôts et reçues les prestations. Il est choisi pour que le taux d'épargne de départ soit d'environ 18 %, le niveau observé.",
+      "unit": "Md€",
+      "min": 1500,
+      "max": 2500
+    },
+    "consumption_income": {
+      "value": 0.6137,
+      "status": "hypothesis",
+      "label": "Part du revenu consommée",
+      "doc": "Sur un euro de revenu attendu, combien les ménages dépensent. Le reste est épargné. La valeur est réglée pour retrouver la consommation de 2025.",
+      "unit": "part",
+      "min": 0.5,
+      "max": 0.95
+    },
+    "consumption_wealth": {
+      "value": 0.03,
+      "status": "hypothesis",
+      "label": "Part du patrimoine financier consommée",
+      "doc": "Chaque année, les ménages dépensent aussi une petite part de leur épargne accumulée. À 0,03, c'est 3 %. Conséquence importante : comme la dette publique est une épargne pour ceux qui la détiennent, plus elle grossit, plus elle soutient la consommation.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.08
+    },
+    "consumption_restraint": {
+      "value": 0,
+      "min": 0,
+      "max": 0.3,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Consommation empêchée",
+      "doc": "La part de leur consommation habituelle que les ménages ne peuvent pas faire, parce que les commerces, les restaurants ou les voyages sont fermés. À 0,07, ils dépensent 7 % de moins qu'ils ne le voudraient, et l'argent non dépensé s'ajoute à leur épargne. C'est ce qui s'est passé pendant les confinements de 2020 et 2021."
+    },
+    "price_awareness": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Attention aux prix",
+      "doc": "La part d'une accélération des prix que les ménages ajoutent aussitôt au revenu qu'ils attendent. À 0, ils ne révisent leurs attentes que lentement ; à 1, ils comptent que leurs revenus suivront entièrement les prix."
+    },
+    "price_trend_0": {
+      "value": 0.015,
+      "min": 0,
+      "max": 0.05,
+      "status": "calibrated",
+      "unit": "/an",
+      "label": "Hausse des prix habituelle au départ",
+      "doc": "La hausse des prix que les ménages tiennent pour normale la première année."
+    },
+    "price_trend_time": {
+      "value": 12,
+      "min": 1,
+      "max": 20,
+      "status": "hypothesis",
+      "unit": "ans",
+      "label": "Mémoire des prix des ménages",
+      "doc": "En combien d'années les ménages révisent la hausse des prix qu'ils tiennent pour normale."
+    },
+    "current_income_weight": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1,
+      "status": "hypothesis",
+      "unit": "part",
+      "label": "Poids du revenu de l'année",
+      "doc": "La part de leur dépense que les ménages règlent sur le revenu réellement touché dans l'année ; le reste suit le revenu qu'ils attendaient. À 0, ils ne voient que le revenu attendu (l'ancien comportement) ; à 1, que le revenu de l'année. Posé à 0,5 : dans Mésange, une baisse d'impôt fait la première année environ la moitié de son effet de la deuxième."
+    }
+  },
+  "stocks": {
+    "last_income": {
+      "init": "income_0 / (1 + expected_growth_0)",
+      "delta": "disposable_income - last_income",
+      "status": "accounting",
+      "label": "Revenu des ménages de l'année précédente",
+      "doc": "Le revenu disponible de l'an dernier. Les ménages règlent leurs dépenses sur lui plutôt que sur le revenu de l'année, qu'ils ne connaissent pas encore.",
+      "unit": "Md€"
+    },
+    "last_inflation": {
+      "init": "price_trend_0",
+      "delta": "inflation - last_inflation",
+      "status": "accounting",
+      "unit": "/an",
+      "label": "Hausse des prix de l'année précédente",
+      "doc": "Simple mémoire : la hausse des prix qui a mené à cette année."
+    },
+    "price_trend": {
+      "init": "price_trend_0",
+      "delta": "(inflation - price_trend) / price_trend_time",
+      "status": "hypothesis",
+      "unit": "/an",
+      "label": "Hausse des prix habituelle",
+      "doc": "La hausse des prix que les ménages tiennent pour normale. Elle suit la hausse constatée avec retard."
+    }
+  },
+  "vars": {
+    "wealth": {
+      "expr": "debt_home + firm_debt + foreign_assets + housing",
+      "status": "accounting",
+      "label": "Patrimoine des ménages",
+      "doc": "Ce que les ménages possèdent : leurs créances sur l'État, sur les entreprises et sur l'étranger, et leurs logements.",
+      "unit": "Md€"
+    },
+    "expected_income": {
+      "expr": "last_income * (1 + growth_expectation + price_awareness * (last_inflation - price_trend))",
+      "status": "hypothesis",
+      "label": "Revenu attendu par les ménages",
+      "doc": "Le revenu sur lequel les ménages comptent cette année : celui de l'an dernier, augmenté de la croissance habituelle. Quand les prix viennent d'accélérer, les ménages comptent que leurs revenus suivront.",
+      "unit": "Md€/an"
+    },
+    "consumption": {
+      "expr": "(1 - consumption_restraint) * (consumption_income * spending_basis + consumption_wealth * wealth)",
+      "status": "hypothesis",
+      "label": "Consommation des ménages",
+      "doc": "Ce que les ménages dépensent : une part de leur revenu (celui de l'année et celui qu'ils attendaient), plus une petite part de leur patrimoine financier. C'est plus de la moitié du PIB. Quand une partie de la consommation est empêchée (confinement), elle est réduite d'autant.",
+      "unit": "Md€/an"
+    },
+    "household_income": {
+      "expr": "wages + distributed",
+      "status": "accounting",
+      "unit": "Md€/an",
+      "label": "Revenus versés aux ménages",
+      "doc": "Tout ce que la production distribue aux ménages : les salaires, cotisations patronales comprises, et la part de l'excédent qui leur revient (revenu des indépendants, loyers, dividendes)."
+    },
+    "disposable_income": {
+      "expr": "household_income + transfers + interest_home - household_taxes",
+      "status": "accounting",
+      "label": "Revenu disponible des ménages",
+      "doc": "Ce que les ménages ont à dépenser ou à épargner : leurs revenus, plus les prestations et les intérêts reçus, moins les prélèvements.",
+      "unit": "Md€/an",
+      "better": "higher"
+    },
+    "saving_rate": {
+      "expr": "(disposable_income - consumption) / disposable_income",
+      "status": "accounting",
+      "label": "Taux d'épargne des ménages",
+      "doc": "La part de leur revenu disponible que les ménages ne dépensent pas.",
+      "unit": "part"
+    },
+    "spending_basis": {
+      "expr": "current_income_weight * disposable_income + (1 - current_income_weight) * expected_income",
+      "status": "hypothesis",
+      "unit": "Md€/an",
+      "label": "Revenu qui guide la dépense",
+      "doc": "Le revenu sur lequel les ménages règlent leur dépense : un mélange du revenu touché dans l'année et du revenu qu'ils attendaient."
+    }
+  },
+  "flows": [
+    {
+      "from": "firms",
+      "to": "households",
+      "value": "household_income",
+      "label": "Revenus versés aux ménages"
+    },
+    {
+      "from": "households",
+      "to": "firms",
+      "value": "consumption",
+      "label": "Consommation des ménages"
+    }
+  ]
+}

@@ -419,7 +419,7 @@ mods["entreprises"]["with"].update(
                          "Choisie pour que l'investissement des entreprises de 2010 soit celui des comptes." if SPLIT else "Choisie pour que l'investissement de 2010 soit celui des comptes."),
 depreciation=P(r4(usual_share / kappa - BEFORE["expected_growth"] + BEFORE["expected_inflation"]), "Usure du capital", "La part du capital à remplacer chaque année. Déduite de la part habituelle de l'investissement dans le PIB. Elle ne sert plus qu'à tenir le capital à jour, pour mémoire."))
 if SPLIT: mods["entreprises"]["with"].update(
-    household_share_ref=HH_REF, household_return=HH_RETURN, housing_depreciation=0.02,
+    household_share_ref=HH_REF, household_return=HH_RETURN, housing_depreciation=0.02, household_rate_effect=float(os.environ.get("HRATE", "0")),
     housing_0=P(round(H0, 1), "Logements des ménages fin 2010", "La valeur des logements des ménages fin 2010, constructions seules (le terrain n'est pas publié). Source : OCDE, comptes de patrimoine non financier par secteur."),
     household_share_0=P(round(HH[START] / Y, 5), "Part du PIB investie par les ménages en 2010", "L'investissement des ménages de 2010 rapporté au PIB. Source : OCDE, comptes par secteur (formation brute de capital fixe des ménages et des institutions à leur service)."),
     household_investment=SEEN(HH, "Formation brute de capital fixe des ménages et des institutions sans but lucratif à leur service, surtout du logement. Source : OCDE, comptes par secteur (DSD_NASEC10, tableau 14)."),
@@ -497,7 +497,7 @@ if PARTAGE:
         contribution_rate={"value": r4(cot0), "from": START + 1}, household_income_tax_rate={"value": r4(hh0 * Y / income0), "from": START + 1},
         firm_tax_rate={"value": r4(ft0 * Y / surplus0), "from": START + 1}, other_revenue_rate={"value": r4(oth0), "from": START + 1},
         subsidy_share={"value": r4(sub0), "from": START + 1})
-    mods["entreprises"]["use"] = "blocks/france/entreprises_partage"
+    mods["entreprises"]["use"] = "blocks/france/entreprises_partage_logement" if SPLIT else "blocks/france/entreprises_partage"
     mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "gross_surplus": "activite.gross_surplus", "firm_taxes": "etat.firm_taxes"}
     del mods["entreprises"]["with"]["retained_share"]
     del mods["entreprises"]["with"]["retained"]
@@ -545,7 +545,7 @@ mods["menages"]["inputs"] = {**mods["menages"].get("inputs", {}), "inflation": "
 # Les logements des ménages entrent dans leur patrimoine : la part du revenu consommée est recalée pour que la
 # première année ne bouge pas.
 if SPLIT:
-    mods["menages"]["use"] = "blocks/france/menages_logement"
+    mods["menages"]["use"] = "blocks/france/menages_revenu_logement" if PARTAGE else "blocks/france/menages_logement"
     mods["menages"]["inputs"]["housing"] = "entreprises.housing"
     mods["menages"].setdefault("with", {})["consumption_income"] = r4(c_y - c_w * H0 / YD)
 mods["menages"].setdefault("with", {}).update(price_awareness=1, price_trend_0=BEFORE["expected_inflation"], price_trend_time=mods["activite"]["with"]["inflation_memory"])

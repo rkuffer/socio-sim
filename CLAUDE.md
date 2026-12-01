@@ -1459,6 +1459,33 @@ value let x = y + 1, y = x "converge" at −9e8 — all three fixed in the engin
 Stress test, every slider and every pair: 115,209 simulations, 0 absurd (a solver failure counts as absurd).
 The workbench bundles the block and runs the solver in the browser (checked on screen, accounts balanced).
 
+**Household-investment split, rejudged under the fourth rule: two variants, condition 3 missed by a little,
+decision left to Rodolphe (2026-12-01, 12:05; « vas y »).** The 2026-11-29 blocks were built on blocks since
+replaced, so the split was rebuilt on today's: `entreprises_partage_logement` and `menages_revenu_logement`
+(used by no model; `SPLIT=1 build_backtest.py`, `HRATE=3` for variant B; `tools/housing_split_v24_trial.ts`
+judges against a copy of version 24). Nothing refitted: 6 % of GDP and 0.25 a year (cross-validated on
+11-29), dwellings worn 2 % a year (posited). Conditions written before: (1) accounts balance, witnesses no
+worse; (2) investment freed alone and free-run GDP no worse than +5 %; (3) the lever check does not move away
+from Mésange (summed distance over the eight shocks, France 2010, both scenarios).
+- **Variant A** (housing ignores rates): investment alone 27.98 → 27.14 (−3.0 %), free GDP 54.6 → 45.2
+  (**−17 %**, 10/11 better), unemployment −7.8 %, consumption 47.7 → 36.3 (**−24 %**, 11/11 better); witnesses
+  equal or lower. Levers: distance 17.0 → 17.9 (+5 %): the rate shock halves (−0.33 → −0.19 at five years:
+  housing was made rate-blind and business investment's reference shrinks from 18 to 12 %), the tax shocks
+  lose about a tenth (+0.27 → +0.24 the first year). Condition 3 missed.
+- **Variant B**, decided after seeing A and posited before its run (one more variant, said as such): housing
+  reacts to rate minus felt growth like business investment (`household_rate_effect` 3, the business value).
+  Investment alone −2.9 % (7/11), free GDP −14 % (10/11), consumption −23 % (11/11), unemployment −7 %. Levers:
+  the rate shock is back to version 24 (−0.32 at five years), distance 17.0 → 17.45 (+2.5 %), the tax shocks
+  still a tenth weaker. Condition 3 missed, by less.
+- Why the tax shocks weaken: households' dwellings enter `wealth`, so the income share is recalibrated lower
+  on the first year (c_y − c_w × housing / income); a lower marginal propensity means a smaller tax multiplier.
+  The wealth term again — the measured balance sheet already said it is worth less than nothing.
+- Why the history gains so much more than on 11-29: household investment now comes out of household income,
+  which absorbs the excess of household income found on 11-30 (consumption 5 to 11 % too high in France and
+  Germany); and the budget shares are refitted in the same run, which the 11-29 trial did not do.
+- Shipped models left at version 24. Put to Rodolphe: adopt B (large, broad history gain against a lever
+  check 2.5 % further from one reference model), or keep the rule's letter.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
