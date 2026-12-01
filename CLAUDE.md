@@ -1500,6 +1500,22 @@ from Mésange (summed distance over the eight shocks, France 2010, both scenario
   the two formulas (own error 0.82 / 0.95 / 1.15 point of GDP in the three first cases, bias under 0.1).
   Stress test: 132,105 simulations, 0 absurd.
 
+**Consumption without the wealth term, rejudged on version 25: refused (2026-12-01, 13:30; Rodolphe: « oui »).**
+One postulate, no value to set: `consumption_wealth` 0, the income share recalibrated on the first year
+(`NOWEALTH=1 build_backtest.py`, off by default; `tools/consumption_nowealth_v25_trial.ts`). Hope: since
+consumption reads this year's income, the term was no longer needed to carry nominal growth.
+- History, far beyond the 5 %: consumption freed alone 14.7 → 20.7 points of GDP (+41 %, 1 of 11 improved,
+  Czechia); free GDP 47.0 → 53.6 % (+14 %, only Japan better); free consumption +33 %, 0 of 11; witnesses
+  slightly higher (Japan 0 → 0.019).
+- Levers, France 2010, first and second year (Mésange): income-tax cut +0.24 / +0.56 → **+0.36 / +0.82**
+  (+0.41 / +0.83), VAT −0.13 → −0.19 (−0.32): the short run comes almost onto the reference. The long run moves
+  away (spending +1.75 → +1.93 at 14 years against +0.16).
+- Reading (deduced, not tested separately): the wealth term does two jobs. It lowers the marginal propensity to
+  spend income (0.61 against about 0.85 without it), which history likes and Mésange's short run does not; and
+  it anchors consumption on a slowly moving stock, a crude error correction. History rejects losing the anchor.
+  What both seem to ask for is Mésange's shape: a high short-run response to income around a long-run target
+  that moves slowly. The habit already refused (2026-11-29) was a target on the consumed share, not this.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
