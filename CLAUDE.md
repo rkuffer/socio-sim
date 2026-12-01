@@ -1404,8 +1404,24 @@ the year. Three decisions, his: loops must be **declared** by the model (`simult
 - Speed unchanged where there is no loop. No model changed, no version bumped.
 - Not done: SIM as a shipped workbench model (it would need the graph to draw a loop); a dedicated display
   of a block and of a solver failure in the workbench.
-- Next, in the order agreed: (2) consumption reading this year's income, as a trial block judged by the
-  usual rule on the eleven cases; (3) the lever check replayed.
+- Step 2 done, see just below; (3) the lever check replayed on whatever is kept.
+
+**Consumption reading this year's income, first use of the solver: refused by the written rule, with a
+split verdict (2026-12-01; Rodolphe: « go »).** Block `menages_revenu_courant` (used by no model;
+`tools/current_income_trial.ts`): spending follows `current_income_weight` × this year's disposable income +
+the rest × expected income. Rule, case 1, one value posited before the run: weight 0.5 (in Mésange a tax cut
+does in its first year about half of its second-year effect). Nothing else changed; no `guess` was needed.
+- The solver held on real models: a block of 20 notions (consumption → demand → output → wages and surplus →
+  income and taxes → consumption), solved every year in the eleven cases, framed and free, accounts balanced.
+- **History: about neutral, slightly worse.** Consumption freed alone 19.73 → 20.08 points of GDP, 3 of 11
+  improved (Czechia 1.35 → 1.14, Hungary 1.28 → 1.14, Spain); the US worst (1.99 → 2.31). The rule asked for a
+  lower sum and a majority: refused. All free: GDP 54.6 → 54.7, unemployment 27.9 → 27.8, **saving rate
+  33.0 → 31.2 with 9 of 11 improved** (reported, not deciding).
+- **Lever check: clearly better.** Income-tax cut of 1 point of GDP, France 2010, GDP at 1, 2 and 5 years:
+  +0.00 / +0.52 / +0.86 → **+0.27 / +0.63 / +0.88** (Mésange +0.41 / +0.83 / +0.81).
+- Reading: the eleven histories cannot tell the two behaviours apart (a difference of 0.35 on 19.7), while
+  the response to a lever can. Not adopted, since the rule was written before; the question put to Rodolphe
+  is whether the lever check should count in the rule for behaviours history does not discriminate.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
