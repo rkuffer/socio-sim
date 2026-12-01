@@ -27,7 +27,8 @@
     "interest",
     "interest_net",
     "cb_share",
-    "fin_share"
+    "fin_share",
+    "abroad_purchases"
   ],
   "params": {
     "debt_0": {
@@ -323,6 +324,13 @@
       "doc": "Ce que la dette coûte vraiment à l'État une fois que la banque centrale lui a rendu ses intérêts. C'est ce qui entre dans le déficit.",
       "unit": "Md€/an",
       "better": "lower"
+    },
+    "abroad_purchases": {
+      "expr": "foreign_share * (public_debt + deficit) - debt_abroad",
+      "status": "accounting",
+      "label": "Titres publics achetés par l'étranger",
+      "doc": "Ce que le reste du monde ajoute dans l'année à ses titres de dette publique : sa part du déficit, plus ce qu'il achète aux résidents (ou leur revend) quand sa part change.",
+      "unit": "Md€/an"
     }
   },
   "flows": [

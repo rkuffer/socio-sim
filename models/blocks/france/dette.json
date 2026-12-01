@@ -24,7 +24,8 @@
     "market_rate",
     "base_rate_0",
     "interest_home",
-    "interest"
+    "interest",
+    "abroad_purchases"
   ],
   "params": {
     "debt_0": {
@@ -203,6 +204,13 @@
       "doc": "La dette comparée à la richesse produite dans l'année. À 1,16, elle vaut 116 % du PIB.",
       "unit": "part du PIB",
       "better": "lower"
+    },
+    "abroad_purchases": {
+      "expr": "deficit * foreign_share",
+      "status": "accounting",
+      "label": "Titres publics achetés par l'étranger",
+      "doc": "Ce que le reste du monde ajoute dans l'année à ses titres de dette publique : sa part du déficit, plus ce qu'il achète aux résidents (ou leur revend) quand sa part change.",
+      "unit": "Md€/an"
     }
   },
   "flows": [

@@ -11,7 +11,7 @@
 // Règle d'entrée (quatrième règle, point 1) écrite avant le passage : les comptes bouclent dans les onze cas et sous
 // les trois scénarios, aucun témoin ne se réveille au-delà de ce qu'il montrait, pas de dégât massif (rien de pire
 // que +5 % sur le PIB tout libre). Le revenu des ménages et le taux d'épargne sont rapportés en plus.
-import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
 import { compileModel, type ModelSpec } from "../engine/src/engine.ts";
 import { loadModel } from "../engine/src/load.ts";
 
@@ -38,7 +38,8 @@ function measure(spec: ModelSpec, inv: string[]) {
           gap(free.series, "menages.consumption", "pib"), witness];
 }
 const loadBefore = (name: string) => {
-  const tmp = new URL(`../models/.before_${name}.json`, import.meta.url);
+  // Si le dossier de référence porte ses propres blocs (blocks/), le modèle est lu à côté d'eux ; sinon avec ceux du dépôt.
+  const tmp = existsSync(`${before}/blocks`) ? `${before}/.before_${name}.json` : new URL(`../models/.before_${name}.json`, import.meta.url);
   writeFileSync(tmp, readFileSync(`${before}/${name}_offre.json`, "utf8"));
   try { return loadModel(tmp); } finally { unlinkSync(tmp); }
 };

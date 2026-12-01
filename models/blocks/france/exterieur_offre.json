@@ -10,9 +10,6 @@
     "deficit": {
       "doc": "Déficit public"
     },
-    "foreign_share": {
-      "doc": "Part de la dette publique détenue à l'étranger"
-    },
     "inflation": {
       "doc": "Inflation"
     },
@@ -27,6 +24,9 @@
     },
     "capacity": {
       "doc": "Production maximale du pays"
+    },
+    "abroad_purchases": {
+      "doc": "Titres publics achetés par l'étranger dans l'année"
     }
   },
   "outputs": [
@@ -93,10 +93,10 @@
   "stocks": {
     "foreign_assets": {
       "init": "foreign_assets_0",
-      "delta": "exports - imports - interest_abroad + deficit * foreign_share",
+      "delta": "exports - imports - interest_abroad + abroad_purchases",
       "status": "accounting",
       "label": "Avoirs nets à l'étranger",
-      "doc": "Ce que les résidents possèdent à l'étranger, hors dette publique. Il bouge avec le solde des échanges, les intérêts versés aux étrangers, et la part du déficit que l'étranger finance.",
+      "doc": "Ce que les résidents possèdent à l'étranger, hors dette publique. Il bouge avec le solde des échanges, les intérêts versés aux étrangers, et les titres publics que l'étranger achète dans l'année (sa part du déficit, plus ce qu'il achète ou revend aux résidents quand sa part change).",
       "unit": "Md€",
       "holder": "households",
       "issuer": "world"

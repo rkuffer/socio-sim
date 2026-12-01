@@ -1659,6 +1659,28 @@ wiped out central-bank profits in 2023–2025), gains and losses on titles.
   cost-of-capital trial). `france.json` keeps the old block until it gets the supply blocks. Tests pass (the swapped
   blocks are now six), stress test 0 absurd.
 
+**Holders of the public debt, measured year by year: version 31 (demand-led back-tests 15/16, `france.json` 13)
+(2026-12-01, 16:15; Rodolphe added `data-api.ecb.europa.eu` to the allowed domains).** The ECB's API is now reachable
+from the shell: `curl "https://data-api.ecb.europa.eu/service/data/GFS/A.N.FR+DE+...W2+W1.S13..C.L.LE.GD.T._Z.XDC_R_GD._T.F.V.N._T?format=csvdata"`
+(one call, eight countries, 2003–2025, every holder sector). Kept as read in `data/collected/ecb_gfs_debt_holders.csv`;
+`data/collected/debt_holders.json` holds the shares per case, with sources: central bank (S121), financial sector
+(S12T other MFIs + S12P other financial institutions, insurers and funds included), non-financial residents (S1U),
+abroad (W1). United States from FRED (FDHBFRBN, FDHBFIN over FYGFDPUN, read with WebFetch on `fred.stlouisfed.org/data/<id>.txt`;
+the shell cannot reach FRED): federal shares applied to all public debt, and the split of the rest posited 85 / 15.
+Japan from Bank of Japan flow-of-funds points quoted by the Ministry of Finance (end 2019, 2024, 2025) and 2012
+posited, interpolated between: the weakest of the eleven, flagged in the file.
+- **The posited foreign shares were off**, now replaced by the measured start-year share in both families: France 2010
+  0.548 (posited 0.50), France 2005 0.515 (0.45), Germany 0.500 (0.40), Italy 0.384 (0.45), Sweden 0.297 (0.35), Spain
+  0.475 (0.45), Poland 0.421 (0.30), Czechia 0.269 (0.30), Hungary 0.461 (0.50), US 0.431 (0.25), Japan 0.08 (0.10).
+- Under `reel` (and `cadre`), the three shares follow the series year by year: the central bank's share rises from
+  1 to 3 % before 2015 to 18 to 24 % in 2020–2024 in the euro cases, Sweden peaks at 18 % then falls to 4 %; Czechia
+  stays at 0. So that the foreign share can move, `exterieur_offre` now reads `abroad_purchases` (the titles bought
+  by the rest of the world in the year, from the debt block) instead of `deficit × foreign_share`; `dette` gained the
+  same notion (identical numbers, hence `france.json` 13).
+- Dashboard against version 30: neutral (free GDP 31.21 → 31.21, unemployment +0.3 %, household income +0.4 %);
+  the gross interest bill is unchanged by construction. Lever check: +100 bp after 14 years, France 2010 `reel`,
+  +0.02 → −0.07 % of GDP (Mésange −3.06), distance 57.22 → 57.11. Tests pass, stress test 0 absurd.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

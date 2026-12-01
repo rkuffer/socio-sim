@@ -10,7 +10,7 @@ faute de source est rassemblé ci-dessous dans PAYS.
 
     python3 tools/build_backtest.py [allemagne] [2005]     (depuis la racine du dépôt)
 """
-import json, sys
+import json, os, sys
 
 # Ce qui distingue un pays : ses données, ce qui est posé faute de source, et quelques mots.
 # « posé » donne, par année de départ : indemnités de chômage (Md€), part de la dette publique
@@ -121,6 +121,10 @@ RATE = S("bond_yield_10y_pct")
 # ---------------------------------------------------------------- POSÉ, faute de source lue
 SAVING_RATE = S("household_saving_rate_pct")[START] / 100   # France : lu (Insee, tableau 2.104) ; Allemagne : posé
 BENEFITS, FOREIGN, NIIP = P_["posé"][START]
+# Détenteurs de la dette publique mesurés (2026-12-01) : la part détenue à l'étranger n'est plus posée quand la série
+# existe (BCE pour les huit pays européens, FRED pour les États-Unis, Banque du Japon par points pour le Japon).
+HOLD = json.load(open("data/collected/debt_holders.json"))["shares"].get(KEY) if os.environ.get("HOLDERS", "1") == "1" else None
+if HOLD: FOREIGN = HOLD["abroad"][str(START)]
 
 # ---------------------------------------------------------------- tendances 2010-2025 (déduites des séries)
 n = 2025 - START
@@ -216,7 +220,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 14 if KEY == "france" else 15,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
+  "version": 15 if KEY == "france" else 16,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -366,7 +370,7 @@ COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coû
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=30 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=31 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -391,10 +395,10 @@ HH_INT = 1 - FOREIGN   # part des intérêts de la dette qui entre dans le reven
 # direct, le secteur financier (compté avec les entreprises), la banque centrale (un secteur à part, qui rend ses
 # intérêts à l'État) et l'étranger. Parts posées pour l'essai, en attendant la série historique par détenteur.
 if os.environ.get("HOLDERS", "1") == "1":
-    CB0 = {"japon": 0.12, "etatsunis": 0.08}.get(KEY, 0.03)
+    CB0 = HOLD["cb"][str(START)] if HOLD else {"japon": 0.12, "etatsunis": 0.08}.get(KEY, 0.03)
     mods["dette"]["use"] = "blocks/france/dette_detenteurs"
     mods["dette"]["with"]["cb_share"] = CB0
-    mods["dette"]["with"]["fin_share"] = round(0.85 * (1 - FOREIGN - CB0), 4)
+    mods["dette"]["with"]["fin_share"] = HOLD["fin"][str(START)] if HOLD else round(0.85 * (1 - FOREIGN - CB0), 4)
     mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "interest": "dette.interest_net"}
     supply["sectors"] = {**supply["sectors"], "central_bank": "Banque centrale"}
     HH_INT = (1 - FOREIGN - CB0) - mods["dette"]["with"]["fin_share"] * (1 - 0.5)   # direct + moitié du secteur financier
@@ -444,7 +448,7 @@ if SPLIT: mods["entreprises"]["with"].update(
     business_investment=SEEN({y: INVEST[y] - HH[y] for y in HH}, "Déduit : l'investissement privé (ce qui reste du PIB) moins l'investissement des ménages. Il contient donc les variations de stocks et l'écart statistique."))
 mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
 mods["exterieur"]["use"] = "blocks/france/exterieur_offre"
-mods["exterieur"]["inputs"] = {**mods["exterieur"]["inputs"], "inflation": "activite.inflation", "capacity": "activite.capacity"}
+mods["exterieur"]["inputs"] = {**{k: v for k, v in mods["exterieur"]["inputs"].items() if k != "foreign_share"}, "inflation": "activite.inflation", "capacity": "activite.capacity", "abroad_purchases": "dette.abroad_purchases"}
 mods["exterieur"]["with"]["world_growth"] = r4(avg(X[START], X[2025]) - sum(pm.values()) / len(pm))
 wor_s = {y: (X[y + 1] / X[y] - 1 if y < 2025 else X[2025] / X[2024] - 1) - pm[y] for y in YEARS}
 supply["scenarios"] = {
@@ -471,6 +475,13 @@ supply["scenarios"]["reel"]["overrides"] = {"activite.trend_given": 1}
 # d'intérêts de 12 % du PIB simulée contre 1,2 % observée). Quand le taux est donné, la prime du modèle est éteinte.
 for sc in ("cadre", "reel"): supply["scenarios"][sc]["overrides"]["dette.risk_sensitivity"] = 0
 for e in supply["scenarios"]["reel"]["events"]: e["set"]["activite.inflation_trend"] = r4(TREND[e["at"]])
+# Sous « Conditions réelles », les parts des détenteurs suivent la série mesurée année par année : la part de fin
+# d'année y fixe la répartition du bilan de fin d'année y (le stock de l'année y + 1).
+if HOLD and os.environ.get("HOLDERS", "1") == "1":
+    for e in supply["scenarios"]["reel"]["events"]:
+        y = str(e["at"])
+        if y in HOLD["cb"]:
+            e["set"].update({"dette.foreign_share": HOLD["abroad"][y], "dette.cb_share": HOLD["cb"][y], "dette.fin_share": HOLD["fin"][y]})
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
 supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.main_doeuvre_manquante"]
 if SPLIT: supply["view"]["indicators"][1]["items"] = ["menages.consumption", "menages.saving_rate", "entreprises.business_investment", "entreprises.household_investment"]

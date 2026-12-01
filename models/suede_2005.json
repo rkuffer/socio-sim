@@ -1,6 +1,6 @@
 {
   "name": "suede_2005",
-  "version": 15,
+  "version": 16,
   "title": "Suède 2005–2025, à l'épreuve des faits",
   "description": "Le modèle Suède recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -343,7 +343,7 @@
           "min": 412.0,
           "max": 1320.0
         },
-        "retained_share": 0.18873,
+        "retained_share": 0.18968,
         "capital_ratio": {
           "value": 0.304,
           "min": -0.446,
@@ -382,27 +382,27 @@
         },
         "retained": {
           "observed": {
-            "2005": 552.4,
-            "2006": 586.9,
-            "2007": 565.8,
-            "2008": 551.8,
-            "2009": 501.6,
-            "2010": 553.2,
-            "2011": 591.8,
-            "2012": 520.7,
-            "2013": 523.7,
-            "2014": 552.7,
-            "2015": 647.2,
-            "2016": 570.0,
-            "2017": 591.5,
-            "2018": 602.2,
-            "2019": 664.7,
-            "2020": 839.6,
-            "2021": 789.7,
-            "2022": 772.2,
-            "2023": 855.9,
-            "2024": 895.2,
-            "2025": 982.7
+            "2005": 555.2,
+            "2006": 589.8,
+            "2007": 568.8,
+            "2008": 554.7,
+            "2009": 503.9,
+            "2010": 555.3,
+            "2011": 594.2,
+            "2012": 522.7,
+            "2013": 525.4,
+            "2014": 554.1,
+            "2015": 648.4,
+            "2016": 571.1,
+            "2017": 592.5,
+            "2018": 603.3,
+            "2019": 665.8,
+            "2020": 840.4,
+            "2021": 790.3,
+            "2022": 773.8,
+            "2023": 858.3,
+            "2024": 897.5,
+            "2025": 984.9
           },
           "observed_doc": "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés."
         }
@@ -572,7 +572,7 @@
           "from": 2006,
           "doc": "Le taux auquel l'État emprunte, hors prime de risque. Le scénario « Conditions réelles » donne le taux de chaque année ; source : Eurostat, moyenne annuelle."
         },
-        "foreign_share": 0.35,
+        "foreign_share": 0.2971,
         "debt_ratio": {
           "observed": {
             "2005": 0.491,
@@ -694,11 +694,11 @@
           "max": 1710.0
         },
         "foreign_assets_0": {
-          "value": -96.8,
+          "value": -172.8,
           "label": "Avoirs à l'étranger fin 2005",
           "doc": "Ordre de grandeur posé : une position extérieure totale de la Suède de -600 milliards.",
-          "min": -145.0,
-          "max": -48.4
+          "min": -259.0,
+          "max": -86.4
         },
         "world_growth": 0.0255,
         "import_share": 0.2797,
@@ -785,7 +785,7 @@
             "etat.transfer_share": 0.2062,
             "dette.base_rate": 0.0338,
             "exterieur.import_share": 0.2797,
-            "entreprises.retained_share": 0.18873
+            "entreprises.retained_share": 0.18968
           }
         },
         {
@@ -799,7 +799,7 @@
             "etat.transfer_share": 0.2019,
             "dette.base_rate": 0.037,
             "exterieur.import_share": 0.2894,
-            "entreprises.retained_share": 0.18825
+            "entreprises.retained_share": 0.18918
           }
         },
         {
@@ -813,7 +813,7 @@
             "etat.transfer_share": 0.1931,
             "dette.base_rate": 0.0417,
             "exterieur.import_share": 0.2949,
-            "entreprises.retained_share": 0.17083
+            "entreprises.retained_share": 0.17173
           }
         },
         {
@@ -827,7 +827,7 @@
             "etat.transfer_share": 0.19,
             "dette.base_rate": 0.0389,
             "exterieur.import_share": 0.3046,
-            "entreprises.retained_share": 0.16267
+            "entreprises.retained_share": 0.16352
           }
         },
         {
@@ -841,7 +841,7 @@
             "etat.transfer_share": 0.1874,
             "dette.base_rate": 0.0325,
             "exterieur.import_share": 0.278,
-            "entreprises.retained_share": 0.1509
+            "entreprises.retained_share": 0.1516
           }
         },
         {
@@ -855,7 +855,7 @@
             "etat.transfer_share": 0.1874,
             "dette.base_rate": 0.0289,
             "exterieur.import_share": 0.2868,
-            "entreprises.retained_share": 0.15577
+            "entreprises.retained_share": 0.15635
           }
         },
         {
@@ -869,7 +869,7 @@
             "etat.transfer_share": 0.1845,
             "dette.base_rate": 0.0261,
             "exterieur.import_share": 0.2907,
-            "entreprises.retained_share": 0.15974
+            "entreprises.retained_share": 0.1604
           }
         },
         {
@@ -883,7 +883,7 @@
             "etat.transfer_share": 0.185,
             "dette.base_rate": 0.0159,
             "exterieur.import_share": 0.2881,
-            "entreprises.retained_share": 0.13981
+            "entreprises.retained_share": 0.14034
           }
         },
         {
@@ -897,7 +897,7 @@
             "etat.transfer_share": 0.1906,
             "dette.base_rate": 0.0212,
             "exterieur.import_share": 0.2801,
-            "entreprises.retained_share": 0.13764
+            "entreprises.retained_share": 0.13809
           }
         },
         {
@@ -911,7 +911,7 @@
             "etat.transfer_share": 0.187,
             "dette.base_rate": 0.0172,
             "exterieur.import_share": 0.2876,
-            "entreprises.retained_share": 0.13945
+            "entreprises.retained_share": 0.1398
           }
         },
         {
@@ -925,7 +925,7 @@
             "etat.transfer_share": 0.1865,
             "dette.base_rate": 0.0072,
             "exterieur.import_share": 0.2881,
-            "entreprises.retained_share": 0.15297
+            "entreprises.retained_share": 0.15326
           }
         },
         {
@@ -939,7 +939,7 @@
             "etat.transfer_share": 0.1817,
             "dette.base_rate": 0.0054,
             "exterieur.import_share": 0.2883,
-            "entreprises.retained_share": 0.12976
+            "entreprises.retained_share": 0.13
           }
         },
         {
@@ -953,7 +953,7 @@
             "etat.transfer_share": 0.1776,
             "dette.base_rate": 0.0065,
             "exterieur.import_share": 0.2965,
-            "entreprises.retained_share": 0.12929
+            "entreprises.retained_share": 0.12951
           }
         },
         {
@@ -967,7 +967,7 @@
             "etat.transfer_share": 0.1808,
             "dette.base_rate": 0.0065,
             "exterieur.import_share": 0.3078,
-            "entreprises.retained_share": 0.12604
+            "entreprises.retained_share": 0.12628
           }
         },
         {
@@ -981,7 +981,7 @@
             "etat.transfer_share": 0.1761,
             "dette.base_rate": 0.0004,
             "exterieur.import_share": 0.3078,
-            "entreprises.retained_share": 0.13238
+            "entreprises.retained_share": 0.13259
           }
         },
         {
@@ -997,7 +997,7 @@
             "menages.consumption_restraint": 0.008,
             "activite.idle_share": 0.0249,
             "exterieur.import_share": 0.2867,
-            "entreprises.retained_share": 0.1675
+            "entreprises.retained_share": 0.16764
           }
         },
         {
@@ -1013,7 +1013,7 @@
             "menages.consumption_restraint": 0.0075,
             "activite.idle_share": 0.0062,
             "exterieur.import_share": 0.3037,
-            "entreprises.retained_share": 0.14576
+            "entreprises.retained_share": 0.14588
           }
         },
         {
@@ -1029,7 +1029,7 @@
             "menages.consumption_restraint": 0,
             "activite.idle_share": 0,
             "exterieur.import_share": 0.3455,
-            "entreprises.retained_share": 0.13276
+            "entreprises.retained_share": 0.13303
           }
         },
         {
@@ -1043,7 +1043,7 @@
             "etat.transfer_share": 0.1599,
             "dette.base_rate": 0.0251,
             "exterieur.import_share": 0.3439,
-            "entreprises.retained_share": 0.13932
+            "entreprises.retained_share": 0.13972
           }
         },
         {
@@ -1057,7 +1057,7 @@
             "etat.transfer_share": 0.1615,
             "dette.base_rate": 0.022,
             "exterieur.import_share": 0.3362,
-            "entreprises.retained_share": 0.13894
+            "entreprises.retained_share": 0.1393
           }
         },
         {
@@ -1071,7 +1071,7 @@
             "etat.transfer_share": 0.1522,
             "dette.base_rate": 0.0245,
             "exterieur.import_share": 0.3343,
-            "entreprises.retained_share": 0.14776
+            "entreprises.retained_share": 0.14809
           }
         }
       ]
