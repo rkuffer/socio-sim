@@ -1538,6 +1538,31 @@ restraint applies after, so it does not enter the habit. One variant, return 0.5
   income is itself 1.5 to 9 points of GDP off, see "Household income too high", and the stock damps its
   errors). The upstream fix is household income, not the consumption function.
 
+**Share of the surplus reaching households, given from the household accounts: adopted, version 26 (2026-12-01,
+14:00; Rodolphe: « ok, on fait quoi du coup ? » after the two consumption trials pointed upstream).** Structure
+(level 2), entered under point 1 of the fourth rule. Under `reel` (and `cadre`, which copies its events),
+`entreprises.distributed_share` follows each year the movement measured in the household accounts, starting from
+the share deduced from the first year: share(y) = share(start) × m(y) / m(start), m = (households' B2A3G + D4
+received − D4 paid) / (the economy's gross surplus from `income_split`). Data: `data/collected/household_primary.json`
+(Eurostat `nasa_10_nf_tr`, S14_S15, CP_MNAC; B2A3G is filed under direct=PAID). Japan and the United States not
+collected (the OECD call needed an approval that went unanswered): they keep the start-year share. `DISTRIBUTED=0`
+gives the old assembly. Nothing fitted.
+- Checked before building: mean gap to the share the framed run would have required, constant → measured, France
+  2010 0.024 → 0.005, France 2005 0.014 → 0.008, Germany 0.020 → 0.012, Italy 0.074 → 0.018, Sweden 0.100 → 0.010,
+  Spain 0.075 → 0.014, Poland 0.094 → 0.016; slightly worse in Czechia (0.028 → 0.033) and Hungary (0.038 →
+  0.051), where the drift still has the right sign. The level differs (about 0.06 lower in France: interest on
+  public debt is a separate flow in the model, and the deduced income carries other gaps); only the movement is used.
+- Dashboard, eleven free runs (`tools/distributed_share_trial.ts`): household income 40.9 → 25.8 points of GDP
+  (−37 %, 7/11 better; Italy 5.2 → 1.4, Poland 10.5 → 3.5, Spain 6.3 → 2.9); GDP 47.0 → 42.3 % (−10 %, 8/11);
+  consumption 36.6 → 29.2 (−20 %, 8/11); saving rate 31.8 → 29.2 (8/11); unemployment 25.9 → 27.3 (+5 %, 4/11;
+  Poland 3.5 → 5.3, Sweden 2.1 → 3.2). Lever distance unchanged (57.25 → 57.31). Accounts balance; stress test
+  132,105 simulations, 0 absurd.
+- Costs, recorded as errors revealed: **Sweden worse everywhere** (household income 1.1 → 4.6, GDP 5.3 → 7.6 %): its
+  measured property income rises steeply (D4 received 118 → 590 bn kr), and the constant share had been offsetting
+  another error. Witnesses: Hungary's demand over the ceiling 3.4 → 4.4 % of demand, Sweden 0 → 0.5 %; Germany's and
+  Poland's fall (0.6 → 0, 1.5 → 0.5 %). Guards restated: France 2005 from 2009 +0.6 to +5.1 %, Germany unemployment
+  within 3 points, Italy 2010–2019 GDP 2.9 → 1.4 %, Spain 6.5 to 8.2 % too high in 2010–2013 then −3.8 % in 2018.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

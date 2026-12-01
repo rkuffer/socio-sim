@@ -581,7 +581,8 @@ test("second case: from 2005, with settings fitted on the 2010 case and left unt
   const supply = gaps("france_2005_offre.json");
   assert.ok(supply.every((g) => Math.abs(g) < 0.07), `largest gap ${Math.max(...supply.map(Math.abs))}`);
   // Logement séparé (version 25) : l'écart après 2009 se resserre, de 1,2 à 4,9 % (au plus bas en 2022).
-  assert.ok(supply.slice(4).every((g) => g > 0.011), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
+  // Part distribuée donnée par les comptes des ménages (version 26) : de 0,6 à 5,1 % trop haut après 2009 (au plus bas en 2022).
+  assert.ok(supply.slice(4).every((g) => g > 0.005), `gaps from 2009 ${supply.slice(4).map((g) => (100 * g).toFixed(1))}`);
   assert.ok(supply[2]! < 0 && supply[2]! > -0.02);
   // The demand-led blocks drift from the start and end 12 % too high.
   const demand = gaps("france_2005.json");
@@ -611,14 +612,17 @@ test("another country: Germany from 2005, same blocks, settings fitted on France
   assert.ok(supply.gdp.every((g) => Math.abs(g) < 0.095), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
   // Revenu de l'année (version 24) : 2011 n'est plus que 0,9 % trop haut.
   // Logement séparé (version 25) : 2011 n'est plus que 0,3 % trop haut ; au plus 8 % en 2020.
-  assert.ok(supply.gdp.slice(4).every((g) => g > 0.002), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
+  // Part distribuée mesurée (version 26) : 2011 à +0,1 %, au plus 7 % en 2020.
+  assert.ok(supply.gdp.slice(4).every((g) => g > 0), `GDP gaps ${supply.gdp.map((g) => (100 * g).toFixed(1))}`);
   // Unemployment stays within 2.5 points every year (it used to stay 4 to 5 points too high until 2013;
   // 2.1 before investment followed the cost of money, which slows the recovery of 2008-2010)...
   // (2,5 points au plus en 2023 depuis le logement séparé, version 25.)
-  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.026), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
+  // (3,0 points au plus en 2023 depuis la part distribuée mesurée, version 26.)
+  assert.ok(supply.unemployment.every((g) => Math.abs(g) < 0.031), `unemployment gaps ${supply.unemployment.map((g) => (100 * g).toFixed(1))}`);
   // ...within 1 point from 2015 to 2021, then about 2 points too high from 2023 (2026-11-30: with prices on their
   // trend the 2022 shock costs more jobs in the model than it did). The fall of 2007-2014 is followed too slowly.
-  assert.ok(supply.unemployment.slice(10, 17).every((g) => Math.abs(g) < 0.011));
+  // (1,4 point au plus sur 2015-2021 depuis la version 26 ; 1 avant.)
+  assert.ok(supply.unemployment.slice(10, 17).every((g) => Math.abs(g) < 0.015));
   assert.ok(supply.unemployment[3]! > 0.015 && supply.unemployment[8]! > 0.015);
   // The demand-led blocks end 12 % too high, as they do for France.
   assert.ok(run("allemagne_2005.json").gdp[20]! > 0.10);
@@ -827,8 +831,9 @@ test("Italy, the fourth case, run with nothing retouched: the adopted formulas d
   const reel = spec.scenarios!.reel!;
   const free = compiled.run({ steps, overrides: reel.overrides, events: reel.events });
   const gap = mean(years(2010, 2019).map((y) => Math.abs(free.series["activite.output"]![y - 2005]! / gdp[y]! - 1)));
-  // Logement séparé (version 25) : 2,9 %.
-  assert.ok(gap > 0.02 && gap < 0.05, String(gap));
+  // Logement séparé (version 25) : 2,9 %. Part distribuée mesurée (version 26) : 1,4 % — la part qui revient aux
+  // ménages est passée de 0,77 à 0,62 en Italie, et le modèle la tenait constante.
+  assert.ok(gap > 0.01 && gap < 0.03, String(gap));
   // L'investissement libéré seul : la part investie italienne ne revient pas à sa valeur habituelle après 2011.
   const cadre = spec.scenarios!.cadre!;
   const alone = compiled.run({ steps, events: cadre.events, given: cadre.given!.filter((id) => !INVESTMENT.includes(id)) });
@@ -881,8 +886,9 @@ test("Spain, the sixth case, nothing retouched: the model prolongs the boom of 2
   // 16 % en 2010-2013 à 2 % en 2018-2019 (le croisement annoncé le matin venait de transferts faux).
   // Logement séparé (version 25) : l'investissement des ménages, qui s'effondre en vrai, est ramené vers 6 % du PIB ;
   // le PIB reste 11 à 13 % trop haut en 2010-2013, puis rejoint l'observé (−0,2 % en 2018).
-  assert.ok(Math.min(...gaps) > -0.01, String(Math.min(...gaps)));
-  assert.ok(gaps[3]! > 0.11, String(gaps[3]));
+  // Part distribuée mesurée (version 26) : 6,5 à 8,2 % trop haut en 2010-2013, puis sous l'observé (−3,8 % en 2018).
+  assert.ok(Math.min(...gaps) > -0.05, String(Math.min(...gaps)));
+  assert.ok(gaps[3]! > 0.06, String(gaps[3]));
 });
 
 test("investment follows the cost of money: adopted on direction (stand-alone error, six cases) and on a case never looked at", () => {
@@ -992,8 +998,8 @@ test("ce que le clamp du chômage cache est mesuré à côté de lui", () => {
     allemagne_2005: { manque: 0.098, butee: null },
     pologne_2005: { manque: 0.196, butee: null },
     france_2010_offre: { manque: 0, butee: 0 },
-    allemagne_2005_offre: { manque: 0, butee: 0.006 },   // 0,036 avant la tendance des prix donnée, 0,030 avant le partage
-    pologne_2005_offre: { manque: 0, butee: 0.015 },     // 0,041 avant, 0,036 avant le partage
+    allemagne_2005_offre: { manque: 0, butee: 0 },       // 0,006 avant la part distribuée mesurée, 0,036 avant la tendance des prix donnée
+    pologne_2005_offre: { manque: 0, butee: 0.005 },     // 0,015 avant la part distribuée mesurée, 0,041 avant la tendance des prix
   };
   for (const [file, { manque, butee }] of Object.entries(attendu)) {
     const spec = loadModel(new URL(`models/${file}.json`, root));
