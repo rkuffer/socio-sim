@@ -1619,6 +1619,20 @@ inflation (smoothed over two years) + wear and premium. One variant, values posi
   a third is spent — while most of it goes to banks, insurers and the central bank. That is structure, measurable
   (households' interest received, D41, in the sector accounts), and the next thing to check.
 
+**Observed yields already price the risk: the model's premium switched off when the rate is given, version 29
+(demand-led back-tests 14/15) (2026-12-01, 15:00).** Found while checking, before banking stage 1, whether measured
+household property income double-counts the model's `interest_home` (answer: barely — the two do not move together;
+in 2023 the measured D4 rises while the model's interest, repricing slowly, stays flat). The bigger double count was
+elsewhere: under `reel` the base rate is the observed 10-year yield, which already contains whatever premium markets
+asked, and `dette.risk_premium` was added on top. Japan: +1.1 to +4.7 points every year, interest bill 12.8 % of GDP
+simulated in 2024 against 1.2 % observed, 90 % of it paid to households; Italy +1.4 points at most, France +0.5.
+Structural correction (rule point 1): `dette.risk_sensitivity` 0 in `cadre`, `reel` (and `reel_commerce`); the premium
+stays for projections. Japan's interest bill now lands on the observed one (1.4 against 1.4 % of GDP in 2021), its
+consumption gap falls 3.2 → 1.4 points of GDP and the saving rate 2.4 → 1.0; **its GDP gap rises 2.5 → 5.0 % and
+unemployment 1.5 → 3.3 points**: the phantom interest income was holding up Japanese demand (GDP now 5 to 8 % too low
+after 2017), an error revealed. The other ten cases are unchanged to a few hundredths. Lever distance 57.97, unchanged.
+Tests pass, stress test 0 absurd.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

@@ -1,6 +1,6 @@
 {
   "name": "etatsunis_2005_offre",
-  "version": 28,
+  "version": 29,
   "title": "États-Unis 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -974,7 +974,9 @@
   "scenarios": {
     "cadre": {
       "label": "Cadré par les faits",
-      "overrides": {},
+      "overrides": {
+        "dette.risk_sensitivity": 0
+      },
       "given": [
         "menages.consumption",
         "activite.employment",
@@ -1434,7 +1436,8 @@
     "reel": {
       "label": "Conditions réelles",
       "overrides": {
-        "activite.trend_given": 1
+        "activite.trend_given": 1,
+        "dette.risk_sensitivity": 0
       },
       "events": [
         {

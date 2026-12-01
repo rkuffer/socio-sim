@@ -1,6 +1,6 @@
 {
   "name": "france_2005",
-  "version": 13,
+  "version": 14,
   "title": "France 2005–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2005 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -736,7 +736,9 @@
   "scenarios": {
     "cadre": {
       "label": "Cadré par les faits",
-      "overrides": {},
+      "overrides": {
+        "dette.risk_sensitivity": 0
+      },
       "given": [
         "menages.consumption",
         "entreprises.investment",
@@ -1047,7 +1049,9 @@
     },
     "reel": {
       "label": "Conditions réelles",
-      "overrides": {},
+      "overrides": {
+        "dette.risk_sensitivity": 0
+      },
       "events": [
         {
           "at": 2005,
@@ -1311,7 +1315,9 @@
     },
     "reel_commerce": {
       "label": "Conditions réelles, part importée comprise",
-      "overrides": {},
+      "overrides": {
+        "dette.risk_sensitivity": 0
+      },
       "events": [
         {
           "at": 2005,

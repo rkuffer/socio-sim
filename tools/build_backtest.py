@@ -216,7 +216,7 @@ P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
 base = json.load(open("models/france.json"))
 model = {
   "name": f"{KEY}_{START}",
-  "version": 13 if KEY == "france" else 14,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
+  "version": 14 if KEY == "france" else 15,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
   "title": "France 2010–2025, à l'épreuve des faits",
   "description": "Le modèle France recalé sur les comptes de 2010 et comparé à ce qui s'est réellement passé jusqu'en 2025.",
   "time_unit": "an",
@@ -349,6 +349,7 @@ def dated(node):
 if KEY != "france":
     model["view"]["wording"] = P_["tournures"]
     model["view"]["money_unit"] = P_["tournures"].get("Md€", "Md€")
+for sc in ("cadre", "reel", "reel_commerce"): model["scenarios"][sc]["overrides"]["dette.risk_sensitivity"] = 0  # voir plus bas, « taux tout compris »
 open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(rebound(model)), ensure_ascii=False, indent=2) + "\n")
 
 # ---------------------------------------------------------------- variante : le côté offre
@@ -365,7 +366,7 @@ COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coû
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=28 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=29 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -453,6 +454,10 @@ def window(y): return [x for x in range(y - 2, y + 3) if x in YEARS]
 mean_ = lambda xs: sum(xs) / len(xs)
 TREND = {y: (mean_([infl[x] for x in window(y)]) - W_IMP * mean_([imp_term[x] for x in window(y)])) / (1 - W_IMP) for y in YEARS}
 supply["scenarios"]["reel"]["overrides"] = {"activite.trend_given": 1}
+# Taux observé = taux tout compris (2026-12-01) : le taux à dix ans observé contient déjà la prime que les marchés
+# demandaient. Lui ajouter la prime du modèle la comptait deux fois (Japon : 1 à 4,7 points de trop, une charge
+# d'intérêts de 12 % du PIB simulée contre 1,2 % observée). Quand le taux est donné, la prime du modèle est éteinte.
+for sc in ("cadre", "reel"): supply["scenarios"][sc]["overrides"]["dette.risk_sensitivity"] = 0
 for e in supply["scenarios"]["reel"]["events"]: e["set"]["activite.inflation_trend"] = r4(TREND[e["at"]])
 supply["view"]["pinned"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "exterieur.imports", "etat.deficit_ratio"]
 supply["view"]["indicators"][0]["items"] = ["activite.output", "activite.unemployment_rate", "activite.inflation", "activite.main_doeuvre_manquante"]
