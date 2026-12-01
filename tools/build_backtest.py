@@ -361,6 +361,7 @@ import copy, os
 SPLIT = os.environ.get("SPLIT", "1") == "1"   # adopté le 2026-12-01 (variante B) ; SPLIT=0 pour l'ancien assemblage
 NOWEALTH = os.environ.get("NOWEALTH", "0") == "1"   # essai : consommation sans terme de patrimoine
 ECM = os.environ.get("ECM", "0") == "1"   # essai : consommation à correction d'erreur
+COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coût du capital
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
@@ -566,6 +567,11 @@ if SPLIT:
     mods["menages"].setdefault("with", {})["consumption_income"] = r4(c_y - c_w * H0 / YD)
 # Essai du 1er décembre : la consommation sans terme de patrimoine (NOWEALTH=1). La part du revenu consommée est
 # recalée pour que la première année ne bouge pas.
+# Essai du 1er décembre (14 h 40) : la part investie visée suit le coût réel du capital (Mésange) au lieu de l'écart
+# entre taux et croissance (COST=1). La hausse des prix ressentie part de celle attendue au départ.
+if COST:
+    mods["entreprises"]["use"] = "blocks/france/entreprises_cout_capital"
+    mods["entreprises"]["with"]["felt_inflation_0"] = BEFORE["expected_inflation"]
 # Essai du 1er décembre (après-midi) : la consommation revient vers la formule habituelle au lieu de la suivre
 # (ECM=1). La part dépensée l'an dernier sert d'habitude ; elle part de la part observée la première année.
 if ECM:

@@ -1598,6 +1598,27 @@ first year (consumed share, wealth weight), the current-income weight just taken
   132,105 simulations, 0 absurd. Guards restated (France 2005 from 2009 −0.1 to +4.9 %, Germany GDP from 2009 within
   −0.9 / +4.5 % and unemployment within 3.3 points, Sweden mean GDP 4.8 %, Poland's demand over the ceiling 0.1 %).
 
+**Business investment on the real cost of capital, after Mésange: refused (2026-12-01, 14:40; Rodolphe: « next »).**
+Block `entreprises_cout_capital` (used by no model; `COST=1 build_backtest.py`, `tools/cost_of_capital_trial.ts`):
+target share = 12 % × ((reference real rate + wear and premium) / cost)^elasticity, cost = market rate − felt
+inflation (smoothed over two years) + wear and premium. One variant, values posited before the run: elasticity
+0.44 (Mésange), wear and premium 0.10, reference real rate 0.02; household investment unchanged.
+- **Levers: clearly better.** +100 bp, France 2010 `reel`, GDP at 1 / 2 / 5 years / 14 years: −0.05 / −0.10 /
+  −0.08 / +0.21 → **−0.19 / −0.32 / −0.42 / −0.30** (Mésange −0.17 / −0.60 / −1.00 / −3.06): the long-run sign
+  comes back and the first year lands on the reference. Lever distance 57.95 → 55.04 (−5 %).
+- **History: far beyond the tolerance.** Free GDP 28.3 → 32.0 % (+13 %, 4 of 11 better; Germany 1.5 → 2.6, France
+  2010 1.1 → 1.6, Sweden 5.0 → 6.1, US 3.9 → 4.5); household income +10 %, consumption +5 %; unemployment +1 %;
+  witnesses up a little (all under 1 % of demand). Condition 2 missed by much, not by a little: refused.
+- Why, computed with observed inputs rather than simulated: real rates fell by about 3 points over the period
+  (France: 10-year rate 3.1 → 0.1 % for inflation near 1 %), so the cost falls from 0.12 to 0.09 and the formula
+  wants an investment share about 13 % higher (12 → 13.6 % of GDP). The eleven histories show no such rise. Second
+  verdict of the day, by another road, that history over 2005–2025 does not support a strong rate effect on
+  investment; the reference model is estimated on older French data with a premium and tax terms we lack.
+- What this leaves: the rate lever's wrong long-run sign does not come from investment alone. Its other half is
+  that all interest on public debt held at home is paid into household disposable income (`interest_home`), where
+  a third is spent — while most of it goes to banks, insurers and the central bank. That is structure, measurable
+  (households' interest received, D41, in the sector accounts), and the next thing to check.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
