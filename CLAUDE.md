@@ -1701,6 +1701,22 @@ balance and witnesses hold, history within 5 %, supply shocks closer to Mésange
   56.07. Public spending +1 pt still never fades in the long run (+1.31 % after 14 years against +0.16): that needs
   prices and wages that react, not a budget rule. Tests pass, stress test 0 absurd (817 flags against 780).
 
+**Bank credit to households, measured before any design: the data do not license it (2026-12-03, 09:30; Rodolphe:
+« ok » to measuring first).** `tools/credit_measure.ts`: credit impulse (Biggs, Mayer and Pick 2010: the change in new
+household credit over GDP, from the OECD loans in `household_balance.json`) and the credit flow itself, against the
+own errors of consumption and household investment in the framed scenario (formula with observed inputs minus
+observed, points of GDP), 202 case-years. If the model lacked a credit channel, its error should be positive when the
+impulse is negative. Correlation with the summed error: impulse +0.04, flow +0.13 — nil, and of the wrong sign; per
+case from −0.13 to +0.37, the US +0.28 and Spain +0.37 (the two 2008 failures, wrong sign). The worst impulses (US 2008
+−6.6 points of GDP, Spain 2008 −5.6, Hungary 2009 −8.0) come with own errors of +1.2, −1.9 and +3.2. A common slope
+cuts the mean absolute error 2.74 → 2.22 in sample, almost all of it the intercept, not the credit term.
+- Where the 2008 gap of the free runs comes from, by freeing one given notion at a time (mean GDP gap 2009–2013):
+  US framed 0.0, consumption freed alone +3.1 %, business investment +2.0, household investment +1.0, inflation +0.4,
+  all free +8.3; Spain 2.2 / 1.6 / 1.0 / 1.4, all free 4.8. No single culprit: several formulas err a little in the
+  same direction and the demand–income loop compounds them, which a one-year own error does not show.
+- Nothing built. Stage 2 as a behaviour (credit driving spending) is not supported by these eleven cases; the
+  household debt stock as structure (its interest burden) is already in the measured distributed share.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
