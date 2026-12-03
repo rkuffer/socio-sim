@@ -370,7 +370,7 @@ COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coû
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=31 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=32 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -575,6 +575,10 @@ if PARTAGE:
             if "etat.transfer_share" in e["set"]:
                 e["set"]["etat.transfer_share"] = r4(e["set"]["etat.transfer_share"] - spl("subsidy_share", y) * GDP[y] / pot[y])
     mods["etat"]["with"]["transfer_share"] = {"value": r4(transfer_share[START] - sub0 * Y / pot[START]), "from": START + 1}
+    # Base budgétaire (2026-12-03) : les dépenses et les transferts sont des parts d'une base qui part de la production
+    # possible de départ et croît de la croissance nominale attendue, au lieu de la production possible de l'année.
+    mods["etat"]["with"]["budget_base_0"] = round(pot[START], 1)
+    mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "growth_expectation": "activite.growth_expectation"}
     # Le revenu des ménages n'est pas « donnable » : c'est les salaires plus l'excédent distribué, et le donner
     # ferait recevoir aux ménages autre chose que ce que les entreprises versent — les comptes s'en aperçoivent.
     # Ses points observés restent affichés : c'est un contrôle libre de plus.

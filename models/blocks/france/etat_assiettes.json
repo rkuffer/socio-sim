@@ -33,6 +33,9 @@
     },
     "net_production_taxes": {
       "doc": "Impôts sur la production, nets des subventions"
+    },
+    "growth_expectation": {
+      "doc": "Croissance nominale attendue de l'économie"
     }
   },
   "outputs": [
@@ -51,7 +54,7 @@
       "value": 0.2824,
       "status": "policy",
       "label": "Dépenses publiques de fonctionnement et d'investissement",
-      "doc": "Ce que les administrations dépensent pour fonctionner et investir : salaires des agents, achats, équipements. Exprimé en part du PIB potentiel, soit environ 28 %. C'est le premier levier budgétaire. Il s'applique à partir de 2026.",
+      "doc": "Ce que les administrations dépensent pour fonctionner et investir : salaires des agents, achats, équipements. Exprimé en part de la base budgétaire (la production possible de l'année précédente, revalorisée de la croissance attendue), soit environ 28 %. C'est le premier levier budgétaire. Il s'applique à partir de 2026.",
       "unit": "part du PIB potentiel",
       "min": 0.2,
       "max": 0.36,
@@ -61,7 +64,7 @@
       "value": 0.2547,
       "status": "policy",
       "label": "Prestations et transferts",
-      "doc": "Ce que les administrations reversent aux ménages : retraites, remboursements de santé, allocations, hors indemnités de chômage. Exprimé en part du PIB potentiel, soit environ 25 %. C'est le deuxième levier. Il s'applique à partir de 2026.",
+      "doc": "Ce que les administrations reversent aux ménages : retraites, remboursements de santé, allocations, hors indemnités de chômage. Exprimé en part de la base budgétaire (la production possible de l'année précédente, revalorisée de la croissance attendue), soit environ 25 %. C'est le deuxième levier. Il s'applique à partir de 2026.",
       "unit": "part du PIB potentiel",
       "min": 0.15,
       "max": 0.35,
@@ -120,6 +123,13 @@
       "unit": "part du PIB",
       "label": "Subventions aux producteurs",
       "doc": "Ce que l'État verse aux producteurs pour abaisser leurs coûts ou leurs prix. Mesuré comme l'écart entre les impôts sur la production qu'il encaisse et les impôts nets qui entrent dans le partage du PIB."
+    },
+    "budget_base_0": {
+      "value": 2800,
+      "status": "calibrated",
+      "label": "Base budgétaire de départ",
+      "doc": "La production possible de l'année de départ, sur laquelle les budgets sont calculés.",
+      "unit": "Md€"
     }
   },
   "stocks": {
@@ -130,11 +140,19 @@
       "doc": "Ce que coûte un chômeur en indemnités dans l'année, en milliers d'euros. Elle part de sa valeur de départ et suit ensuite les salaires : gains de productivité et hausse des prix.",
       "init": "benefit_0",
       "delta": "benefit_rate * (productivity_growth + inflation)"
+    },
+    "budget_base": {
+      "init": "budget_base_0",
+      "delta": "potential * (1 + growth_expectation) - budget_base",
+      "status": "hypothesis",
+      "label": "Base budgétaire",
+      "doc": "Ce sur quoi l'État calcule ses budgets : la production possible de l'année précédente, revalorisée de la croissance nominale attendue. Un budget est voté d'avance ; une hausse imprévue de la population active ou de la productivité n'entre dans les dépenses que l'année suivante. Avant le 3 décembre 2026, les dépenses étaient une part de la production possible de l'année même : un choc d'offre se dépensait tout de suite et agissait comme une relance.",
+      "unit": "Md€"
     }
   },
   "vars": {
     "public_spending": {
-      "expr": "spending_share * potential",
+      "expr": "spending_share * budget_base",
       "status": "policy",
       "label": "Dépenses publiques de fonctionnement et d'investissement",
       "doc": "Ce que les administrations dépensent dans l'année pour fonctionner et investir. Réglé sur le PIB potentiel, donc insensible aux à-coups de l'activité.",
@@ -148,7 +166,7 @@
       "unit": "Md€/an"
     },
     "transfers": {
-      "expr": "transfer_share * potential + benefits",
+      "expr": "transfer_share * budget_base + benefits",
       "status": "policy",
       "label": "Prestations versées aux ménages",
       "doc": "Retraites, santé, allocations et indemnités de chômage.",

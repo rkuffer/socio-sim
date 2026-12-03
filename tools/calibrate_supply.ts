@@ -86,18 +86,19 @@ const YEARS = Array.from({ length: STEPS }, (_, k) => START + k);
 const FITTED = { activite: ["price_tension", "inflation_memory"], exterieur: ["import_price_sensitivity", "export_price_sensitivity"] } as const;
 type Settings = { price_tension: number; inflation_memory: number; import_price_sensitivity: number; export_price_sensitivity: number; employment_speed?: number; productivity_drift?: number; import_price_lag?: number };
 
-function simulate(s: Settings) {
+function simulate(s: Settings, sc: "reel" | "cadre" = "reel") {
   const spec = structuredClone(raw);
   Object.assign(spec.modules!.activite!.with!, { price_tension: s.price_tension, inflation_memory: s.inflation_memory });
   if (s.import_price_lag !== undefined) Object.assign(spec.modules!.activite!.with!, { import_price_lag: s.import_price_lag });
   if (s.employment_speed !== undefined) Object.assign(spec.modules!.activite!.with!, { employment_speed: s.employment_speed, productivity_drift: s.productivity_drift });
   Object.assign(spec.modules!.exterieur!.with!, { import_price_sensitivity: s.import_price_sensitivity, export_price_sensitivity: s.export_price_sensitivity });
   const model = compileModel(flatten(spec, library));
-  const events: EventSpec[] = structuredClone(spec.scenarios!.reel!.events!);
+  const events: EventSpec[] = structuredClone(spec.scenarios![sc]!.events!);
+  const given = sc === "cadre" ? spec.scenarios!.cadre!.given : undefined;
   // Les réglages du scénario comptent aussi (2026-11-30) : « Conditions réelles » donne la tendance des prix par un
   // réglage ; sans lui, les parts budgétaires étaient ajustées sur un potentiel qui n'est pas celui du scénario.
-  const overrides = spec.scenarios!.reel!.overrides ?? {};
-  let series = model.run({ steps: STEPS, overrides, events }).series;
+  const overrides = spec.scenarios![sc]!.overrides ?? {};
+  let series = model.run({ steps: STEPS, overrides, events, given }).series;
   const shares: Record<string, Record<string, number>> = {};
   for (let pass = 0; pass < 4; pass++) {
     for (const e of events) {
@@ -105,11 +106,12 @@ function simulate(s: Settings) {
       const spending = obs("government_consumption_bn", y) + obs("public_investment_bn", y);
       const transfers = obs("public_spending_bn", y) - spending - obs("interest_payments_bn", y);
       const benefits = series["etat.benefit_rate"]![k]! * series["activite.labor_force"]![k]! * obs("unemployment_rate_pct", y) / 100;
-      const potential = series["activite.potential"]![k]!;
+      // Les parts sont des parts de la base budgétaire quand le modèle en a une (2026-12-03), sinon du potentiel.
+      const potential = (series["etat.budget_base"] ?? series["activite.potential"])![k]!;
       shares[String(y)] = { "etat.spending_share": +(spending / potential).toFixed(5), "etat.transfer_share": +((transfers - benefits) / potential).toFixed(5) };
       Object.assign(e.set, shares[String(y)]);
     }
-    series = model.run({ steps: STEPS, overrides, events }).series;
+    series = model.run({ steps: STEPS, overrides, events, given }).series;
   }
   return { series, shares };
 }
@@ -204,6 +206,12 @@ if (process.argv.includes("--write")) {
   if (!keep) raw.calibrated = lag ? { ...FITTED, activite: [...FITTED.activite, "import_price_lag"] } : FITTED;
   raw.budget_shares = shares;
   for (const e of raw.scenarios!.reel!.events!) Object.assign(e.set, shares[String(e.at)]);
+  // Le scénario cadré a sa propre base budgétaire (2026-12-03) : ses parts sont ajustées sur elle, sinon la dépense
+  // donnée n'y est plus la dépense observée.
+  if (raw.scenarios!.cadre) {
+    const framed = simulate(best.s, "cadre").shares;
+    for (const e of raw.scenarios!.cadre!.events!) if (framed[String(e.at)]) Object.assign(e.set, framed[String(e.at)]);
+  }
   writeFileSync(new URL(file, root), JSON.stringify(raw, null, 2) + "\n");
   console.log(`écrit dans ${file}`);
 }

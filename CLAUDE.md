@@ -1681,6 +1681,26 @@ posited, interpolated between: the weakest of the eleven, flagged in the file.
   the gross interest bill is unchanged by construction. Lever check: +100 bp after 14 years, France 2010 `reel`,
   +0.02 → −0.07 % of GDP (Mésange −3.06), distance 57.22 → 57.11. Tests pass, stress test 0 absurd.
 
+**Public spending on a budget base, not on this year's potential: adopted as structure, version 32 (2026-12-03;
+Rodolphe: « si le 3 est léger pourquoi pas le faire avant d'attaquer le 1 »).** In `etat_assiettes`, public spending and
+transfers were shares of this year's potential output, so a supply shock (labour force or efficiency +1 %) was spent
+at once and acted as a fiscal expansion (lever check, 2026-11-30). They are now shares of `budget_base`: last year's
+potential revalued by the expected nominal growth (`activite.growth_expectation`) — a budget is voted ahead, and a
+surprise in labour force or productivity enters spending only the next year. Conditions written before: accounts
+balance and witnesses hold, history within 5 %, supply shocks closer to Mésange.
+- First variant (a base growing only with expected growth, never re-anchored): history +69 % on free GDP. Second
+  variant (the lagged base above, declared before its run): +7 %. **Both figures were the calibration's fault, not the
+  variants'**: `calibrate_supply.ts` divided observed spending by simulated potential to set the yearly shares. It now
+  divides by `etat.budget_base` when the model has one, and fits the framed scenario `cadre` on its own base too (it
+  used to keep the generator's shares, which are relative to observed potential: framed GDP had drifted 0.2 to 0.5 %
+  off). With the tool fixed, the lagged variant leaves every history and the framed scenario identical (the budget is
+  given under `reel` and `cadre`); the first variant was not rejudged, since a base that never meets the economy again
+  drifts away from it in long projections.
+- Lever check, France 2010 `reel`: labour force +1 %, GDP the first year +0.37 → **+0.13** (Mésange +0.04) and
+  **unemployment now rises** at two years (−0.40 → +0.42; Mésange +0.66); efficiency the same. Lever distance 57.11 →
+  56.07. Public spending +1 pt still never fades in the long run (+1.31 % after 14 years against +0.16): that needs
+  prices and wages that react, not a budget rule. Tests pass, stress test 0 absurd (817 flags against 780).
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a
