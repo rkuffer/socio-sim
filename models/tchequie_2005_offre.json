@@ -1,6 +1,6 @@
 {
   "name": "tchequie_2005_offre",
-  "version": 32,
+  "version": 33,
   "title": "Tchéquie 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -436,8 +436,8 @@
             "2020": 3983.7,
             "2021": 4328.2,
             "2022": 4852.3,
-            "2023": 5310.8,
-            "2024": 5629.8,
+            "2023": 5310.7,
+            "2024": 5629.7,
             "2025": 5976.2
           },
           "observed_doc": "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés, une fois retirés les prélèvements et les prestations observés."

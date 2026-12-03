@@ -16,7 +16,8 @@ import json, os, sys
 # « posé » donne, par année de départ : indemnités de chômage (Md€), part de la dette publique
 # détenue à l'étranger, position extérieure nette (Md€).
 PAYS = {
-    "france": {"nom": "France", "data": "data/france_observed.json", "posé": {2010: (30.0, 0.55, -200.0), 2005: (27.0, 0.45, 0.0)},
+    "france": {"nom": "France", "data": "data/france_observed.json", "posé": {2010: (30.0, 0.55, -200.0), 2005: (27.0, 0.45, 0.0), 2025: (40.0, 0.50, -850.0)},
+               "épargne_2025": 18.3,   # taux d'épargne de 2025, posé comme dans le premier modèle France (tools/build_france.py) : la série Insee lue s'arrête en 2024
                "emploi_2025": 30.5,   # emploi du modèle 2025, pour garder la même mesure de l'emploi
                "sources": {"SRC_NA": "Insee", "SRC_PUB": "Insee", "SRC_RATE": "Banque de France, moyenne annuelle du TEC 10", "SRC_ALL": "des tableaux de l'Insee", "SRC_SAVING": "observé cette année-là (Insee)"},
                # Activité partielle, en millions d'équivalents temps plein. 2020 : les heures rémunérées du privé ont baissé de 9,4 %,
@@ -119,7 +120,7 @@ INT = S("interest_payments_bn")
 RATE = S("bond_yield_10y_pct")
 
 # ---------------------------------------------------------------- POSÉ, faute de source lue
-SAVING_RATE = S("household_saving_rate_pct")[START] / 100   # France : lu (Insee, tableau 2.104) ; Allemagne : posé
+SAVING_RATE = S("household_saving_rate_pct").get(START, P_.get(f"épargne_{START}")) / 100   # France : lu (Insee, tableau 2.104) ; Allemagne : posé
 BENEFITS, FOREIGN, NIIP = P_["posé"][START]
 # Détenteurs de la dette publique mesurés (2026-12-01) : la part détenue à l'étranger n'est plus posée quand la série
 # existe (BCE pour les huit pays européens, FRED pour les États-Unis, Banque du Japon par points pour le Japon).
@@ -129,12 +130,19 @@ if HOLD: FOREIGN = HOLD["abroad"][str(START)]
 # ---------------------------------------------------------------- tendances 2010-2025 (déduites des séries)
 n = 2025 - START
 avg = lambda a, b: (b / a) ** (1 / n) - 1
-nominal = avg(GDP[START], GDP[2025])
-inflation = sum(DEFL[y] for y in range(START + 1, 2026)) / n / 100
 employed = lambda y: LF[y] * (1 - U[y] / 100)
-labor = avg(LF[START], LF[2025])
-productivity = nominal - inflation - avg(employed(START), employed(2025))
-world = avg(X[START], X[2025]) - inflation
+# Projection (départ 2025, le modèle France) : il n'y a pas de suite observée, les tendances sont les hypothèses du
+# modèle France, posées (population active +0,2 %, productivité +0,8 %, prix +1,7 %, demande étrangère +1 % par an).
+PROJ = n == 0
+if PROJ:
+    labor, productivity, inflation, world = 0.002, 0.008, 0.017, 0.01
+    nominal = (1 + labor) * (1 + productivity + inflation) - 1
+else:
+    nominal = avg(GDP[START], GDP[2025])
+    inflation = sum(DEFL[y] for y in range(START + 1, 2026)) / n / 100
+    labor = avg(LF[START], LF[2025])
+    productivity = nominal - inflation - avg(employed(START), employed(2025))
+    world = avg(X[START], X[2025]) - inflation
 trend = labor + productivity + inflation
 
 # ---------------------------------------------------------------- point de départ 2010
@@ -217,7 +225,9 @@ share = lambda y: 100 * M[y] / (GDP[y] + M[y])
 fr = lambda x, nd=0: f"{x:.{nd}f}".replace(".", ",")
 obs = lambda series, scale=1, nd=1: {str(y): round(series[y] * scale, nd) for y in YEARS if y in series}
 P = lambda value, label, doc: {"value": value, "label": label, "doc": doc}
-base = json.load(open("models/france.json"))
+# Le squelette du modèle France tiré par la demande (version 13, avant son passage aux blocs d'offre) : les tests
+# tirés par la demande en reprennent les entrées des blocs, les unités et les groupes.
+base = json.load(open("tools/france_demand_base.json"))
 model = {
   "name": f"{KEY}_{START}",
   "version": 15 if KEY == "france" else 16,   # hors France : les textes des blocs sont relus pour le pays (view.wording)
@@ -354,7 +364,7 @@ if KEY != "france":
     model["view"]["wording"] = P_["tournures"]
     model["view"]["money_unit"] = P_["tournures"].get("Md€", "Md€")
 for sc in ("cadre", "reel", "reel_commerce"): model["scenarios"][sc]["overrides"]["dette.risk_sensitivity"] = 0  # voir plus bas, « taux tout compris »
-open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(rebound(model)), ensure_ascii=False, indent=2) + "\n")
+if not PROJ: open(f"models/{KEY}_{START}.json", "w").write(json.dumps(dated(rebound(model)), ensure_ascii=False, indent=2) + "\n")
 
 # ---------------------------------------------------------------- variante : le côté offre
 # Mêmes comptes de départ, deux blocs remplacés. La hausse des prix n'est plus donnée au modèle :
@@ -370,7 +380,7 @@ COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coû
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=32 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=33 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -385,7 +395,7 @@ supply["guide"] = [
 ]
 supply["params"] = {
     "productivity_growth": model["params"]["productivity_growth"],
-    "import_price_growth": {"value": r4(sum(pm.values()) / len(pm)), "min": -0.05, "max": 0.2, "unit": "/an", "status": "hypothesis", "group": "conditions",
+    "import_price_growth": {"value": r4(inflation if PROJ else sum(pm.values()) / len(pm)), "min": -0.05, "max": 0.2, "unit": "/an", "status": "hypothesis", "group": "conditions",
         "label": "Hausse des prix étrangers", "doc": "De combien montent chaque année les prix de ce que la France importe. C'est une donnée : le modèle ne cherche pas à l'expliquer. La valeur de départ est la moyenne observée de 2010 à 2025 ; le scénario « Conditions réelles » donne la hausse de chaque année, dont la flambée de 2022."},
 }
 supply["groups"]["conditions"]["doc"] = "Ce qui s'impose à tous les acteurs à la fois : les gains de productivité et les prix étrangers. Tous les modules peuvent les lire."
@@ -413,7 +423,9 @@ mods["activite"]["with"].update(employment_speed=0.7, productivity_drift=0.1)
 mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r4(PM[START] / 100), expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
                                 inflation={"observed": {str(y): round(DEFL[y + 1] / 100, 4) for y in YEARS[:-1]}})
 # Anticipations de départ : ce qu'on savait l'année de départ (data/pre_start.json), pas la moyenne de la suite.
-BEFORE = json.load(open("data/pre_start.json"))["rule"][f"{KEY}_{START}"]
+BEFORE = json.load(open("data/pre_start.json"))["rule"][f"{KEY}_{START}"] if not PROJ else {"expected_inflation": inflation, "expected_growth": r4(GDP[START] / GDP[START - 1] - 1), "investment_slack": 0}
+# Projection : la croissance attendue au départ est celle de 2025 elle-même (la moyenne des cinq années précédentes
+# partirait du creux de 2020) ; elle rejoint ensuite la tendance posée.
 mods["activite"]["with"]["expected_inflation_0"] = BEFORE["expected_inflation"]
 mods["activite"]["with"]["expected_growth_0"] = P(BEFORE["expected_growth"], "Croissance attendue en 2010", "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient : la moyenne des cinq années qui mènent à 2010.")
 # Entreprises : l'investissement est une part du PIB attendu, celle de l'an passé, qui revient lentement vers une
@@ -431,7 +443,14 @@ HH_REF, HH_RETURN = 0.06, 0.5
 RETURN, NORM, GAP_EFFECT, GROWTH_MEMORY = 0.5, 0.18 - (HH_REF if SPLIT else 0), 1, 2
 target_0 = NORM * (1 - GAP_EFFECT * (RATE[START] / 100 - BEFORE["expected_growth"]))
 I_B = I - (HH[START] if SPLIT else 0)
-H0 = json.load(open("data/collected/household_balance.json"))["household_dwellings_mio"][KEY][str(START)] / 1000
+DW = json.load(open("data/collected/household_balance.json"))["household_dwellings_mio"][KEY]
+if str(START) in DW: H0 = DW[str(START)] / 1000
+else:   # déduit : le dernier stock mesuré, prolongé comme le modèle le fait (usure 2 %, investissement des ménages, hausse des prix du PIB)
+    HBALL = json.load(open("data/collected/household_balance.json"))["household_investment_mio"][KEY]
+    last = max(int(y) for y in DW)
+    H0 = DW[str(last)] / 1000
+    for y in range(last + 1, START + 1): H0 = H0 * (1 - 0.02) * (1 + DEFL[y] / 100) + HBALL[str(y)] / 1000
+    print("logements déduits", last, "→", START, round(H0, 1))
 mods["entreprises"]["use"] = "blocks/france/entreprises_logement" if SPLIT else "blocks/france/entreprises_ecart"
 mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "inflation": "activite.inflation"}
 mods["entreprises"]["with"].update(
@@ -449,7 +468,7 @@ if SPLIT: mods["entreprises"]["with"].update(
 mods["etat"]["inputs"] = {**mods["etat"]["inputs"], "inflation": "activite.inflation"}
 mods["exterieur"]["use"] = "blocks/france/exterieur_offre"
 mods["exterieur"]["inputs"] = {**{k: v for k, v in mods["exterieur"]["inputs"].items() if k != "foreign_share"}, "inflation": "activite.inflation", "capacity": "activite.capacity", "abroad_purchases": "dette.abroad_purchases"}
-mods["exterieur"]["with"]["world_growth"] = r4(avg(X[START], X[2025]) - sum(pm.values()) / len(pm))
+mods["exterieur"]["with"]["world_growth"] = r4(world if PROJ else avg(X[START], X[2025]) - sum(pm.values()) / len(pm))
 wor_s = {y: (X[y + 1] / X[y] - 1 if y < 2025 else X[2025] / X[2024] - 1) - pm[y] for y in YEARS}
 supply["scenarios"] = {
     "cadre": {"label": "Cadré par les faits", "overrides": {},
@@ -510,7 +529,16 @@ if PARTAGE:
         return d[str(y)] if str(y) in d else d[str(max(int(k) for k in d))]
     w0, npt0, sub0 = spl("wage_share", START), spl("net_production_tax_share", START), spl("subsidy_share", START)
     cot0, hh0, ft0 = spl("contribution_rate", START), spl("household_income_tax_share", START), spl("firm_tax_share", START)
-    oth0 = spl("other_revenue_share", START)
+    # Les autres recettes observées comprennent ce que la banque centrale reverse à l'État ; le modèle verse ce
+    # reversement à part (dette.remittance). On le retire du résidu pour ne pas le compter deux fois (2026-12-03).
+    HOLDING = os.environ.get("HOLDERS", "1") == "1"
+    def cb_of(y):
+        if not HOLDING: return 0
+        if HOLD: return HOLD["cb"].get(str(y - 1), HOLD["cb"][str(START)]) if y > START else HOLD["cb"][str(START)]
+        return CB0
+    rem = lambda y: cb_of(y) * INT[y] / GDP[y]
+    oth = lambda y: spl("other_revenue_share", y) - rem(y)
+    oth0 = oth(START)
     wages0, npt_bn = w0 * Y, npt0 * Y
     surplus0 = Y - wages0 - npt_bn
     # Les subventions aux producteurs sortent des prestations : elles étaient versées aux ménages jusqu'ici.
@@ -555,7 +583,7 @@ if PARTAGE:
     mods["menages"]["inputs"] = {**{k: v for k, v in mods["menages"]["inputs"].items() if k not in ("output", "retained", "taxes")},
                                  "wages": "activite.wages", "distributed": "entreprises.distributed", "household_taxes": "etat.household_taxes"}
     HH_INCOME = {y: C[y] / (1 - SAVING[y] / 100) + spl("contribution_rate", y) * spl("wage_share", y) * GDP[y]
-                 + (spl("household_income_tax_share", y) + spl("other_revenue_share", y)) * GDP[y]
+                 + (spl("household_income_tax_share", y) + oth(y)) * GDP[y]
                  - (TRANSFERS[y] - spl("subsidy_share", y) * GDP[y]) - INT[y] * HH_INT for y in YEARS if y in SAVING}
     mods["menages"]["with"]["household_income"] = SEEN(HH_INCOME, "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés, une fois retirés les prélèvements et les prestations observés.")
     # Les conditions réelles donnent désormais les cinq taux à la place du taux de prélèvement unique, et la part des
@@ -570,7 +598,7 @@ if PARTAGE:
                              "etat.contribution_rate": r4(spl("contribution_rate", y)), "etat.subsidy_share": r4(spl("subsidy_share", y)),
                              "etat.household_income_tax_rate": r4(spl("household_income_tax_share", y) * GDP[y] / HH_INCOME[y]) if y in HH_INCOME else r4(hh0 * Y / income0),
                              "etat.firm_tax_rate": r4(spl("firm_tax_share", y) * GDP[y] / (GDP[y] * (1 - spl("wage_share", y) - spl("net_production_tax_share", y)))),
-                             "etat.other_revenue_rate": r4(spl("other_revenue_share", y))})
+                             "etat.other_revenue_rate": r4(oth(y))})
             # Les prestations ne portent plus les subventions aux producteurs.
             if "etat.transfer_share" in e["set"]:
                 e["set"]["etat.transfer_share"] = r4(e["set"]["etat.transfer_share"] - spl("subsidy_share", y) * GDP[y] / pot[y])
@@ -622,6 +650,73 @@ if os.path.exists(path):
         supply["budget_shares"] = kept["budget_shares"]
         for e in supply["scenarios"]["reel"]["events"]: e["set"].update(kept["budget_shares"][str(e["at"])])
 if PARTAGE: partage_events()
-open(path, "w").write(json.dumps(dated(rebound(supply)), ensure_ascii=False, indent=2).replace("FIT_FROM", "2010") + "\n")
+if not PROJ: open(path, "w").write(json.dumps(dated(rebound(supply)), ensure_ascii=False, indent=2).replace("FIT_FROM", "2010") + "\n")
+
+# ---------------------------------------------------------------- le modèle France (projection depuis 2025)
+# `build_backtest.py france 2025` écrit models/france.json : les mêmes blocs que les tests historiques, ancrés sur
+# les comptes de 2025, sans points observés ni conditions réelles. Ce qui était donné année par année devient une
+# hypothèse réglable : la tendance des prix intérieurs, les prix étrangers, la demande étrangère, la population active.
+if PROJ:
+    old = base
+    fr_ = dated(rebound(supply))
+    def strip(node):
+        if isinstance(node, dict):
+            return {k: strip(v) for k, v in node.items() if k not in ("observed", "observed_doc")}
+        return node
+    for m in fr_["modules"].values():
+        m["with"] = {k: v for k, v in ((k, strip(v)) for k, v in m.get("with", {}).items()) if v != {}}
+    A, E, ET, D_, X_ = (fr_["modules"][k]["with"] for k in ("activite", "etat", "entreprises", "dette", "exterieur"))
+    A["trend_given"] = 1
+    A["expected_growth_0"]["doc"] = "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient au départ : celui de 2025 (Insee). La moyenne des cinq années précédentes partirait du creux de 2020. Les attentes rejoignent ensuite la croissance que l'économie réalise."
+    ET["felt_growth_0"]["doc"] = "La croissance du PIB, prix compris, de 2025 (Insee)."
+    A["expected_inflation_0"] = {"value": inflation, "label": "Hausse des prix attendue en 2025", "doc": "Posée égale à la tendance des prix intérieurs."}
+    A["inflation_trend"] = {"value": inflation, "status": "hypothesis", "min": -0.01, "max": 0.05, "label": "Tendance des prix intérieurs",
+        "doc": "Le rythme de fond de la hausse des prix du PIB, hors tension sur les capacités et hors chocs de prix étrangers. Sur onze pays et vingt ans, rien de ce que le modèle contient n'explique ce rythme (voir les tests historiques) : c'est donc une hypothèse à régler, comme la font les modèles de prévision. 0,017 fait 1,7 % par an, la valeur du premier modèle France."}
+    X_["world_growth"] = {"value": world, "status": "hypothesis", "label": "Croissance de la demande étrangère",
+        "doc": "De combien augmente chaque année, hors prix, ce que le reste du monde achèterait à la France si ses prix suivaient ceux de l'étranger. Hypothèse : 1 % par an."}
+    fr_["modules"]["activite"]["with"]["labor_growth"] = {"value": labor, "status": "hypothesis", "label": "Croissance de la population active",
+        "doc": "De combien le nombre de personnes qui travaillent ou cherchent un emploi augmente chaque année. Hypothèse : 0,2 % par an."}
+    fr_["params"]["productivity_growth"] = {**old["params"]["productivity_growth"], "value": productivity,
+        "doc": "De combien augmente chaque année ce que produit une personne en emploi, hors hausse des prix. Hypothèse : 0,8 % par an, proche du rythme récent. Elle fixe la production possible : la demande peut la dépasser un temps, et les prix montent alors."}
+    fr_["params"]["import_price_growth"]["doc"] = "De combien montent chaque année les prix de ce que la France importe. C'est une donnée : le modèle ne cherche pas à l'expliquer. Hypothèse : comme la tendance des prix intérieurs, 1,7 % par an, pour que la compétitivité ne bouge pas d'elle-même."
+    for k in ("data_file", "budget_shares"): fr_.pop(k, None)
+    # Bornes mesurées sur 25 ans (outil stress_test.ts, deux curseurs à la fois) : des prix étrangers montant de plus de
+    # 6 % par an pendant 25 ans font diverger la boucle prix-importations ; une dette détenue à plus de 80 % à
+    # l'étranger, avec une part importée de 40 %, rend la consommation négative.
+    fr_["params"]["import_price_growth"].update(min=-0.02, max=0.05)
+    D_["foreign_share"] = {"value": D_["foreign_share"]["value"] if isinstance(D_["foreign_share"], dict) else D_["foreign_share"], "min": 0, "max": 0.8}
+    base_tax, base_spend = E["household_income_tax_rate"]["value"], E["spending_share"]["value"]
+    tax_up = r4(base_tax + 0.02 * Y / income0)   # +2 points de PIB d'impôt sur le revenu en 2025
+    step = lambda k: {"etat.household_income_tax_rate": r4(base_tax + 0.005 * k * Y / income0), "etat.spending_share": r4(base_spend - 0.005 * k)}
+    fr_.update(name="france", version=14, title=old["title"],
+        description="L'économie française réduite à cinq acteurs : ménages, entreprises, administrations publiques, banque centrale, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants. Les mêmes blocs que les tests historiques, ancrés sur les comptes de 2025.",
+        time={"start": 2025, "steps_per_year": 1}, scenarios={
+        "inchange": {"label": "Politique inchangée", "overrides": {}},
+        "recettes": {"label": "Impôt sur le revenu +2 points de PIB", "overrides": {"etat.household_income_tax_rate": tax_up}},
+        "depenses": {"label": "Dépenses −2 points", "overrides": {"etat.spending_share": r4(base_spend - 0.02)}},
+        "effort": {"label": "Les deux à la fois", "overrides": {"etat.household_income_tax_rate": tax_up, "etat.spending_share": r4(base_spend - 0.02)}},
+        "taux": {"label": "Taux de marché à 5,5 %", "overrides": {"dette.base_rate": 0.055}},
+        "monde": {"label": "Demande étrangère en panne", "overrides": {"exterieur.world_growth": 0.0}},
+        "progressif": {"label": "Les deux, étalés sur quatre ans", "overrides": {}, "events": [{"at": 2025 + k, "set": step(k)} for k in (1, 2, 3, 4)]}})
+    fr_["guide"] = [
+        "Ce modèle réduit l'économie française à cinq acteurs qui s'échangent de l'argent : les ménages, les entreprises (banques comprises), les administrations publiques, la banque centrale et le reste du monde. Il part des comptes de 2025 et avance année par année jusqu'en 2050.",
+        "Ce sont les six blocs des tests historiques, ceux qui ont été confrontés à onze pays de 2005 à 2025 : la production se partage en salaires, excédent et impôts sur la production ; chaque impôt porte sur son assiette ; les prix montent avec la tension sur les capacités et les prix étrangers ; l'emploi suit la production avec retard ; les ménages dépensent pour moitié sur le revenu de l'année.",
+        "Rien ne se perd : ce qu'un acteur dépense en plus de ce qu'il gagne, un autre doit le lui prêter. Le moteur vérifie cette égalité chaque année pour les cinq acteurs.",
+        "Ce que les tests historiques recevaient année par année devient ici une hypothèse réglable, en orange : la tendance des prix intérieurs, les prix étrangers, la demande étrangère, la population active, les gains de productivité.",
+        "L'année 2025 est observée : elle est la même dans tous les scénarios, et les leviers n'agissent qu'à partir de 2026. Le scénario de départ prolonge la politique de 2025 sans rien changer.",
+        "D'où viennent les chiffres : le point de départ reprend les comptes de l'Insee pour 2025 (PIB, consommation, échanges, dépenses et recettes publiques, dette, intérêts, chômage), le partage du revenu et les impôts par assiette d'Eurostat, les détenteurs de la dette de la BCE. Restent posés : le taux d'épargne de 2025 (18,3 %, la série lue s'arrête en 2024), les indemnités de chômage, la position extérieure ; la valeur des logements des ménages est prolongée depuis 2011.",
+        "Ce que le modèle ne sait pas faire : ni salaires qui réagissent, ni taux de change, ni banque centrale qui fixe son taux, ni règle budgétaire. À long terme, une relance ne s'efface pas comme dans les modèles de référence. C'est un outil pour comprendre des enchaînements, pas pour prévoir.",
+    ]
+    v = fr_["view"]
+    v.update(steps=26, start="inchange", reference_label="politique inchangée",
+             pinned=["activite.growth", "activite.unemployment_rate", "activite.inflation", "etat.deficit_ratio", "dette.debt_ratio"],
+             sweep={"x": "etat.household_income_tax_rate", "y": "etat.spending_share", "z": "dette.debt_ratio"},
+             levers=["etat.household_income_tax_rate", "etat.contribution_rate", "etat.spending_share", "etat.transfer_share", "dette.base_rate",
+                     "exterieur.world_growth", "activite.inflation_trend", "productivity_growth"])
+    v["indicators"][0]["items"] = ["activite.growth", "activite.unemployment_rate", "activite.inflation", "activite.main_doeuvre_manquante"]
+    v["indicators"][2]["items"] = ["etat.deficit_ratio", "dette.debt_ratio", "dette.interest_ratio", "dette.market_rate"]
+    v["indicators"][3]["items"] = ["exterieur.trade_ratio", "exterieur.foreign_assets", "exterieur.demande_butee"]
+    open("models/france.json", "w").write(json.dumps(fr_, ensure_ascii=False, indent=2) + "\n")
+    print("models/france.json écrit, version", fr_["version"])
 print(dict(Y=round(Y, 1), I=round(I, 1), G=round(G, 1), TR=round(TR, 1), YD=round(YD, 1), R=round(R, 1), wealth=round(wealth), firm_debt=round(firm_debt), c_y=r4(c_y), kappa=round(kappa, 3), dep=r4(dep), E0=round(E0, 2), b0=round(b0, 2)))
 print(dict(nominal=r4(nominal), inflation=r4(inflation), labor=r4(labor), productivity=r4(productivity), world=r4(world)))

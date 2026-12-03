@@ -90,7 +90,7 @@ function responses(spec: ModelSpec, scenario: string, shockYear: number, family:
 
 const f = (v: number) => (v >= 0 ? "+" : "") + v.toFixed(2);
 const cases: [string, string, number, string][] = [
-  ["france", "inchange", 2026, "france"],
+  ["france", "inchange", 2026, "offre"],   // les blocs d'offre depuis la version 14 de france.json (2026-12-03)
   ["france_2010_offre", "reel", 2011, "offre"],
   ["france_2010_offre", "tendances", 2011, "offre"],
 ];

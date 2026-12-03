@@ -345,7 +345,8 @@ test("the France model starts on the 2025 national accounts", () => {
   near("deficit_ratio", 0.051, 0.0005);
   near("debt_ratio", 1.156, 0.001);
   near("interest", 64.7, 0.2);
-  near("taxes", 0.521 * 2991.1, 2);     // public revenue, 52.1 % of GDP
+  // Public revenue, 52.2 % of GDP: the model pays what the central bank hands back to the state as a flow of its own.
+  assert.ok(Math.abs(base.taxes![0]! + base.remittance![0]! - 0.5224 * 2991.1) <= 3, `revenue in 2025: ${base.taxes![0]! + base.remittance![0]!}`);
   near("employment", 30.5, 0.02);
   near("unemployment_rate", 0.077, 0.0005);
   near("saving_rate", 0.183, 0.002);
@@ -429,8 +430,11 @@ test("the France model: a staged effort hurts later and less at first than the s
   };
   const atOnce = run("effort"), staged = run("progressif");
   // Levers follow their schedule: unchanged in 2025, one step in 2026, the full effort from 2029.
-  assert.deepEqual(Array.from(staged.params.tax_share!.slice(0, 6), (v) => +v.toFixed(4)), [0.521, 0.526, 0.531, 0.536, 0.541, 0.541]);
-  assert.deepEqual(Array.from(atOnce.params.tax_share!.slice(0, 3), (v) => +v.toFixed(4)), [0.521, 0.541, 0.541]);
+  const rate = (r: RunResult) => Array.from(r.params.household_income_tax_rate!.slice(0, 6));
+  const [s, a] = [rate(staged), rate(atOnce)];
+  assert.ok(s[0] === a[0] && a[1] === a[2] && a[1]! > a[0]!, "the whole effort from 2026");
+  for (let k = 1; k <= 4; k++) assert.ok(Math.abs(s[k]! - (s[0]! + (k / 4) * (a[1]! - a[0]!))) < 2e-4, `a quarter more each year: ${s}`);
+  assert.ok(Math.abs(s[5]! - a[1]!) < 2e-4);
   assert.ok(staged.series.unemployment_rate![1]! < atOnce.series.unemployment_rate![1]! - 0.005);
   assert.ok(staged.series.debt_ratio![25]! > atOnce.series.debt_ratio![25]!);
 });
@@ -506,17 +510,23 @@ test("the France model is six blocks whose only contacts are their declared port
   const spec = france();
   const modules = Object.values(spec.groups!).filter((g) => g.module);
   assert.equal(modules.length, 6);
-  assert.equal(spec.flows!.length, 9);
+  assert.equal(spec.flows!.length, 16);   // 9 avant le passage aux blocs d'offre (3 décembre 2026)
   assert.ok(spec.flows!.every((f) => f.module));
   // Narrow interfaces: far fewer public names than notions.
   const outputs = modules.reduce((n, g) => n + g.outputs!.length, 0);
-  assert.ok(outputs <= 30 && Object.keys(spec.vars).length + Object.keys(spec.stocks).length + Object.keys(spec.params).length > 80, `${outputs} outputs`);
+  // 30 sorties au plus avec les blocs tirés par la demande ; 46 avec ceux d'offre (partage du revenu, impôts par assiette, détenteurs).
+  assert.ok(outputs <= 50 && Object.keys(spec.vars).length + Object.keys(spec.stocks).length + Object.keys(spec.params).length > 80, `${outputs} outputs`);
 });
 
 test("the 2010 France model reuses the same blocks, starts on the 2010 accounts and carries observations", () => {
   const raw = JSON.parse(readFileSync(new URL("models/france_2010.json", root), "utf8")) as ModelSpec;
+  // Depuis le 3 décembre 2026, le modèle France utilise les blocs des variantes d'offre ; les rétro-tests tirés par la
+  // demande gardent les blocs de sa version 13 (tools/france_demand_base.json).
   const current = JSON.parse(readFileSync(new URL("models/france.json", root), "utf8")) as ModelSpec;
-  assert.deepEqual(Object.values(raw.modules!).map((m) => m.use), Object.values(current.modules!).map((m) => m.use), "same blocks, same formulas");
+  const supply = JSON.parse(readFileSync(new URL("models/france_2010_offre.json", root), "utf8")) as ModelSpec;
+  const demandBase = JSON.parse(readFileSync(new URL("tools/france_demand_base.json", root), "utf8")) as ModelSpec;
+  assert.deepEqual(Object.values(raw.modules!).map((m) => m.use), Object.values(demandBase.modules!).map((m) => m.use), "same blocks, same formulas");
+  assert.deepEqual(Object.values(supply.modules!).map((m) => m.use), Object.values(current.modules!).map((m) => m.use), "France and the supply back-tests share their blocks");
   const spec = loadModel(new URL("models/france_2010.json", root));
   const model = compileModel(spec);
   const real = spec.scenarios!.reel!;
@@ -1064,7 +1074,7 @@ test("witnesses: scalar notions, at zero in every scenario a model ships with, a
     ["commons", "eviction_excessive", { credit_rate: 1, crowding_out: 2 }],
     ["village", "recolte_sans_surplus", { shock_loss: 0.8 }],
     ["retraites", "retraite_trop_courte", { retirement_age: 90 }],
-    ["france", "activite.main_doeuvre_manquante", { "etat.tax_share": 0.4, "exterieur.world_growth": 0.04 }],
+    ["france", "exterieur.demande_butee", { "etat.household_income_tax_rate": 0, "exterieur.world_growth": 0.04 }],
   ];
   for (const [file, id, overrides] of wake) {
     const spec = loadModel(new URL(`models/${file}.json`, root));
@@ -1128,7 +1138,7 @@ test("a loop is refused unless the model declares it accepts them", () => {
 });
 
 test("declaring loops on a model that has none changes nothing", () => {
-  for (const file of ["models/france.json", "models/france_2010.json", "models/commons_deciles.json"]) {
+  for (const file of ["models/france_2010.json", "models/commons_deciles.json"]) {
     const spec = loadModel(new URL(file, root));
     const scenario = Object.values(spec.scenarios ?? {})[0];
     const options = { steps: 20, overrides: scenario?.overrides, events: scenario?.events };

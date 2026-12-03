@@ -55,7 +55,7 @@
       "status": "policy",
       "label": "Dépenses publiques de fonctionnement et d'investissement",
       "doc": "Ce que les administrations dépensent pour fonctionner et investir : salaires des agents, achats, équipements. Exprimé en part de la base budgétaire (la production possible de l'année précédente, revalorisée de la croissance attendue), soit environ 28 %. C'est le premier levier budgétaire. Il s'applique à partir de 2026.",
-      "unit": "part du PIB potentiel",
+      "unit": "part de la base budgétaire",
       "min": 0.2,
       "max": 0.36,
       "from": 2026
@@ -65,7 +65,7 @@
       "status": "policy",
       "label": "Prestations et transferts",
       "doc": "Ce que les administrations reversent aux ménages : retraites, remboursements de santé, allocations, hors indemnités de chômage. Exprimé en part de la base budgétaire (la production possible de l'année précédente, revalorisée de la croissance attendue), soit environ 25 %. C'est le deuxième levier. Il s'applique à partir de 2026.",
-      "unit": "part du PIB potentiel",
+      "unit": "part de la base budgétaire",
       "min": 0.15,
       "max": 0.35,
       "from": 2026
@@ -155,7 +155,7 @@
       "expr": "spending_share * budget_base",
       "status": "policy",
       "label": "Dépenses publiques de fonctionnement et d'investissement",
-      "doc": "Ce que les administrations dépensent dans l'année pour fonctionner et investir. Réglé sur le PIB potentiel, donc insensible aux à-coups de l'activité.",
+      "doc": "Ce que les administrations dépensent dans l'année pour fonctionner et investir. Réglé sur la base budgétaire (le PIB potentiel de l'an passé, revalorisé de la croissance attendue), donc insensible aux à-coups de l'activité.",
       "unit": "Md€/an"
     },
     "benefits": {

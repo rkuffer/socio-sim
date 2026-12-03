@@ -1,0 +1,271 @@
+{
+  "name": "france",
+  "title": "France, à grands traits",
+  "version": 13,
+  "description": "L'économie française réduite à quatre acteurs : ménages, entreprises, administrations publiques, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants.",
+  "time_unit": "an",
+  "time": {
+    "start": 2025,
+    "steps_per_year": 1
+  },
+  "guide": [
+    "Ce modèle réduit l'économie française à quatre acteurs qui s'échangent de l'argent : les ménages, les entreprises, les administrations publiques (État, collectivités, Sécurité sociale) et le reste du monde. Il part des comptes de 2025 et avance année par année jusqu'en 2050.",
+    "Le circuit : les entreprises produisent ce qu'on leur achète et versent des revenus aux ménages. Les ménages consomment, paient des impôts, reçoivent des prestations et épargnent le reste. L'État dépense, prélève, et emprunte la différence. Une partie de toute dépense part en importations, et l'étranger achète des exportations.",
+    "Rien ne se perd : ce qu'un acteur dépense en plus de ce qu'il gagne, un autre doit le lui prêter. Le déficit de l'État est l'épargne de ceux qui lui prêtent, en France ou à l'étranger. Le moteur vérifie cette égalité chaque année pour les quatre acteurs.",
+    "Trois leviers budgétaires sont proposés : les dépenses de fonctionnement et d'investissement, les prestations, les recettes. Les hypothèses à discuter sont en orange : les gains de productivité, le comportement de consommation, la réaction des prêteurs quand la dette monte.",
+    "L'année 2025 est observée : elle est la même dans tous les scénarios, et les leviers n'agissent qu'à partir de 2026. Le scénario de départ prolonge la politique de 2025 sans rien changer. La charge d'intérêts y monte d'elle-même, parce que la dette ancienne, empruntée à taux très bas, est peu à peu remplacée par de la dette au taux d'aujourd'hui.",
+    "D'où viennent les chiffres : le point de départ reprend les comptes nationaux de l'Insee pour 2025 (PIB, consommation, échanges extérieurs, dépenses et recettes publiques, déficit, dette, intérêts, emploi, chômage, taux d'épargne). L'investissement public, le patrimoine des ménages, les avoirs à l'étranger, les indemnités de chômage, le capital et le taux de marché sont des ordres de grandeur posés ou déduits, pas des mesures.",
+    "Ce que le modèle ne sait pas faire : il n'a ni prix qui s'ajustent, ni salaires, ni taux de change, ni limite de capacité. La production suit toujours la demande. Une relance y fait donc toujours baisser le chômage, sans inflation, ce qui cesse d'être crédible quand le chômage devient très bas. C'est un outil pour comprendre des enchaînements comptables, pas pour prévoir."
+  ],
+  "units": {
+    "Md€": "des milliards d'euros courants.",
+    "Md€/an": "des milliards d'euros courants par an.",
+    "Md€ de 2025": "des milliards d'euros, hausse des prix retirée.",
+    "M": "des millions de personnes.",
+    "k€/an": "des milliers d'euros par personne et par an.",
+    "/an": "une proportion par an : 0,02 veut dire 2 % par an.",
+    "part": "une proportion entre 0 et 1 : 0,05 veut dire 5 %.",
+    "part du PIB": "une proportion du PIB de l'année : 0,05 veut dire 5 % du PIB.",
+    "part du PIB potentiel": "une proportion du PIB potentiel.",
+    "ans": "une durée en années.",
+    "indice": "un indice sans unité, 1 en 2025.",
+    "part des actifs": "une proportion de la population active : 0,02 veut dire 2 % des actifs.",
+    "part de la demande": "une proportion de la demande totale de l'année : 0,05 veut dire 5 % de la demande."
+  },
+  "sectors": {
+    "households": "Ménages",
+    "firms": "Entreprises",
+    "state": "Administrations publiques",
+    "world": "Reste du monde"
+  },
+  "params": {
+    "productivity_growth": {
+      "value": 0.008,
+      "status": "hypothesis",
+      "label": "Gains de productivité",
+      "doc": "De combien augmente chaque année ce que produit un travailleur, hors hausse des prix. 0,008 fait 0,8 % par an, proche du rythme récent. Attention : dans ce modèle, c'est la demande qui décide de la production. Des gains de productivité plus forts permettent de produire autant avec moins de monde, mais ne créent pas d'eux-mêmes les achats supplémentaires : ils y font donc monter le chômage, ce qui est une limite du modèle plus qu'un résultat.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.025,
+      "group": "conditions"
+    },
+    "inflation": {
+      "value": 0.017,
+      "status": "hypothesis",
+      "label": "Inflation",
+      "doc": "La hausse annuelle des prix. Tous les montants du modèle sont en euros courants : ils gonflent avec les prix. L'inflation allège le poids de la dette, puisque la dette, elle, ne gonfle pas.",
+      "unit": "/an",
+      "min": 0,
+      "max": 0.05,
+      "group": "conditions"
+    }
+  },
+  "stocks": {},
+  "vars": {},
+  "flows": [],
+  "scenarios": {
+    "inchange": {
+      "label": "Politique inchangée",
+      "overrides": {}
+    },
+    "recettes": {
+      "label": "Recettes +2 points",
+      "overrides": {
+        "etat.tax_share": 0.541
+      }
+    },
+    "depenses": {
+      "label": "Dépenses −2 points",
+      "overrides": {
+        "etat.spending_share": 0.2624
+      }
+    },
+    "effort": {
+      "label": "Les deux à la fois",
+      "overrides": {
+        "etat.tax_share": 0.541,
+        "etat.spending_share": 0.2624
+      }
+    },
+    "taux": {
+      "label": "Taux de marché à 5,5 %",
+      "overrides": {
+        "dette.base_rate": 0.055
+      }
+    },
+    "monde": {
+      "label": "Demande étrangère en panne",
+      "overrides": {
+        "exterieur.world_growth": 0.0
+      }
+    },
+    "progressif": {
+      "label": "Les deux, étalés sur quatre ans",
+      "overrides": {},
+      "events": [
+        {
+          "at": 2026,
+          "set": {
+            "etat.tax_share": 0.526,
+            "etat.spending_share": 0.2774
+          }
+        },
+        {
+          "at": 2027,
+          "set": {
+            "etat.tax_share": 0.531,
+            "etat.spending_share": 0.2724
+          }
+        },
+        {
+          "at": 2028,
+          "set": {
+            "etat.tax_share": 0.536,
+            "etat.spending_share": 0.2674
+          }
+        },
+        {
+          "at": 2029,
+          "set": {
+            "etat.tax_share": 0.541,
+            "etat.spending_share": 0.2624
+          }
+        }
+      ]
+    }
+  },
+  "view": {
+    "steps": 26,
+    "pinned": [
+      "activite.growth",
+      "activite.unemployment_rate",
+      "etat.deficit_ratio",
+      "dette.debt_ratio",
+      "dette.interest_ratio"
+    ],
+    "sweep": {
+      "x": "etat.tax_share",
+      "y": "etat.spending_share",
+      "z": "dette.debt_ratio"
+    },
+    "start": "inchange",
+    "reference_label": "politique inchangée",
+    "money_unit": "Md€",
+    "flow_note": "en milliards d'euros par an",
+    "indicators": [
+      {
+        "label": "Activité et emploi",
+        "items": [
+          "activite.growth",
+          "activite.unemployment_rate",
+          "activite.real_output",
+          "activite.employment",
+          "activite.main_doeuvre_manquante"
+        ]
+      },
+      {
+        "label": "Ménages et entreprises",
+        "items": [
+          "menages.consumption",
+          "menages.saving_rate",
+          "entreprises.investment"
+        ]
+      },
+      {
+        "label": "Finances publiques",
+        "items": [
+          "etat.deficit_ratio",
+          "dette.debt_ratio",
+          "dette.interest_ratio",
+          "dette.market_rate"
+        ]
+      },
+      {
+        "label": "Échanges avec l'étranger",
+        "items": [
+          "exterieur.trade_ratio",
+          "exterieur.foreign_assets"
+        ]
+      }
+    ],
+    "levers": [
+      "etat.tax_share",
+      "etat.spending_share",
+      "etat.transfer_share",
+      "dette.base_rate",
+      "exterieur.world_growth"
+    ]
+  },
+  "modules": {
+    "activite": {
+      "use": "blocks/france/activite",
+      "inputs": {
+        "consumption": "menages.consumption",
+        "investment": "entreprises.investment",
+        "public_spending": "etat.public_spending",
+        "exports": "exterieur.exports",
+        "imports": "exterieur.imports"
+      }
+    },
+    "menages": {
+      "use": "blocks/france/menages",
+      "inputs": {
+        "expected_growth_0": "activite.expected_growth_0",
+        "debt_home": "dette.debt_home",
+        "firm_debt": "entreprises.firm_debt",
+        "foreign_assets": "exterieur.foreign_assets",
+        "growth_expectation": "activite.growth_expectation",
+        "output": "activite.output",
+        "retained": "entreprises.retained",
+        "transfers": "etat.transfers",
+        "interest_home": "dette.interest_home",
+        "taxes": "etat.taxes"
+      }
+    },
+    "entreprises": {
+      "use": "blocks/france/entreprises",
+      "inputs": {
+        "output_0": "activite.output_0",
+        "last_output": "activite.last_output",
+        "growth_expectation": "activite.growth_expectation",
+        "market_rate": "dette.market_rate",
+        "base_rate_0": "dette.base_rate_0",
+        "output": "activite.output"
+      }
+    },
+    "etat": {
+      "use": "blocks/france/etat",
+      "inputs": {
+        "potential": "activite.potential",
+        "unemployed": "activite.unemployed",
+        "output": "activite.output",
+        "interest": "dette.interest"
+      }
+    },
+    "dette": {
+      "use": "blocks/france/dette",
+      "inputs": {
+        "deficit": "etat.deficit",
+        "last_output": "activite.last_output",
+        "growth_expectation": "activite.growth_expectation",
+        "output": "activite.output"
+      }
+    },
+    "exterieur": {
+      "use": "blocks/france/exterieur",
+      "inputs": {
+        "interest_abroad": "dette.interest_abroad",
+        "deficit": "etat.deficit",
+        "foreign_share": "dette.foreign_share",
+        "final_demand": "activite.final_demand",
+        "output": "activite.output"
+      }
+    }
+  },
+  "groups": {
+    "conditions": {
+      "label": "Conditions générales",
+      "doc": "Ce qui s'impose à tous les acteurs à la fois : la hausse des prix et les gains de productivité. Tous les modules peuvent les lire."
+    }
+  }
+}

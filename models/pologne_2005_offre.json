@@ -1,6 +1,6 @@
 {
   "name": "pologne_2005_offre",
-  "version": 32,
+  "version": 33,
   "title": "Pologne 2005–2025, avec un côté offre",
   "description": "Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.",
   "time_unit": "an",
@@ -438,11 +438,11 @@
             "2018": 1498.6,
             "2019": 1588.2,
             "2020": 1653,
-            "2021": 1729,
-            "2022": 1949.1,
-            "2023": 2257.1,
-            "2024": 2486.2,
-            "2025": 2677.7
+            "2021": 1726.7,
+            "2022": 1944.2,
+            "2023": 2250.7,
+            "2024": 2479.8,
+            "2025": 2671.5
           },
           "observed_doc": "Déduit : ce qu'il faut pour retrouver le revenu disponible des ménages, lui-même tiré de la consommation et du taux d'épargne observés, une fois retirés les prélèvements et les prestations observés."
         },
@@ -596,7 +596,7 @@
           "observed_doc": "Déduit : l'investissement privé (ce qui reste du PIB) moins l'investissement des ménages. Il contient donc les variations de stocks et l'écart statistique."
         },
         "distributed_share": {
-          "value": 0.7328,
+          "value": 0.73279,
           "label": "Part de l'excédent qui va aux ménages en 2005",
           "doc": "Déduit : ce qu'il faut pour que le revenu des ménages de 2005 soit celui qu'on tire de la consommation et du taux d'épargne observés."
         }
@@ -1062,7 +1062,7 @@
             "dette.foreign_share": 0.3788,
             "dette.cb_share": 0,
             "dette.fin_share": 0.5785,
-            "entreprises.distributed_share": 0.68565,
+            "entreprises.distributed_share": 0.68564,
             "activite.wage_share": 0.37,
             "activite.net_production_tax_share": 0.131,
             "etat.contribution_rate": 0.3459,
@@ -1086,7 +1086,7 @@
             "dette.foreign_share": 0.3503,
             "dette.cb_share": 0,
             "dette.fin_share": 0.6045,
-            "entreprises.distributed_share": 0.67076,
+            "entreprises.distributed_share": 0.67075,
             "activite.wage_share": 0.387,
             "activite.net_production_tax_share": 0.128,
             "etat.contribution_rate": 0.3152,
@@ -1134,7 +1134,7 @@
             "dette.foreign_share": 0.4372,
             "dette.cb_share": 0,
             "dette.fin_share": 0.5286,
-            "entreprises.distributed_share": 0.66953,
+            "entreprises.distributed_share": 0.66952,
             "activite.wage_share": 0.383,
             "activite.net_production_tax_share": 0.123,
             "etat.contribution_rate": 0.3107,
@@ -1206,7 +1206,7 @@
             "dette.foreign_share": 0.5086,
             "dette.cb_share": 0,
             "dette.fin_share": 0.4617,
-            "entreprises.distributed_share": 0.65575,
+            "entreprises.distributed_share": 0.65574,
             "activite.wage_share": 0.38,
             "activite.net_production_tax_share": 0.113,
             "etat.contribution_rate": 0.3553,
@@ -1302,7 +1302,7 @@
             "dette.foreign_share": 0.5239,
             "dette.cb_share": 0,
             "dette.fin_share": 0.4377,
-            "entreprises.distributed_share": 0.65096,
+            "entreprises.distributed_share": 0.65095,
             "activite.wage_share": 0.388,
             "activite.net_production_tax_share": 0.125,
             "etat.contribution_rate": 0.3557,
@@ -1402,14 +1402,14 @@
             "dette.foreign_share": 0.3308,
             "dette.cb_share": 0.102,
             "dette.fin_share": 0.5046,
-            "entreprises.distributed_share": 0.56977,
+            "entreprises.distributed_share": 0.56976,
             "activite.wage_share": 0.387,
             "activite.net_production_tax_share": 0.132,
             "etat.contribution_rate": 0.3566,
             "etat.subsidy_share": 0.018,
-            "etat.household_income_tax_rate": 0.0801,
+            "etat.household_income_tax_rate": 0.0802,
             "etat.firm_tax_rate": 0.0623,
-            "etat.other_revenue_rate": 0.0489
+            "etat.other_revenue_rate": 0.048
           }
         },
         {
@@ -1428,14 +1428,14 @@
             "dette.foreign_share": 0.3569,
             "dette.cb_share": 0.09,
             "dette.fin_share": 0.4722,
-            "entreprises.distributed_share": 0.55178,
+            "entreprises.distributed_share": 0.55177,
             "activite.wage_share": 0.378,
             "activite.net_production_tax_share": 0.121,
             "etat.contribution_rate": 0.3598,
             "etat.subsidy_share": 0.015,
-            "etat.household_income_tax_rate": 0.0665,
+            "etat.household_income_tax_rate": 0.0667,
             "etat.firm_tax_rate": 0.0682,
-            "etat.other_revenue_rate": 0.0508
+            "etat.other_revenue_rate": 0.0492
           }
         },
         {
@@ -1457,9 +1457,9 @@
             "activite.net_production_tax_share": 0.115,
             "etat.contribution_rate": 0.3632,
             "etat.subsidy_share": 0.026,
-            "etat.household_income_tax_rate": 0.0632,
+            "etat.household_income_tax_rate": 0.0634,
             "etat.firm_tax_rate": 0.0652,
-            "etat.other_revenue_rate": 0.0596
+            "etat.other_revenue_rate": 0.0577
           }
         },
         {
@@ -1481,9 +1481,9 @@
             "activite.net_production_tax_share": 0.126,
             "etat.contribution_rate": 0.3647,
             "etat.subsidy_share": 0.018,
-            "etat.household_income_tax_rate": 0.0725,
+            "etat.household_income_tax_rate": 0.0726,
             "etat.firm_tax_rate": 0.0628,
-            "etat.other_revenue_rate": 0.0548
+            "etat.other_revenue_rate": 0.053
           }
         },
         {
@@ -1500,14 +1500,14 @@
             "dette.foreign_share": 0.346,
             "dette.cb_share": 0.0423,
             "dette.fin_share": 0.5156,
-            "entreprises.distributed_share": 0.61946,
+            "entreprises.distributed_share": 0.61945,
             "activite.wage_share": 0.419,
             "activite.net_production_tax_share": 0.13,
             "etat.contribution_rate": 0.3675,
             "etat.subsidy_share": 0.011,
-            "etat.household_income_tax_rate": 0.0764,
+            "etat.household_income_tax_rate": 0.0765,
             "etat.firm_tax_rate": 0.0616,
-            "etat.other_revenue_rate": 0.0611
+            "etat.other_revenue_rate": 0.0595
           }
         }
       ]
@@ -1580,7 +1580,7 @@
             "dette.foreign_share": 0.3788,
             "dette.cb_share": 0,
             "dette.fin_share": 0.5785,
-            "entreprises.distributed_share": 0.68565,
+            "entreprises.distributed_share": 0.68564,
             "activite.wage_share": 0.37,
             "activite.net_production_tax_share": 0.131,
             "etat.contribution_rate": 0.3459,
@@ -1604,7 +1604,7 @@
             "dette.foreign_share": 0.3503,
             "dette.cb_share": 0,
             "dette.fin_share": 0.6045,
-            "entreprises.distributed_share": 0.67076,
+            "entreprises.distributed_share": 0.67075,
             "activite.wage_share": 0.387,
             "activite.net_production_tax_share": 0.128,
             "etat.contribution_rate": 0.3152,
@@ -1652,7 +1652,7 @@
             "dette.foreign_share": 0.4372,
             "dette.cb_share": 0,
             "dette.fin_share": 0.5286,
-            "entreprises.distributed_share": 0.66953,
+            "entreprises.distributed_share": 0.66952,
             "activite.wage_share": 0.383,
             "activite.net_production_tax_share": 0.123,
             "etat.contribution_rate": 0.3107,
@@ -1715,7 +1715,7 @@
           "set": {
             "activite.labor_growth": 0.0055,
             "exterieur.world_growth": 0.0734,
-            "etat.spending_share": 0.22523,
+            "etat.spending_share": 0.22524,
             "etat.transfer_share": 0.17632,
             "dette.base_rate": 0.0403,
             "import_price_growth": -0.0189,
@@ -1724,7 +1724,7 @@
             "dette.foreign_share": 0.5086,
             "dette.cb_share": 0,
             "dette.fin_share": 0.4617,
-            "entreprises.distributed_share": 0.65575,
+            "entreprises.distributed_share": 0.65574,
             "activite.wage_share": 0.38,
             "activite.net_production_tax_share": 0.113,
             "etat.contribution_rate": 0.3553,
@@ -1820,7 +1820,7 @@
             "dette.foreign_share": 0.5239,
             "dette.cb_share": 0,
             "dette.fin_share": 0.4377,
-            "entreprises.distributed_share": 0.65096,
+            "entreprises.distributed_share": 0.65095,
             "activite.wage_share": 0.388,
             "activite.net_production_tax_share": 0.125,
             "etat.contribution_rate": 0.3557,
@@ -1920,14 +1920,14 @@
             "dette.foreign_share": 0.3308,
             "dette.cb_share": 0.102,
             "dette.fin_share": 0.5046,
-            "entreprises.distributed_share": 0.56977,
+            "entreprises.distributed_share": 0.56976,
             "activite.wage_share": 0.387,
             "activite.net_production_tax_share": 0.132,
             "etat.contribution_rate": 0.3566,
             "etat.subsidy_share": 0.018,
-            "etat.household_income_tax_rate": 0.0801,
+            "etat.household_income_tax_rate": 0.0802,
             "etat.firm_tax_rate": 0.0623,
-            "etat.other_revenue_rate": 0.0489
+            "etat.other_revenue_rate": 0.048
           }
         },
         {
@@ -1946,14 +1946,14 @@
             "dette.foreign_share": 0.3569,
             "dette.cb_share": 0.09,
             "dette.fin_share": 0.4722,
-            "entreprises.distributed_share": 0.55178,
+            "entreprises.distributed_share": 0.55177,
             "activite.wage_share": 0.378,
             "activite.net_production_tax_share": 0.121,
             "etat.contribution_rate": 0.3598,
             "etat.subsidy_share": 0.015,
-            "etat.household_income_tax_rate": 0.0665,
+            "etat.household_income_tax_rate": 0.0667,
             "etat.firm_tax_rate": 0.0682,
-            "etat.other_revenue_rate": 0.0508
+            "etat.other_revenue_rate": 0.0492
           }
         },
         {
@@ -1975,9 +1975,9 @@
             "activite.net_production_tax_share": 0.115,
             "etat.contribution_rate": 0.3632,
             "etat.subsidy_share": 0.026,
-            "etat.household_income_tax_rate": 0.0632,
+            "etat.household_income_tax_rate": 0.0634,
             "etat.firm_tax_rate": 0.0652,
-            "etat.other_revenue_rate": 0.0596
+            "etat.other_revenue_rate": 0.0577
           }
         },
         {
@@ -1985,8 +1985,8 @@
           "set": {
             "activite.labor_growth": -0.0052,
             "exterieur.world_growth": 0.0462,
-            "etat.spending_share": 0.28236,
-            "etat.transfer_share": 0.23674,
+            "etat.spending_share": 0.28235,
+            "etat.transfer_share": 0.23673,
             "dette.base_rate": 0.0553,
             "import_price_growth": -0.0196,
             "exterieur.import_share": 0.3244,
@@ -1999,9 +1999,9 @@
             "activite.net_production_tax_share": 0.126,
             "etat.contribution_rate": 0.3647,
             "etat.subsidy_share": 0.018,
-            "etat.household_income_tax_rate": 0.0725,
+            "etat.household_income_tax_rate": 0.0726,
             "etat.firm_tax_rate": 0.0628,
-            "etat.other_revenue_rate": 0.0548
+            "etat.other_revenue_rate": 0.053
           }
         },
         {
@@ -2009,8 +2009,8 @@
           "set": {
             "activite.labor_growth": -0.0052,
             "exterieur.world_growth": 0.0462,
-            "etat.spending_share": 0.29525,
-            "etat.transfer_share": 0.24174,
+            "etat.spending_share": 0.29522,
+            "etat.transfer_share": 0.24172,
             "dette.base_rate": 0.0552,
             "import_price_growth": -0.0196,
             "exterieur.import_share": 0.321,
@@ -2018,14 +2018,14 @@
             "dette.foreign_share": 0.346,
             "dette.cb_share": 0.0423,
             "dette.fin_share": 0.5156,
-            "entreprises.distributed_share": 0.61946,
+            "entreprises.distributed_share": 0.61945,
             "activite.wage_share": 0.419,
             "activite.net_production_tax_share": 0.13,
             "etat.contribution_rate": 0.3675,
             "etat.subsidy_share": 0.011,
-            "etat.household_income_tax_rate": 0.0764,
+            "etat.household_income_tax_rate": 0.0765,
             "etat.firm_tax_rate": 0.0616,
-            "etat.other_revenue_rate": 0.0611
+            "etat.other_revenue_rate": 0.0595
           }
         }
       ]
@@ -2081,7 +2081,7 @@
       "etat.transfer_share": 0.18126
     },
     "2013": {
-      "etat.spending_share": 0.22523,
+      "etat.spending_share": 0.22524,
       "etat.transfer_share": 0.17632
     },
     "2014": {
@@ -2125,12 +2125,12 @@
       "etat.transfer_share": 0.24499
     },
     "2024": {
-      "etat.spending_share": 0.28236,
-      "etat.transfer_share": 0.23674
+      "etat.spending_share": 0.28235,
+      "etat.transfer_share": 0.23673
     },
     "2025": {
-      "etat.spending_share": 0.29525,
-      "etat.transfer_share": 0.24174
+      "etat.spending_share": 0.29522,
+      "etat.transfer_share": 0.24172
     }
   }
 }
