@@ -1,0 +1,264 @@
+{
+  "name": "pecherie",
+  "title": "Une pêcherie (un seuil de bascule, et la tragédie des communs)",
+  "description": "Des poissons qui se reproduisent, une flotte qui grossit tant que la pêche rapporte. Selon le moment où l'on agit, la pêcherie trouve un équilibre ou s'effondre sans retour.",
+  "time_unit": "an",
+  "time": {
+    "steps_per_year": 1
+  },
+  "guide": [
+    "Une zone de pêche abrite au départ 900 000 tonnes de poissons, près du maximum que le milieu peut nourrir. Une petite flotte de 20 bateaux y pêche. Chaque bateau gagne de l'argent tant que sa pêche rapporte plus qu'elle ne coûte, alors d'autres bateaux arrivent. Personne ne possède les poissons : c'est un bien commun.",
+    "Ce modèle montre une cinquième brique de l'outil : deux boucles qui se répondent, et un seuil. Les poissons se reproduisent d'autant mieux qu'il y en a, jusqu'à ce que le milieu sature. La flotte grossit tant que la pêche est rentable. Et en dessous d'un seuil (100 000 tonnes), les poissons sont trop dispersés pour se reproduire : la population décline d'elle-même, même si l'on arrête de pêcher.",
+    "Sans règle, chaque pêcheur a intérêt à pêcher, et la flotte grossit bien au-delà de ce que le stock supporte : c'est la « tragédie des communs ». Le stock franchit le seuil vers la quinzième année et s'éteint. Les bateaux partent ensuite, trop tard.",
+    "Le quota limite ce qui peut être pêché chaque année. Fixé dès le début sous la reproduction maximale (environ 86 000 tonnes par an), il sauve le stock, qui se stabilise vers 730 000 tonnes. Mais la flotte continue de grossir jusqu'à 400 bateaux qui se partagent les mêmes 60 000 tonnes, chacun gagnant tout juste ses frais : le quota protège les poissons, pas la rentabilité de la pêche. Le moratoire, un arrêt total de la pêche pendant seize ans, sauve la pêcherie s'il commence la quatorzième année. Trois ans plus tard, il ne sert plus à rien : le stock est passé sous le seuil. Comparez les deux derniers scénarios.",
+    "Il n'y a pas de flux entre secteurs, donc pas de contrôle comptable. Les valeurs (taille du milieu, prix, coûts) sont des ordres de grandeur choisis pour l'exemple, pas ceux d'une pêcherie réelle. Ce qui manque : les âges des poissons, les autres espèces, le prix qui monterait quand le poisson se raréfie."
+  ],
+  "units": {
+    "kt": "des milliers de tonnes de poissons.",
+    "kt/an": "des milliers de tonnes par an.",
+    "bateaux": "un nombre de bateaux.",
+    "M€/kt": "des millions d'euros par millier de tonnes (1 M€/kt = 1 000 € la tonne).",
+    "M€/an": "des millions d'euros par an.",
+    "/an": "une proportion par an.",
+    "part": "une proportion entre 0 et 1."
+  },
+  "params": {
+    "capacite_milieu": {
+      "value": 1000,
+      "min": 200,
+      "max": 3000,
+      "step": 50,
+      "unit": "kt",
+      "status": "hypothesis",
+      "label": "Capacité du milieu",
+      "doc": "Le plus grand stock de poissons que la zone peut nourrir. Plus on s'en approche, moins les poissons se reproduisent, faute de nourriture et de place."
+    },
+    "croissance_max": {
+      "value": 0.4,
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05,
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Vitesse de reproduction",
+      "doc": "La vitesse à laquelle le stock se reconstitue quand il est loin à la fois de la saturation et du seuil : 0,4 veut dire qu'il pourrait grossir de 40 % par an au mieux. Les espèces qui vivent longtemps ont une vitesse plus faible. Elle ne dépasse pas 1 : au-delà, un modèle qui avance d'un an à la fois ferait sauter le stock au-dessus de ce que le milieu peut porter."
+    },
+    "seuil": {
+      "value": 100,
+      "min": 0,
+      "max": 400,
+      "step": 10,
+      "unit": "kt",
+      "status": "hypothesis",
+      "label": "Seuil de reproduction",
+      "doc": "En dessous de ce stock, les poissons sont trop dispersés pour se reproduire : la population décline d'elle-même. Les biologistes parlent d'effet Allee. C'est ce seuil qui rend l'effondrement irréversible. À 0, il n'existe pas, et un stock très bas finit toujours par se reconstituer."
+    },
+    "stock_depart_part": {
+      "value": 0.9,
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05,
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Stock de départ (part de la capacité)",
+      "doc": "Les poissons présents la première année, en part de la capacité du milieu : 0,9 veut dire 900 000 tonnes quand le milieu peut en nourrir un million. L'écrire en part garantit qu'on ne part jamais d'un stock que le milieu ne pourrait pas porter."
+    },
+    "flotte_depart": {
+      "value": 20,
+      "min": 1,
+      "max": 500,
+      "step": 1,
+      "unit": "bateaux",
+      "status": "hypothesis",
+      "label": "Flotte de départ",
+      "doc": "Le nombre de bateaux la première année."
+    },
+    "capturabilite": {
+      "value": 0.002,
+      "min": 0.0005,
+      "max": 0.01,
+      "step": 0.0005,
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Efficacité d'un bateau",
+      "doc": "La part du stock qu'un bateau prélève dans l'année : 0,002, soit 0,2 %. Cent bateaux en prennent ensemble environ 18 %, et pas 20 %, parce qu'ils se disputent les mêmes poissons."
+    },
+    "prix": {
+      "value": 1,
+      "min": 0.2,
+      "max": 3,
+      "step": 0.1,
+      "unit": "M€/kt",
+      "status": "hypothesis",
+      "label": "Prix du poisson",
+      "doc": "Ce que rapporte un millier de tonnes débarqué. Il est fixe ici ; dans la réalité il monterait quand le poisson se fait rare, ce qui aggraverait la surpêche."
+    },
+    "cout_bateau": {
+      "value": 0.15,
+      "min": 0.05,
+      "max": 0.5,
+      "step": 0.01,
+      "unit": "M€/an",
+      "status": "hypothesis",
+      "label": "Coût d'un bateau",
+      "doc": "Ce que coûte un bateau en une année : équipage, carburant, entretien, remboursement. Un bateau qui rapporte moins quitte la pêcherie. Plus il est bas, plus la pêche reste rentable longtemps sur un stock appauvri, et plus l'effondrement est probable."
+    },
+    "reactivite_flotte": {
+      "value": 0.25,
+      "min": 0.05,
+      "max": 0.6,
+      "step": 0.05,
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Réactivité de la flotte",
+      "doc": "À quelle vitesse les bateaux arrivent quand la pêche est très rentable, ou partent quand elle ne rapporte plus rien : au plus 25 % de la flotte par an."
+    },
+    "quota": {
+      "value": 300,
+      "min": 0,
+      "max": 300,
+      "step": 5,
+      "unit": "kt/an",
+      "status": "policy",
+      "label": "Quota de pêche",
+      "doc": "Ce qu'il est permis de pêcher dans l'année, pour toute la flotte. À 300, sa valeur d'origine, il ne limite rien avec les réglages d'origine (la flotte ne dépasse jamais 145 kt). À 0, c'est un moratoire : la pêche est interdite. Dans les scénarios il change à des dates données."
+    }
+  },
+  "stocks": {
+    "poissons": {
+      "init": "stock_depart_part * capacite_milieu",
+      "delta": "reproduction - peche",
+      "unit": "kt",
+      "status": "accounting",
+      "label": "Poissons",
+      "doc": "Le stock de poissons dans la zone. Il augmente de sa reproduction et baisse de ce qui est pêché.",
+      "better": "higher"
+    },
+    "bateaux": {
+      "init": "flotte_depart",
+      "delta": "bateaux * reactivite_flotte * (recette_par_bateau - cout_bateau) / (recette_par_bateau + cout_bateau)",
+      "unit": "bateaux",
+      "status": "hypothesis",
+      "label": "Bateaux",
+      "doc": "La flotte qui pêche dans la zone. Elle grossit quand un bateau rapporte plus qu'il ne coûte, et diminue dans le cas contraire. Le rythme dépend de l'écart entre recette et coût, rapporté à leur somme : il ne dépasse jamais la réactivité de la flotte, dans un sens comme dans l'autre."
+    }
+  },
+  "vars": {
+    "reproduction": {
+      "expr": "croissance_max * poissons * (1 - poissons / capacite_milieu) * (poissons - seuil) / (poissons + seuil)",
+      "unit": "kt/an",
+      "status": "hypothesis",
+      "label": "Reproduction de l'année",
+      "doc": "Ce que le stock gagne par lui-même dans l'année. Elle est la plus forte vers la moitié de la capacité du milieu, faible quand le milieu sature, et négative sous le seuil, où les poissons meurent plus qu'ils ne naissent. C'est la courbe logistique des écologues, avec un seuil en plus."
+    },
+    "peche_possible": {
+      "expr": "(poissons + reproduction) * (1 - exp(-capturabilite * bateaux))",
+      "unit": "kt/an",
+      "status": "hypothesis",
+      "label": "Pêche possible",
+      "doc": "Ce que la flotte pêcherait sans quota. Chaque bateau prélève une petite part de ce qui est dans l'eau ; la formule en exponentielle fait qu'une flotte, même immense, ne peut jamais prendre plus de poissons qu'il n'y en a."
+    },
+    "peche": {
+      "expr": "min(peche_possible, quota)",
+      "unit": "kt/an",
+      "status": "accounting",
+      "label": "Pêche de l'année",
+      "doc": "Ce qui est réellement débarqué : la pêche possible, sauf si le quota est plus bas."
+    },
+    "recette_par_bateau": {
+      "expr": "prix * peche / bateaux",
+      "unit": "M€/an",
+      "status": "accounting",
+      "label": "Recette par bateau",
+      "doc": "Ce qu'un bateau gagne dans l'année : sa part de la pêche, au prix du poisson. Quand le quota est atteint, chaque nouveau bateau réduit la part des autres.",
+      "better": "higher"
+    }
+  },
+  "scenarios": {
+    "libre": {
+      "label": "Accès libre",
+      "overrides": {}
+    },
+    "quota": {
+      "label": "Quota de 60 kt par an dès le début",
+      "overrides": {
+        "quota": 60
+      }
+    },
+    "moratoire": {
+      "label": "Moratoire de l'an 14 à l'an 30, puis quota",
+      "overrides": {},
+      "events": [
+        {
+          "at": 14,
+          "set": {
+            "quota": 0
+          }
+        },
+        {
+          "at": 30,
+          "set": {
+            "quota": 60
+          }
+        }
+      ]
+    },
+    "moratoire_tardif": {
+      "label": "Le même moratoire, trois ans plus tard",
+      "overrides": {},
+      "events": [
+        {
+          "at": 17,
+          "set": {
+            "quota": 0
+          }
+        },
+        {
+          "at": 33,
+          "set": {
+            "quota": 60
+          }
+        }
+      ]
+    }
+  },
+  "view": {
+    "steps": 100,
+    "pinned": [
+      "poissons",
+      "bateaux",
+      "peche"
+    ],
+    "sweep": {
+      "x": "quota",
+      "y": "cout_bateau",
+      "z": "poissons"
+    },
+    "start": "moratoire_tardif",
+    "reference_label": "réglages d'origine (accès libre)",
+    "indicators": [
+      {
+        "label": "La ressource",
+        "items": [
+          "poissons",
+          "reproduction"
+        ]
+      },
+      {
+        "label": "La pêche",
+        "items": [
+          "bateaux",
+          "peche",
+          "recette_par_bateau"
+        ]
+      }
+    ],
+    "levers": [
+      "quota",
+      "cout_bateau",
+      "seuil",
+      "reactivite_flotte"
+    ]
+  },
+  "version": 1
+}

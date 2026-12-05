@@ -1,0 +1,245 @@
+{
+  "name": "epidemie",
+  "title": "Une épidémie (ce qui se conserve passe de main en main)",
+  "description": "Une ville de 100 000 habitants, une maladie contagieuse : des personnes passent de « saines » à « malades » puis « guéries ». Personne ne se crée ni ne se perd, et le moteur le vérifie à chaque pas.",
+  "time_unit": "jour",
+  "time": {
+    "steps_per_year": 1
+  },
+  "guide": [
+    "Une ville de 100 000 habitants, dix personnes malades au départ. Chaque malade contamine des personnes saines qu'il croise, puis guérit au bout de dix jours environ, et ne peut plus être contaminé. C'est le modèle des épidémiologistes le plus simple, appelé SIR (sains, infectés, rétablis).",
+    "Ce modèle montre une autre brique de l'outil : la conservation. Les habitants sont répartis dans trois compartiments, déclarés comme trois « secteurs », et les contaminations et les guérisons sont des flux de l'un à l'autre. Le moteur vérifie à chaque jour que ce qui sort d'un compartiment entre dans un autre, exactement comme il vérifie les comptes d'un pays. Si une formule faisait disparaître quelqu'un, il refuserait de calculer.",
+    "Le pic vient tout seul. Au début chaque malade en contamine deux ou trois autres et l'épidémie s'emballe, comme le livret d'épargne. Puis il reste de moins en moins de personnes à contaminer : quand le nombre de reproduction effectif passe sous 1, chaque malade en contamine moins d'un, et l'épidémie reflue. Elle s'arrête avant d'avoir touché tout le monde.",
+    "Les restrictions (confinement, gestes barrières) coupent une part des contacts pendant une période donnée. Elles aplatissent le pic, ce qui soulage les hôpitaux. Mais si on les lève alors que beaucoup de gens n'ont pas encore été touchés, une deuxième vague repart : comparez les deux scénarios de confinement.",
+    "Ce qui manque, volontairement : les âges, les régions, les morts, la vaccination, la perte d'immunité. Les valeurs sont des ordres de grandeur, pas les chiffres d'une maladie précise."
+  ],
+  "units": {
+    "personnes": "un nombre d'habitants.",
+    "personnes/jour": "des habitants par jour.",
+    "jours": "un nombre de jours.",
+    "part": "une proportion entre 0 et 1."
+  },
+  "sectors": {
+    "sains": "Personnes saines",
+    "malades": "Personnes malades",
+    "gueris": "Personnes guéries"
+  },
+  "params": {
+    "population": {
+      "value": 100000,
+      "min": 1000,
+      "max": 1000000,
+      "step": 1000,
+      "unit": "personnes",
+      "status": "calibrated",
+      "label": "Habitants",
+      "doc": "Le nombre d'habitants de la ville. Il ne change pas au cours de la simulation : ni naissances, ni morts, ni voyages. Le moteur vérifie que la somme des trois compartiments lui reste égale."
+    },
+    "malades_depart": {
+      "value": 10,
+      "min": 1,
+      "max": 1000,
+      "step": 1,
+      "unit": "personnes",
+      "status": "hypothesis",
+      "label": "Malades au départ",
+      "doc": "Le nombre de personnes déjà malades le premier jour. Les autres sont toutes saines."
+    },
+    "r0": {
+      "value": 2.5,
+      "min": 0.5,
+      "max": 6,
+      "step": 0.1,
+      "unit": "personnes",
+      "status": "hypothesis",
+      "label": "Nombre de reproduction de base",
+      "doc": "Combien de personnes un malade contamine pendant toute sa maladie, quand tout le monde autour de lui est sain et que rien n'est fait. Au-dessus de 1, l'épidémie démarre ; en dessous, elle s'éteint d'elle-même. On le note R0. Pour la grippe saisonnière il est autour de 1,3, pour la rougeole autour de 15."
+    },
+    "duree_maladie": {
+      "value": 10,
+      "min": 2,
+      "max": 30,
+      "step": 1,
+      "unit": "jours",
+      "status": "hypothesis",
+      "label": "Durée de la maladie",
+      "doc": "Combien de jours, en moyenne, une personne reste malade et contagieuse avant de guérir. Chaque jour, une part des malades guérit : un dixième quand la durée est de 10 jours."
+    },
+    "restrictions": {
+      "value": 0,
+      "min": 0,
+      "max": 0.9,
+      "step": 0.05,
+      "unit": "part",
+      "status": "policy",
+      "label": "Contacts évités par les restrictions",
+      "doc": "La part des contacts habituels que les restrictions empêchent : 0 sans rien, 0,6 quand six contacts sur dix n'ont plus lieu. Dans les scénarios de confinement, elle est mise en place à une date et levée à une autre."
+    }
+  },
+  "stocks": {
+    "sains": {
+      "init": "population - malades_depart",
+      "delta": "- contaminations",
+      "holder": "sains",
+      "unit": "personnes",
+      "status": "accounting",
+      "label": "Personnes saines",
+      "doc": "Les habitants qui n'ont pas encore été malades et peuvent l'être. Ce compartiment ne fait que se vider, au rythme des contaminations."
+    },
+    "malades": {
+      "init": "malades_depart",
+      "delta": "contaminations - guerisons",
+      "holder": "malades",
+      "unit": "personnes",
+      "status": "accounting",
+      "label": "Personnes malades",
+      "doc": "Les habitants malades et contagieux aujourd'hui. Il augmente des contaminations du jour et baisse des guérisons. C'est la courbe du pic.",
+      "better": "lower"
+    },
+    "gueris": {
+      "init": "0",
+      "delta": "guerisons",
+      "holder": "gueris",
+      "unit": "personnes",
+      "status": "accounting",
+      "label": "Personnes guéries",
+      "doc": "Les habitants qui ont été malades et ne peuvent plus l'être. Ce compartiment ne fait que se remplir. Sa valeur à la fin dit combien de gens l'épidémie aura touchés."
+    }
+  },
+  "vars": {
+    "contaminations": {
+      "expr": "sains * (1 - exp(-r0 / duree_maladie * (1 - restrictions) * malades / population))",
+      "unit": "personnes/jour",
+      "status": "hypothesis",
+      "label": "Contaminations du jour",
+      "doc": "Les nouveaux malades du jour. Chaque malade fait chaque jour R0 / durée contacts contaminants, dont seule la part qui tombe sur des personnes saines compte, et que les restrictions réduisent. Tant que l'épidémie est petite, cela revient à multiplier ces trois termes. L'exponentielle sert quand elle est énorme : une personne saine croisée par plusieurs malades ne tombe malade qu'une fois, et on ne peut pas contaminer plus de gens qu'il n'en reste. C'est l'hypothèse du « mélange homogène » : tout le monde croise tout le monde au hasard."
+    },
+    "guerisons": {
+      "expr": "malades / duree_maladie",
+      "unit": "personnes/jour",
+      "status": "hypothesis",
+      "label": "Guérisons du jour",
+      "doc": "Les malades qui guérissent aujourd'hui : une part des malades, d'autant plus petite que la maladie dure longtemps."
+    },
+    "r_effectif": {
+      "expr": "r0 * (1 - restrictions) * sains / population",
+      "unit": "personnes",
+      "status": "accounting",
+      "label": "Nombre de reproduction effectif",
+      "doc": "Combien de personnes un malade contamine aujourd'hui, compte tenu des personnes déjà guéries et des restrictions. Tant qu'il est au-dessus de 1 le nombre de malades augmente ; en dessous il diminue. Le pic tombe exactement le jour où il passe sous 1.",
+      "better": "lower",
+      "threshold": 1
+    },
+    "part_touchee": {
+      "expr": "(malades + gueris) / population",
+      "unit": "part",
+      "status": "accounting",
+      "label": "Part des habitants touchés",
+      "doc": "La part des habitants qui sont malades ou l'ont été. Elle ne monte jamais jusqu'à 100 % : l'épidémie reflue quand il ne reste plus assez de personnes saines pour l'entretenir.",
+      "better": "lower"
+    }
+  },
+  "flows": [
+    {
+      "from": "sains",
+      "to": "malades",
+      "value": "contaminations",
+      "label": "Contaminations"
+    },
+    {
+      "from": "malades",
+      "to": "gueris",
+      "value": "guerisons",
+      "label": "Guérisons"
+    }
+  ],
+  "scenarios": {
+    "libre": {
+      "label": "Sans restrictions",
+      "overrides": {}
+    },
+    "confinement": {
+      "label": "Restrictions du jour 30 au jour 90",
+      "overrides": {},
+      "events": [
+        {
+          "at": 30,
+          "set": {
+            "restrictions": 0.7
+          }
+        },
+        {
+          "at": 90,
+          "set": {
+            "restrictions": 0
+          }
+        }
+      ]
+    },
+    "confinement_long": {
+      "label": "Restrictions du jour 30 au jour 150, puis allégées",
+      "overrides": {},
+      "events": [
+        {
+          "at": 30,
+          "set": {
+            "restrictions": 0.7
+          }
+        },
+        {
+          "at": 150,
+          "set": {
+            "restrictions": 0.4
+          }
+        }
+      ]
+    }
+  },
+  "view": {
+    "steps": 400,
+    "pinned": [
+      "malades",
+      "r_effectif",
+      "part_touchee"
+    ],
+    "sweep": {
+      "x": "r0",
+      "y": "restrictions",
+      "z": "part_touchee"
+    },
+    "start": "confinement",
+    "reference_label": "réglages d'origine (sans restrictions)",
+    "money_unit": "pers.",
+    "flow_note": "en personnes par jour",
+    "indicators": [
+      {
+        "label": "La vague",
+        "items": [
+          "malades",
+          "contaminations"
+        ]
+      },
+      {
+        "label": "Où en est l'épidémie",
+        "items": [
+          "r_effectif",
+          "part_touchee"
+        ]
+      },
+      {
+        "label": "Les trois compartiments",
+        "items": [
+          "sains",
+          "gueris"
+        ]
+      }
+    ],
+    "levers": [
+      "restrictions",
+      "r0",
+      "duree_maladie",
+      "malades_depart"
+    ]
+  },
+  "version": 1
+}

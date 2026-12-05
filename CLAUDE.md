@@ -108,6 +108,7 @@ To open a given model or node in a test copy, insert calls after `void connectSt
   modèle" mark replaces the mean gap; computed cards name up to four fed sources) and the notion
   card in the Modèle view. Tested on the 2005 back-tests. No share is computed ("GDP is 60 % given"
   cannot be said).
+- **Time units** (2026-12-05): a model without a calendar whose `time_unit` is neither `an` nor `trimestre` (`jour`, `semaine`) is counted in its own step in the workbench ("400 jours simulés", axes ending in "60 semaines"); keep `steps_per_year: 1` for such models.
 - **Bump a model's `version` whenever a built-in model changes.** A saved draft of an older version
   is then set aside as "(votre version précédente)" instead of hiding the new model.
 
@@ -201,6 +202,11 @@ To open a given model or node in a test copy, insert calls after `void connectSt
 | File | What it is | Notes |
 |---|---|---|
 | `epargne.json` | Savings account, 5 nodes | The elementary brick: a stock, a formula, a loop. No accounting. |
+| `boutique.json` | A shop's stock, weekly, 60 weeks | Small model 2 (2026-12-05): a balancing loop with a delivery delay oscillates. Two stocks (shelf, orders in transit), first-order delay; the lever "prise en compte des commandes en route" (0 → 1) removes the waves. Values posited for the example. No accounting. |
+| `epidemie.json` | SIR epidemic, daily, 400 days | Small model 3: conservation. Three compartments declared as sectors, two flows: the engine checks that nobody appears or vanishes. Contaminations written `S × (1 − exp(−β I / N))` so a day can never infect more than remain (the plain product broke the accounts at R0 6, duration 2). Peak 23 352 sick without restrictions, 21 967 with restrictions days 30–90 (only delayed), 5 414 with restrictions to day 150 then 0.4. |
+| `sim.json` | Godley and Lavoie's SIM, yearly | Small model 4: the simultaneous solver on the book's model, as shipped in the tests (Table 3.4 reproduced, stationary state G/θ = 100). Scenarios from the stationary state: spending 20 → 25 gives 125, tax 20 → 25 % gives 80. |
+| `epargne_dix.json` | The savings account for ten households | Small model 5: a dimension and the aggregates `mean gini top_share bottom_share at`. Finding written into its guide: at equal rates compound interest leaves the Gini unchanged (equal deposits lower it) while the gap in euros grows; with a 4-point return advantage for the richest the Gini dips for about twenty years, then the richest's share ends above its start (43 → 47 % in 60 years). Starting sums posited. |
+| `pecherie.json` | A fishery: fish stock and fleet, yearly | Small model 6: two loops and a tipping point (logistic growth with an Allee threshold at 100 kt, catch `(P + growth) × (1 − exp(−q × boats))`, fleet growth bounded by `(revenue − cost) / (revenue + cost)`, so no guard and no witness). Open access collapses around year 17; a quota of 60 kt from the start holds the stock near 730 kt with 400 boats earning just their costs; a moratorium from year 14 saves it, the same from year 17 does not. Starting stock is a share of capacity (an absolute value above capacity made the yearly logistic blow up). All values posited. |
 | `village.json` | Medieval village, counted in grain | Malthusian ceiling emerges. Uses open sectors. Textbook orders of magnitude, unsourced. |
 | `retraites.json` | Pay-as-you-go pensions | Demonstration only: departures and deaths are smoothed, so age reforms act too fast. Needs cohorts. |
 | `commons.json` | Commons tax credit, one adult | Must stay equal to `step0` when `debt_financing = 0` (tested). |

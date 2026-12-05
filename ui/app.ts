@@ -28,6 +28,11 @@ import blockMenages from "../models/blocks/france/menages.json";
 import commonsJson from "../models/commons.json";
 import decilesJson from "../models/commons_deciles.json";
 import epargneJson from "../models/epargne.json";
+import epargneDixJson from "../models/epargne_dix.json";
+import boutiqueJson from "../models/boutique.json";
+import epidemieJson from "../models/epidemie.json";
+import simJson from "../models/sim.json";
+import pecherieJson from "../models/pecherie.json";
 import franceJson from "../models/france.json";
 import france2010Json from "../models/france_2010.json";
 import france2010SupplyJson from "../models/france_2010_offre.json";
@@ -80,6 +85,12 @@ const BLOCKS = Object.fromEntries(
 /** Les modèles proposés, du plus simple au plus riche. L'interface ne sait rien de leur sujet. */
 const MODELS: Record<string, ModelSpec> = {
   epargne: epargneJson as unknown as ModelSpec,
+  // Les petits modèles qui montrent chacun une brique de l'outil.
+  boutique: boutiqueJson as unknown as ModelSpec,
+  epidemie: epidemieJson as unknown as ModelSpec,
+  sim: simJson as unknown as ModelSpec,
+  epargne_dix: epargneDixJson as unknown as ModelSpec,
+  pecherie: pecherieJson as unknown as ModelSpec,
   village: villageJson as unknown as ModelSpec,
   retraites: retraitesJson as unknown as ModelSpec,
   // Hors économie : ce qui se conserve ici est du carbone.
@@ -124,10 +135,20 @@ let STEPS = ORIGINAL.view?.steps ?? 120;
 /** Nombre de pas par an, pour graduer le temps en années. */
 let STEPS_PER_YEAR = calendarOf(ORIGINAL).perYear;
 const totalYears = () => STEPS / STEPS_PER_YEAR;
+/** Un modèle sans calendrier dont le pas n'est ni l'an ni le trimestre (jour, semaine) se compte dans son propre pas. */
+const countsInSteps = () => calendarOf(ORIGINAL).start === null && !!spec.time_unit && !["an", "trimestre"].includes(spec.time_unit);
+/** Une durée exprimée en années, écrite dans l'unité du modèle : « 12 ans », ou « 60 semaines ». */
+function durationLabel(years: number): string {
+  if (countsInSteps()) {
+    const n = years * STEPS_PER_YEAR, unit = spec.time_unit!;
+    return `${fmt(n)} ${unit}${n >= 2 && !unit.endsWith("s") ? "s" : ""}`;
+  }
+  return `${fmt(years)} an${years >= 2 ? "s" : ""}`;
+}
 /** Nom d'un pas de temps : l'année civile si le modèle en déclare une de départ, sinon « an 3 ». */
 function timeLabel(t: number): string {
   const { start } = calendarOf(ORIGINAL);
-  return start !== null ? String(start + Math.floor(t / STEPS_PER_YEAR)) : `an ${fmt(t / STEPS_PER_YEAR)}`;
+  return start !== null ? String(start + Math.floor(t / STEPS_PER_YEAR)) : `${countsInSteps() ? spec.time_unit : "an"} ${fmt(t / STEPS_PER_YEAR)}`;
 }
 /** Écrit une date du modèle : une année (2027 ; 2026,5 pour la mi-2026), ou un numéro de pas sans calendrier. */
 function dateLabel(date: number): string {
@@ -166,6 +187,8 @@ function timeWords() {
   const unit = spec.time_unit;
   if (unit === "trimestre") return { each: "Chaque trimestre", index: "le numéro du trimestre", per: "par trimestre" };
   if (unit === "an") return { each: "Chaque année", index: "le numéro de l'année", per: "par an" };
+  if (unit === "jour") return { each: "Chaque jour", index: "le numéro du jour", per: "par jour" };
+  if (unit === "semaine") return { each: "Chaque semaine", index: "le numéro de la semaine", per: "par semaine" };
   return { each: "À chaque pas", index: "le numéro du pas", per: "par pas" };
 }
 
@@ -1403,7 +1426,7 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
   const tip = el("div", { class: "tip", hidden: true });
   const plot = svg(
     "svg",
-    { viewBox: `0 0 ${W} ${height}`, role: "img", "aria-label": `${labelOf(id)} sur ${fmt(totalYears())} ans` },
+    { viewBox: `0 0 ${W} ${height}`, role: "img", "aria-label": `${labelOf(id)} sur ${durationLabel(totalYears())}` },
     ...[0, 0.5, 1].flatMap((f) => {
       const v = lo + pad + f * (hi - lo - 2 * pad);
       return [
@@ -1412,7 +1435,7 @@ function chart(id: string, height: number, removable: boolean, wide = false): HT
       ];
     }),
     ...yearTicks().map((year, k, all) =>
-      svg("text", { class: "axis", x: px(Math.min(year * STEPS_PER_YEAR, STEPS - 1)), y: height - 5, "text-anchor": "middle" }, calendarOf(ORIGINAL).start !== null ? String(calendarOf(ORIGINAL).start! + year) : k === all.length - 1 ? `${year} ans` : String(year)),
+      svg("text", { class: "axis", x: px(Math.min(year * STEPS_PER_YEAR, STEPS - 1)), y: height - 5, "text-anchor": "middle" }, calendarOf(ORIGINAL).start !== null ? String(calendarOf(ORIGINAL).start! + year) : k === all.length - 1 ? durationLabel(year) : String(year)),
     ),
     ...eventSteps().map((step) => svg("line", { class: "evt", x1: px(step), x2: px(step), y1: T, y2: height - B })),
     ref && svg("path", { class: "refl", d: line(ref) }),
@@ -1686,7 +1709,7 @@ function renderMap(n: number, data?: SweepData) {
     el("div", { class: "scale" }, el("div", { class: `scale-bar ${sign < 0 ? "rev" : ""}` }),
       el("span", {}, fmt(origin - span)), el("span", {}, `${originLabel} ${fmt(origin)}`), el("span", {}, fmt(origin + span))),
     el("p", { class: "map-summary" }, summary),
-    el("p", { class: "note" }, `Valeur ${calendarOf(ORIGINAL).start !== null ? `en ${timeLabel(STEPS - 1)}` : `au bout de ${fmt(totalYears())} ans`}, tous les autres réglages restant ceux en cours. ${reading ? "Bleu : favorable, orange : défavorable." : "Bleu : au-dessus de la référence, orange : en dessous."} Le point blanc est votre réglage ; cliquez la carte pour en choisir un autre.`),
+    el("p", { class: "note" }, `Valeur ${calendarOf(ORIGINAL).start !== null ? `en ${timeLabel(STEPS - 1)}` : `au bout de ${durationLabel(totalYears())}`}, tous les autres réglages restant ceux en cours. ${reading ? "Bleu : favorable, orange : défavorable." : "Bleu : au-dessus de la référence, orange : en dessous."} Le point blanc est votre réglage ; cliquez la carte pour en choisir un autre.`),
   );
 }
 
@@ -1818,7 +1841,7 @@ function distributionBlock(id: string): HTMLElement {
     el("button", { type: "button", "aria-pressed": String(gaps), onclick: () => { gaps = true; drawModes(); draw(Number(slider.value)); } }, "Écarts à la référence"));
   const draw = (t: number) => {
     holder.replaceChildren(distribution(id, t, gaps));
-    when.textContent = spec.params[id] ? "" : `au bout de ${fmt((t + 1) / STEPS_PER_YEAR)} an${(t + 1) / STEPS_PER_YEAR >= 2 ? "s" : ""}`;
+    when.textContent = spec.params[id] ? "" : `au bout de ${durationLabel((t + 1) / STEPS_PER_YEAR)}`;
   };
   const slider = el("input", { type: "range", id: "dist-time", min: 0, max: STEPS - 1, step: 1, value: STEPS - 1, "aria-label": "Moment observé",
     oninput: () => draw(Number(slider.value)) });
@@ -2632,7 +2655,7 @@ function renderHeader() {
   const firstYear = calendarOf(ORIGINAL).start;
   $("subtitle").textContent = firstYear !== null
     ? `De ${firstYear} à ${timeLabel(STEPS - 1)}, par pas d'un ${spec.time_unit ?? "pas"}`
-    : `${fmt(totalYears())} ans simulés, par pas d'un ${spec.time_unit ?? "pas"}`;
+    : `${durationLabel(totalYears())} simulé${countsInSteps() && spec.time_unit === "semaine" ? "e" : ""}s, par pas d'${spec.time_unit === "semaine" ? "une" : "un"} ${spec.time_unit ?? "pas"}`;
   $("ref-label").textContent = spec.view?.reference_label ?? "réglages d'origine";
   renderSaveState();
 }

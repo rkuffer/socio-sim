@@ -1,0 +1,241 @@
+{
+  "name": "epargne_dix",
+  "title": "L'épargne à dix (une même règle pour des ménages différents)",
+  "description": "Le livret d'épargne, mais pour dix ménages qui partent avec des sommes inégales. Une seule formule, appliquée à chacun, et des indicateurs qui mesurent l'écart entre eux.",
+  "time_unit": "an",
+  "time": {
+    "steps_per_year": 1
+  },
+  "guide": [
+    "Dix ménages ont chacun un livret. Le premier part de rien, le dixième de 30 000 €. Chaque année ils versent tous la même somme, et leur épargne rapporte des intérêts. C'est le livret d'épargne recopié dix fois.",
+    "Ce modèle montre une quatrième brique de l'outil : les dimensions. On n'écrit pas dix formules : on déclare une dimension « ménage » à dix tranches, et l'épargne, les intérêts et le taux sont « détaillés » sur elle. Le moteur applique la même formule à chaque tranche. Des fonctions comme gini, top_share ou at résument ensuite ces dix valeurs en un seul nombre.",
+    "Une surprise, d'abord. À taux égal, les intérêts composés ne creusent pas l'écart relatif : chacun voit son épargne multipliée par le même facteur, et l'indice de Gini (0 si tous ont autant, proche de 1 si un seul a tout) ne bouge pas. Avec des versements égaux pour tous, il baisse même, puisque 200 € comptent plus pour qui a peu. Ce qui grandit, c'est l'écart en euros entre le plus riche et le plus pauvre.",
+    "L'inégalité relative ne monte que si les plus riches placent mieux leur argent. Le levier « Avantage de rendement des plus riches » donne au dixième ménage un taux supérieur, et aux autres une part de cet avantage selon leur rang. Avec 4 points d'écart, la courbe fait un creux : pendant une vingtaine d'années les versements égaux rapprochent les ménages, puis l'avantage, qui se compose année après année, l'emporte. Au bout de soixante ans le plus riche détient une part plus grande qu'au départ. Les deux boucles sont présentes dès le premier jour ; c'est leur vitesse qui diffère.",
+    "Ce qui manque, volontairement : les revenus, la consommation, les héritages, l'inflation, l'impôt. Les sommes de départ sont choisies pour l'exemple, pas mesurées."
+  ],
+  "units": {
+    "€": "des euros.",
+    "€/an": "des euros par an.",
+    "/an": "une proportion par an : 0,02 veut dire 2 % par an.",
+    "part": "une proportion entre 0 et 1.",
+    "indice": "un nombre entre 0 et 1."
+  },
+  "dimensions": {
+    "menage": {
+      "label": "Ménage",
+      "labels": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10"
+      ]
+    }
+  },
+  "params": {
+    "depot_initial": {
+      "over": "menage",
+      "values": [
+        0,
+        200,
+        500,
+        1000,
+        2000,
+        3500,
+        6000,
+        10000,
+        17000,
+        30000
+      ],
+      "min": 0,
+      "max": 100000,
+      "step": 100,
+      "unit": "€",
+      "status": "hypothesis",
+      "label": "Épargne de départ",
+      "doc": "Ce que chaque ménage possède au début. Les valeurs vont de rien à 30 000 € et sont choisies pour l'exemple : la moitié du bas détient au départ moins de 6 % du total, le ménage le plus riche plus de 40 %."
+    },
+    "versement_annuel": {
+      "value": 200,
+      "min": 0,
+      "max": 5000,
+      "step": 50,
+      "unit": "€/an",
+      "status": "policy",
+      "label": "Versement annuel (le même pour tous)",
+      "doc": "Ce que chaque ménage ajoute à son livret chaque année. Il est le même pour tous : il pèse donc beaucoup pour les petits livrets et peu pour les gros, ce qui rapproche les ménages."
+    },
+    "taux_base": {
+      "value": 0.02,
+      "min": 0,
+      "max": 0.08,
+      "step": 0.005,
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Taux de base",
+      "doc": "Ce que rapporte un livret ordinaire, par an. C'est le taux du ménage le plus pauvre, et celui de tous quand il n'y a pas d'avantage de rendement."
+    },
+    "avantage_rendement": {
+      "value": 0,
+      "min": 0,
+      "max": 0.06,
+      "step": 0.005,
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Avantage de rendement des plus riches",
+      "doc": "Combien de points de rendement en plus obtient le ménage le plus riche, parce qu'il peut placer en actions, en immobilier ou chez un conseiller. Les autres ménages en reçoivent une part selon leur rang : rien pour le premier, la moitié pour celui du milieu, tout pour le dixième. À 0, tout le monde a le même taux."
+    },
+    "rang": {
+      "over": "menage",
+      "values": [
+        0,
+        0.1111,
+        0.2222,
+        0.3333,
+        0.4444,
+        0.5556,
+        0.6667,
+        0.7778,
+        0.8889,
+        1
+      ],
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "unit": "part",
+      "status": "accounting",
+      "label": "Place dans le classement",
+      "doc": "La place de chaque ménage, de 0 pour le plus pauvre au départ à 1 pour le plus riche. Elle sert seulement à répartir l'avantage de rendement."
+    }
+  },
+  "stocks": {
+    "epargne": {
+      "over": "menage",
+      "init": "depot_initial",
+      "delta": "interets + versement_annuel",
+      "unit": "€",
+      "status": "accounting",
+      "label": "Épargne",
+      "doc": "Le livret de chaque ménage. Chaque année il augmente de ses intérêts et du versement. C'est la même formule que dans le livret d'épargne, appliquée à chacune des dix tranches."
+    }
+  },
+  "vars": {
+    "taux": {
+      "over": "menage",
+      "expr": "taux_base + avantage_rendement * rang",
+      "unit": "/an",
+      "status": "hypothesis",
+      "label": "Taux obtenu",
+      "doc": "Ce que rapporte l'épargne de chaque ménage : le taux de base, plus sa part de l'avantage de rendement."
+    },
+    "interets": {
+      "over": "menage",
+      "expr": "taux * epargne",
+      "unit": "€/an",
+      "status": "accounting",
+      "label": "Intérêts de l'année",
+      "doc": "Ce que chaque livret rapporte cette année : son taux appliqué à son épargne. Comme dans le livret d'épargne, c'est le maillon qui ferme la boucle."
+    },
+    "epargne_moyenne": {
+      "expr": "mean(epargne)",
+      "unit": "€",
+      "status": "accounting",
+      "label": "Épargne moyenne",
+      "doc": "La moyenne des dix livrets. La fonction mean résume une grandeur détaillée en un seul nombre.",
+      "better": "higher"
+    },
+    "gini_epargne": {
+      "expr": "gini(epargne)",
+      "unit": "indice",
+      "status": "accounting",
+      "label": "Inégalité de l'épargne (indice de Gini)",
+      "doc": "L'indice de Gini des dix livrets : 0 si tout le monde a autant, proche de 1 si un seul ménage a presque tout. Il mesure l'écart relatif : doubler toutes les épargnes ne le change pas.",
+      "better": "lower"
+    },
+    "part_du_plus_riche": {
+      "expr": "top_share(epargne, 1)",
+      "unit": "part",
+      "status": "accounting",
+      "label": "Part du ménage le plus riche",
+      "doc": "La part de l'épargne totale que détient le ménage le plus riche. La fonction top_share additionne les tranches du haut et divise par le total.",
+      "better": "lower"
+    },
+    "part_moitie_basse": {
+      "expr": "bottom_share(epargne, 5)",
+      "unit": "part",
+      "status": "accounting",
+      "label": "Part des cinq ménages les plus pauvres",
+      "doc": "La part de l'épargne totale que détient la moitié du bas.",
+      "better": "higher"
+    },
+    "ecart_euros": {
+      "expr": "at(epargne, 10) - at(epargne, 1)",
+      "unit": "€",
+      "status": "accounting",
+      "label": "Écart en euros entre le plus riche et le plus pauvre",
+      "doc": "L'épargne du dixième ménage moins celle du premier. Elle grandit même quand l'indice de Gini baisse : les deux mesures ne disent pas la même chose, et c'est pour cela qu'on montre les deux.",
+      "better": "lower"
+    }
+  },
+  "scenarios": {
+    "meme_taux": {
+      "label": "Même taux pour tous",
+      "overrides": {}
+    },
+    "rendements_inegaux": {
+      "label": "Les plus riches placent à 4 points de mieux",
+      "overrides": {
+        "avantage_rendement": 0.04
+      }
+    },
+    "sans_versement": {
+      "label": "Même taux, sans versement",
+      "overrides": {
+        "versement_annuel": 0
+      }
+    }
+  },
+  "view": {
+    "steps": 60,
+    "pinned": [
+      "gini_epargne",
+      "part_du_plus_riche",
+      "ecart_euros"
+    ],
+    "sweep": {
+      "x": "avantage_rendement",
+      "y": "versement_annuel",
+      "z": "gini_epargne"
+    },
+    "start": "rendements_inegaux",
+    "reference_label": "réglages d'origine (même taux pour tous)",
+    "indicators": [
+      {
+        "label": "L'inégalité relative",
+        "items": [
+          "gini_epargne",
+          "part_du_plus_riche",
+          "part_moitie_basse"
+        ]
+      },
+      {
+        "label": "Les montants",
+        "items": [
+          "ecart_euros",
+          "epargne_moyenne"
+        ]
+      }
+    ],
+    "levers": [
+      "avantage_rendement",
+      "versement_annuel",
+      "taux_base"
+    ]
+  },
+  "version": 1
+}

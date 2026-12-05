@@ -1,0 +1,236 @@
+{
+  "name": "sim",
+  "title": "L'économie la plus simple (tout se décide en même temps)",
+  "description": "Un État qui dépense et lève l'impôt, des ménages qui consomment et gardent de la monnaie. La dépense fait le revenu, qui fait la dépense, dans la même année : le moteur résout la boucle d'un coup. C'est le modèle SIM de Godley et Lavoie.",
+  "time_unit": "an",
+  "time": {
+    "steps_per_year": 1
+  },
+  "simultaneous": true,
+  "guide": [
+    "Trois acteurs. L'État achète chaque année des biens aux entreprises et prélève un impôt sur les revenus. Les entreprises versent tout ce qu'elles encaissent en salaires. Les ménages consomment une part de leur revenu et une part de la monnaie qu'ils ont mise de côté. C'est le modèle SIM (« simplest »), le premier du livre de Wynne Godley et Marc Lavoie, Monetary Economics (2007).",
+    "Ce modèle montre une troisième brique de l'outil : des grandeurs qui dépendent les unes des autres dans la même année. La production dépend de la consommation, la consommation du revenu, le revenu de la production. Aucune ne vient avant les autres. Le moteur cherche les valeurs qui satisfont toutes les formules à la fois, à chaque pas. Les autres petits modèles font passer chaque boucle par un stock, qui retarde d'un pas ; ici le modèle déclare « simultaneous » pour autoriser la boucle immédiate.",
+    "Le résultat s'appelle le multiplicateur : 20 dépensés par l'État produisent la première année 38,5 de revenu, parce que ce qui est dépensé est un revenu pour quelqu'un, qui en dépense une part, qui est un revenu pour un autre… Le moteur retrouve au dixième près les chiffres publiés dans le livre.",
+    "Ensuite l'économie converge vers un état stable où l'État récupère en impôt tout ce qu'il dépense : production = dépense publique ÷ taux d'impôt, soit 100. La monnaie détenue par les ménages est exactement la dette accumulée par l'État : chaque euro de l'un est un euro de l'autre, et le moteur le vérifie à chaque pas.",
+    "Ce qui manque, volontairement : les prix, l'investissement, les banques, l'étranger. Le livre ajoute ces pièces une à une dans les modèles suivants."
+  ],
+  "units": {
+    "€": "des euros (une unité de compte arbitraire).",
+    "€/an": "des euros par an.",
+    "part": "une proportion entre 0 et 1."
+  },
+  "sectors": {
+    "menages": "Ménages",
+    "entreprises": "Entreprises",
+    "etat": "État"
+  },
+  "params": {
+    "depense_publique": {
+      "value": 20,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "€/an",
+      "status": "policy",
+      "label": "Dépense publique",
+      "doc": "Ce que l'État achète chaque année aux entreprises. C'est le moteur de toute l'économie de ce modèle : sans elle, rien ne se produit. Dans le livre elle vaut 20."
+    },
+    "taux_impot": {
+      "value": 0.2,
+      "min": 0.05,
+      "max": 0.6,
+      "step": 0.01,
+      "unit": "part",
+      "status": "policy",
+      "label": "Taux d'impôt",
+      "doc": "La part du revenu que l'État prélève. Plus elle est forte, plus chaque euro dépensé revient vite à l'État, et plus l'état stable est bas : production stable = dépense publique ÷ taux d'impôt."
+    },
+    "part_revenu_consommee": {
+      "value": 0.6,
+      "min": 0.1,
+      "max": 0.95,
+      "step": 0.05,
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Part du revenu consommée",
+      "doc": "La part de leur revenu de l'année que les ménages dépensent tout de suite. Le reste s'ajoute à leur monnaie. C'est d'elle que dépend la taille du multiplicateur la première année."
+    },
+    "part_monnaie_consommee": {
+      "value": 0.4,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Part de la monnaie dépensée",
+      "doc": "La part de la monnaie mise de côté les années précédentes que les ménages dépensent dans l'année. Elle fait que l'épargne finit par revenir dans le circuit : c'est ce qui permet à l'économie d'atteindre un état stable."
+    },
+    "monnaie_depart": {
+      "value": 0,
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "unit": "€",
+      "status": "hypothesis",
+      "label": "Monnaie des ménages au départ",
+      "doc": "Ce que les ménages possèdent au premier pas. À 0, l'économie démarre de rien, comme dans le livre. À 80, elle démarre à l'état stable des réglages d'origine."
+    }
+  },
+  "stocks": {
+    "monnaie": {
+      "init": "monnaie_depart",
+      "delta": "revenu_disponible - consommation",
+      "holder": "menages",
+      "issuer": "etat",
+      "unit": "€",
+      "status": "accounting",
+      "label": "Monnaie des ménages",
+      "doc": "La monnaie que les ménages ont mise de côté. Chaque année elle augmente de ce qu'ils n'ont pas dépensé. Elle est émise par l'État : c'est aussi la dette de l'État, qui grossit de son déficit. Les deux sont un seul et même stock vu de deux côtés."
+    }
+  },
+  "vars": {
+    "production": {
+      "expr": "consommation + depense_publique",
+      "guess": "depense_publique",
+      "unit": "€/an",
+      "status": "accounting",
+      "label": "Production",
+      "doc": "Tout ce qui est acheté dans l'année, aux ménages et à l'État : ce que les entreprises produisent et versent en salaires. Elle dépend de la consommation, qui dépend du revenu, qui dépend de la production : c'est la boucle que le moteur résout d'un coup.",
+      "better": "higher"
+    },
+    "impot": {
+      "expr": "taux_impot * production",
+      "unit": "€/an",
+      "status": "accounting",
+      "label": "Impôt",
+      "doc": "Ce que l'État prélève sur les revenus de l'année."
+    },
+    "revenu_disponible": {
+      "expr": "production - impot",
+      "unit": "€/an",
+      "status": "accounting",
+      "label": "Revenu disponible",
+      "doc": "Ce qu'il reste aux ménages une fois l'impôt payé."
+    },
+    "consommation": {
+      "expr": "part_revenu_consommee * revenu_disponible + part_monnaie_consommee * monnaie",
+      "unit": "€/an",
+      "status": "hypothesis",
+      "label": "Consommation",
+      "doc": "Ce que les ménages dépensent : une part de leur revenu de l'année et une part de leur monnaie. C'est le seul comportement du modèle ; tout le reste est de la comptabilité."
+    },
+    "deficit": {
+      "expr": "depense_publique - impot",
+      "unit": "€/an",
+      "status": "accounting",
+      "label": "Déficit public",
+      "doc": "Ce que l'État dépense de plus qu'il ne prélève. Il se finance en émettant la monnaie que les ménages gardent. Il tend vers zéro : à l'état stable, l'impôt rapporte autant que la dépense."
+    },
+    "production_stable": {
+      "expr": "depense_publique / taux_impot",
+      "unit": "€/an",
+      "status": "accounting",
+      "label": "Production à l'état stable",
+      "doc": "Le niveau vers lequel la production converge quand plus rien ne change : celui où l'impôt prélevé égale la dépense publique. Il ne dépend que de ces deux leviers, pas du comportement des ménages, qui ne règle que la vitesse du chemin."
+    }
+  },
+  "flows": [
+    {
+      "from": "etat",
+      "to": "entreprises",
+      "value": "depense_publique",
+      "label": "Achats de l'État"
+    },
+    {
+      "from": "menages",
+      "to": "entreprises",
+      "value": "consommation",
+      "label": "Consommation"
+    },
+    {
+      "from": "entreprises",
+      "to": "menages",
+      "value": "production",
+      "label": "Salaires"
+    },
+    {
+      "from": "menages",
+      "to": "etat",
+      "value": "impot",
+      "label": "Impôt"
+    }
+  ],
+  "scenarios": {
+    "demarrage": {
+      "label": "Démarrage de rien (le livre)",
+      "overrides": {}
+    },
+    "relance": {
+      "label": "À l'état stable, la dépense passe de 20 à 25",
+      "overrides": {
+        "monnaie_depart": 80
+      },
+      "events": [
+        {
+          "at": 5,
+          "set": {
+            "depense_publique": 25
+          }
+        }
+      ]
+    },
+    "impot_plus": {
+      "label": "À l'état stable, l'impôt passe de 20 à 25 %",
+      "overrides": {
+        "monnaie_depart": 80
+      },
+      "events": [
+        {
+          "at": 5,
+          "set": {
+            "taux_impot": 0.25
+          }
+        }
+      ]
+    }
+  },
+  "view": {
+    "steps": 50,
+    "pinned": [
+      "production",
+      "monnaie",
+      "deficit"
+    ],
+    "sweep": {
+      "x": "depense_publique",
+      "y": "taux_impot",
+      "z": "production"
+    },
+    "start": "relance",
+    "reference_label": "réglages d'origine (démarrage de rien)",
+    "indicators": [
+      {
+        "label": "L'activité",
+        "items": [
+          "production",
+          "production_stable",
+          "consommation"
+        ]
+      },
+      {
+        "label": "L'État et la monnaie",
+        "items": [
+          "deficit",
+          "monnaie"
+        ]
+      }
+    ],
+    "levers": [
+      "depense_publique",
+      "taux_impot",
+      "part_revenu_consommee",
+      "part_monnaie_consommee"
+    ]
+  },
+  "version": 1
+}

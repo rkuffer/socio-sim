@@ -1,0 +1,212 @@
+{
+  "name": "boutique",
+  "title": "Le stock d'une boutique (une boucle qui freine, et un délai)",
+  "description": "Un commerçant recommande pour garder son rayon plein, mais la marchandise met plusieurs semaines à arriver. Des pénuries et des surplus alternent sans que personne ne fasse d'erreur.",
+  "time_unit": "semaine",
+  "time": {
+    "steps_per_year": 1
+  },
+  "guide": [
+    "Un commerçant vend des caisses d'un produit et veut garder environ deux semaines de ventes en rayon. Chaque semaine, il commande ce qu'il a vendu, plus de quoi combler l'écart entre son stock et celui qu'il vise. Mais le fournisseur livre avec quatre semaines de retard environ.",
+    "Le livret d'épargne montrait une boucle qui s'emballe : plus il y a, plus il vient. Ici la boucle freine : plus le stock est bas, plus on commande, et le stock remonte. Une boucle de ce genre devrait ramener le stock au niveau visé, tranquillement.",
+    "Le délai change tout. Quand la demande monte d'un coup, le stock baisse, le commerçant commande davantage, mais rien n'arrive pendant des semaines : il commande encore. Quand tout arrive enfin, il y en a trop, et il cesse de commander. Le stock oscille avant de se calmer. Personne ne s'est trompé, c'est la forme du système qui produit ces vagues.",
+    "Le remède est connu des logisticiens : tenir compte de ce qu'on a déjà commandé et qui n'est pas encore arrivé. Le levier « Prise en compte des commandes en route » le fait ; à 1 les vagues disparaissent presque. Allonger le délai de livraison, au contraire, les aggrave.",
+    "Il n'y a pas d'argent dans ce modèle, donc pas de contrôle comptable. Les ventes ne peuvent pas dépasser ce qu'il y a en rayon : c'est une vraie limite du monde, pas un garde-fou."
+  ],
+  "units": {
+    "caisses": "des caisses de marchandise.",
+    "caisses/semaine": "des caisses par semaine.",
+    "semaines": "un nombre de semaines.",
+    "part": "une proportion entre 0 et 1."
+  },
+  "params": {
+    "demande": {
+      "value": 100,
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "unit": "caisses/semaine",
+      "status": "hypothesis",
+      "label": "Demande des clients",
+      "doc": "Combien de caisses les clients voudraient acheter chaque semaine. Le commerçant ne la voit pas directement : il ne voit que ce qu'il a vendu, qui peut être moins quand le rayon est vide. Dans les scénarios, elle passe de 100 à 120 à la cinquième semaine."
+    },
+    "stock_vise": {
+      "value": 200,
+      "min": 100,
+      "max": 1000,
+      "step": 50,
+      "unit": "caisses",
+      "status": "policy",
+      "label": "Stock visé",
+      "doc": "Le stock que le commerçant veut avoir en rayon, ici deux semaines de ventes ordinaires. C'est aussi le stock de départ : au début, tout est à l'équilibre."
+    },
+    "delai_livraison": {
+      "value": 4,
+      "min": 1,
+      "max": 10,
+      "step": 0.5,
+      "unit": "semaines",
+      "status": "hypothesis",
+      "label": "Délai de livraison",
+      "doc": "Le temps moyen entre une commande et son arrivée. Chaque semaine, le fournisseur livre une part des commandes en attente (un quart quand le délai est de 4 semaines) : certaines caisses arrivent vite, d'autres tard, comme dans la réalité."
+    },
+    "delai_ajustement": {
+      "value": 2,
+      "min": 1,
+      "max": 10,
+      "step": 0.5,
+      "unit": "semaines",
+      "status": "policy",
+      "label": "Délai pour combler l'écart",
+      "doc": "En combien de semaines le commerçant veut combler l'écart entre son stock et celui qu'il vise. À 2, il commande chaque semaine la moitié de ce qui manque. Plus il est pressé (une petite valeur), plus il réagit fort, et plus les vagues sont grandes."
+    },
+    "prise_en_compte": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 0.1,
+      "unit": "part",
+      "status": "policy",
+      "label": "Prise en compte des commandes en route",
+      "doc": "À 0, le commerçant ne regarde que son rayon et oublie ce qu'il a déjà commandé : c'est ce qui produit les vagues. À 1, il compte aussi les commandes en route et ne recommande pas ce qui va arriver. Entre les deux, il en tient compte en partie."
+    }
+  },
+  "stocks": {
+    "stock_rayon": {
+      "init": "stock_vise",
+      "delta": "livraisons - ventes",
+      "unit": "caisses",
+      "status": "accounting",
+      "label": "Stock en rayon",
+      "doc": "Les caisses présentes dans la boutique. Il augmente de ce qui est livré et baisse de ce qui est vendu. Il part du stock visé. C'est la courbe où l'on voit les vagues.",
+      "better": "higher"
+    },
+    "commandes_en_route": {
+      "init": "demande * delai_livraison",
+      "delta": "commandes - livraisons",
+      "unit": "caisses",
+      "status": "accounting",
+      "label": "Commandes en route",
+      "doc": "Les caisses commandées et pas encore livrées. Il augmente de ce qu'on commande et baisse de ce qui arrive. Au départ il vaut la demande multipliée par le délai : juste ce qu'il faut pour que les livraisons égalent les ventes."
+    }
+  },
+  "vars": {
+    "ventes": {
+      "expr": "min(demande, stock_rayon)",
+      "unit": "caisses/semaine",
+      "status": "accounting",
+      "label": "Ventes",
+      "doc": "Ce qui est vendu cette semaine : la demande des clients, sauf si le rayon n'en contient pas assez. On ne peut pas vendre ce qu'on n'a pas."
+    },
+    "ventes_perdues": {
+      "expr": "demande - ventes",
+      "unit": "caisses/semaine",
+      "status": "accounting",
+      "label": "Ventes perdues",
+      "doc": "Les clients repartis les mains vides parce que le rayon était vide. Zéro tant que le stock suffit.",
+      "better": "lower"
+    },
+    "livraisons": {
+      "expr": "commandes_en_route / delai_livraison",
+      "unit": "caisses/semaine",
+      "status": "hypothesis",
+      "label": "Livraisons",
+      "doc": "Ce qui arrive cette semaine : une part des commandes en route, d'autant plus petite que le délai est long. C'est la façon la plus simple d'écrire un délai, et c'est elle qui fait que la boucle oscille."
+    },
+    "en_route_vise": {
+      "expr": "ventes * delai_livraison",
+      "unit": "caisses",
+      "status": "accounting",
+      "label": "Commandes en route nécessaires",
+      "doc": "Ce qu'il faudrait avoir en commande pour que les livraisons suivent les ventes du moment : les ventes multipliées par le délai."
+    },
+    "commandes": {
+      "expr": "max(0, ventes + (stock_vise - stock_rayon + prise_en_compte * (en_route_vise - commandes_en_route)) / delai_ajustement)",
+      "unit": "caisses/semaine",
+      "status": "hypothesis",
+      "label": "Commandes de la semaine",
+      "doc": "La règle du commerçant : il recommande ce qu'il a vendu, plus une part de l'écart entre le stock visé et son rayon, et, s'il y pense, une part de ce qui manque dans ses commandes en route. Il ne peut pas commander moins que zéro : quand il a trop, il arrête simplement de commander."
+    }
+  },
+  "scenarios": {
+    "hausse": {
+      "label": "La demande monte de 20 %",
+      "overrides": {},
+      "events": [
+        {
+          "at": 5,
+          "set": {
+            "demande": 120
+          }
+        }
+      ]
+    },
+    "hausse_prudente": {
+      "label": "Même hausse, commerçant qui compte ses commandes",
+      "overrides": {
+        "prise_en_compte": 1
+      },
+      "events": [
+        {
+          "at": 5,
+          "set": {
+            "demande": 120
+          }
+        }
+      ]
+    },
+    "livraison_lente": {
+      "label": "Même hausse, livraison en 8 semaines",
+      "overrides": {
+        "delai_livraison": 8
+      },
+      "events": [
+        {
+          "at": 5,
+          "set": {
+            "demande": 120
+          }
+        }
+      ]
+    }
+  },
+  "view": {
+    "steps": 60,
+    "pinned": [
+      "stock_rayon",
+      "commandes",
+      "ventes_perdues"
+    ],
+    "sweep": {
+      "x": "delai_livraison",
+      "y": "prise_en_compte",
+      "z": "ventes_perdues"
+    },
+    "start": "hausse",
+    "reference_label": "réglages d'origine (demande stable)",
+    "indicators": [
+      {
+        "label": "Le rayon",
+        "items": [
+          "stock_rayon",
+          "ventes_perdues"
+        ]
+      },
+      {
+        "label": "Les commandes",
+        "items": [
+          "commandes",
+          "livraisons",
+          "commandes_en_route"
+        ]
+      }
+    ],
+    "levers": [
+      "prise_en_compte",
+      "delai_livraison",
+      "delai_ajustement",
+      "stock_vise"
+    ]
+  },
+  "version": 1
+}
