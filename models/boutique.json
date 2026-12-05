@@ -7,9 +7,9 @@
     "steps_per_year": 1
   },
   "guide": [
-    "Un commerçant vend des caisses d'un produit et veut garder environ deux semaines de ventes en rayon. Chaque semaine, il commande ce qu'il a vendu, plus de quoi combler l'écart entre son stock et celui qu'il vise. Mais le fournisseur livre avec quatre semaines de retard environ.",
+    "Un commerçant vend des caisses d'un produit et veut garder environ une semaine et demie de ventes en rayon. Chaque semaine, il commande ce qu'il a vendu, plus de quoi combler l'écart entre son stock et celui qu'il vise. Mais le fournisseur livre avec quatre semaines de retard environ.",
     "Le livret d'épargne montrait une boucle qui s'emballe : plus il y a, plus il vient. Ici la boucle freine : plus le stock est bas, plus on commande, et le stock remonte. Une boucle de ce genre devrait ramener le stock au niveau visé, tranquillement.",
-    "Le délai change tout. Quand la demande monte d'un coup, le stock baisse, le commerçant commande davantage, mais rien n'arrive pendant des semaines : il commande encore. Quand tout arrive enfin, il y en a trop, et il cesse de commander. Le stock oscille avant de se calmer. Personne ne s'est trompé, c'est la forme du système qui produit ces vagues.",
+    "Le délai change tout. Quand la demande monte d'un coup, le stock baisse, le commerçant commande davantage, mais rien n'arrive pendant des semaines : il commande encore. Quand tout arrive enfin, il y en a trop, et il cesse de commander. Le stock oscille avant de se calmer. Personne ne s'est trompé, c'est la forme du système qui produit ces vagues. Dans le premier creux, le rayon se vide parfois avant la livraison et des clients repartent les mains vides : c'est la courbe « Ventes perdues ». Une hausse de 20 % en coûte quelques caisses ; avec une livraison en 8 semaines ou une hausse de 50 %, beaucoup plus.",
     "Le remède est connu des logisticiens : tenir compte de ce qu'on a déjà commandé et qui n'est pas encore arrivé. Le levier « Prise en compte des commandes en route » le fait ; à 1 les vagues disparaissent presque. Allonger le délai de livraison, au contraire, les aggrave.",
     "Il n'y a pas d'argent dans ce modèle, donc pas de contrôle comptable. Les ventes ne peuvent pas dépasser ce qu'il y a en rayon : c'est une vraie limite du monde, pas un garde-fou."
   ],
@@ -27,18 +27,28 @@
       "step": 5,
       "unit": "caisses/semaine",
       "status": "hypothesis",
-      "label": "Demande des clients",
-      "doc": "Combien de caisses les clients voudraient acheter chaque semaine. Le commerçant ne la voit pas directement : il ne voit que ce qu'il a vendu, qui peut être moins quand le rayon est vide. Dans les scénarios, elle passe de 100 à 120 à la cinquième semaine."
+      "label": "Demande habituelle",
+      "doc": "Combien de caisses les clients achètent d'ordinaire chaque semaine. Le commerçant ne voit pas la demande directement : il ne voit que ce qu'il a vendu, qui peut être moins quand le rayon est vide."
     },
-    "stock_vise": {
-      "value": 200,
-      "min": 100,
-      "max": 1000,
-      "step": 50,
-      "unit": "caisses",
+    "hausse_demande": {
+      "value": 0,
+      "min": -0.5,
+      "max": 1,
+      "step": 0.05,
+      "unit": "part",
+      "status": "hypothesis",
+      "label": "Hausse de la demande (à partir de la 5e semaine)",
+      "doc": "De combien la demande change d'un coup à la cinquième semaine : 0,2 veut dire 20 % de plus, et elle reste ensuite à ce niveau. À 0, rien ne change et la boutique reste à l'équilibre. Une valeur négative fait baisser la demande."
+    },
+    "semaines_de_stock": {
+      "value": 1.5,
+      "min": 0.5,
+      "max": 6,
+      "step": 0.25,
+      "unit": "semaines",
       "status": "policy",
-      "label": "Stock visé",
-      "doc": "Le stock que le commerçant veut avoir en rayon, ici deux semaines de ventes ordinaires. C'est aussi le stock de départ : au début, tout est à l'équilibre."
+      "label": "Stock visé, en semaines de ventes",
+      "doc": "Combien de semaines de ventes le commerçant veut avoir en rayon : à 1,5, il vise une fois et demie ce qu'il vend en une semaine. Quand ses ventes montent, son stock visé monte avec elles. Au départ le rayon est exactement à ce niveau."
     },
     "delai_livraison": {
       "value": 4,
@@ -73,7 +83,7 @@
   },
   "stocks": {
     "stock_rayon": {
-      "init": "stock_vise",
+      "init": "semaines_de_stock * demande",
       "delta": "livraisons - ventes",
       "unit": "caisses",
       "status": "accounting",
@@ -91,15 +101,29 @@
     }
   },
   "vars": {
+    "demande_semaine": {
+      "expr": "demande * (1 + hausse_demande * step(t, 5))",
+      "unit": "caisses/semaine",
+      "status": "accounting",
+      "label": "Demande de la semaine",
+      "doc": "Ce que les clients voudraient acheter cette semaine : la demande habituelle, augmentée de la hausse à partir de la cinquième semaine. La fonction step vaut 0 avant cette semaine et 1 ensuite."
+    },
     "ventes": {
-      "expr": "min(demande, stock_rayon)",
+      "expr": "min(demande_semaine, stock_rayon)",
       "unit": "caisses/semaine",
       "status": "accounting",
       "label": "Ventes",
-      "doc": "Ce qui est vendu cette semaine : la demande des clients, sauf si le rayon n'en contient pas assez. On ne peut pas vendre ce qu'on n'a pas."
+      "doc": "Ce qui est vendu cette semaine : la demande, sauf si le rayon n'en contient pas assez. On vend ce qui est en rayon en début de semaine ; ce qui arrive pendant la semaine n'est mis en rayon qu'à la fin. On ne peut pas vendre ce qu'on n'a pas."
+    },
+    "stock_vise": {
+      "expr": "semaines_de_stock * ventes",
+      "unit": "caisses",
+      "status": "accounting",
+      "label": "Stock visé",
+      "doc": "Le stock que le commerçant voudrait avoir : ses ventes de la semaine multipliées par le nombre de semaines de stock qu'il vise. Il suit les ventes, pas la demande, que le commerçant ne voit pas."
     },
     "ventes_perdues": {
-      "expr": "demande - ventes",
+      "expr": "demande_semaine - ventes",
       "unit": "caisses/semaine",
       "status": "accounting",
       "label": "Ventes perdues",
@@ -131,43 +155,29 @@
   "scenarios": {
     "hausse": {
       "label": "La demande monte de 20 %",
-      "overrides": {},
-      "events": [
-        {
-          "at": 5,
-          "set": {
-            "demande": 120
-          }
-        }
-      ]
+      "overrides": {
+        "hausse_demande": 0.2
+      }
     },
     "hausse_prudente": {
       "label": "Même hausse, commerçant qui compte ses commandes",
       "overrides": {
+        "hausse_demande": 0.2,
         "prise_en_compte": 1
-      },
-      "events": [
-        {
-          "at": 5,
-          "set": {
-            "demande": 120
-          }
-        }
-      ]
+      }
     },
     "livraison_lente": {
       "label": "Même hausse, livraison en 8 semaines",
       "overrides": {
+        "hausse_demande": 0.2,
         "delai_livraison": 8
-      },
-      "events": [
-        {
-          "at": 5,
-          "set": {
-            "demande": 120
-          }
-        }
-      ]
+      }
+    },
+    "forte_hausse": {
+      "label": "La demande monte de 50 %",
+      "overrides": {
+        "hausse_demande": 0.5
+      }
     }
   },
   "view": {
@@ -179,7 +189,7 @@
     ],
     "sweep": {
       "x": "delai_livraison",
-      "y": "prise_en_compte",
+      "y": "semaines_de_stock",
       "z": "ventes_perdues"
     },
     "start": "hausse",
@@ -189,7 +199,8 @@
         "label": "Le rayon",
         "items": [
           "stock_rayon",
-          "ventes_perdues"
+          "ventes_perdues",
+          "demande_semaine"
         ]
       },
       {
@@ -202,11 +213,12 @@
       }
     ],
     "levers": [
+      "hausse_demande",
       "prise_en_compte",
       "delai_livraison",
       "delai_ajustement",
-      "stock_vise"
+      "semaines_de_stock"
     ]
   },
-  "version": 1
+  "version": 2
 }
