@@ -58,7 +58,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root), and `france.json` itself with `build_backtest.py france 2025`. What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1748,6 +1748,43 @@ cuts the mean absolute error 2.74 → 2.22 in sample, almost all of it the inter
   same direction and the demand–income loop compounds them, which a one-year own error does not show.
 - Nothing built. Stage 2 as a behaviour (credit driving spending) is not supported by these eleven cases; the
   household debt stock as structure (its interest burden) is already in the measured distributed share.
+
+**Forecast test: built, first measurement (2026-12-07; Rodolphe: « la priorité est de faire progresser nos modèles
+vers des prédictions réalistes »).** The back-tests feed the model what actually happened (prices, world demand, the
+voted budget, labour force…): they measure coherence given the context, not forecasting. `tools/forecast_test.ts`
+(`cd engine && node ../tools/forecast_test.ts`, `CASES=…` for a subset; protocol written at the top before the first
+run) starts each supply model at a year O framed by the facts (`cadre` up to O, given notions lose their points after O),
+then frees everything with only the conditions known at O: growth rates (labour force, world demand, foreign prices,
+productivity) at their mean over O−5..O−1, the domestic price trend at its centred value dated O−3 (the five rises
+known at O), every level (budget shares, tax rates, rate, measured shares) held at O, no lockdown after O. Pairs (O, O+h),
+h = 1…4, without 2020–2021 in the window: 464 pairs over the eleven cases (not independent: windows overlap).
+References: the naive rule (nominal GDP at its past mean growth, unemployment unchanged) and the same model given the
+real conditions after O. Added after the first pass, decided before running it: variants **re-anchored at O** (each
+behavioural formula multiplied by its mean observed/formula ratio over O−2..O; the price rise shifted by its mean gap)
+— the first pass showed a jump at O+1 even with real conditions, because the formulas' constants were set on 2005 or
+2010 and have drifted since (France 2010, 2014: consumption formula +2.4 %, household investment +5 %, employment +1 %);
+re-anchoring is what forecasters do with add-factors and what the generator does for `france.json` on 2025. Also: the
+GDP gap split into price level and volume, and a decomposition giving back one family of conditions at a time.
+Mean absolute gaps by horizon h = 1 / 2 / 3 / 4 (nominal GDP %, then unemployment points):
+- Naive rule: 2.09 / 3.73 / 5.60 / 7.85 and **0.72 / 1.34 / 1.97 / 2.68**.
+- Forecast, not re-anchored: 2.60 / 3.96 / 5.42 / 7.10 and 1.69 / 2.31 / 2.56 / 2.77 (biases +1.8 to +4.0 % and −0.9 to
+  −2.1 points: too much activity). Better than the naive rule on 229 of 464 pairs for GDP, 146 for unemployment.
+- **Forecast re-anchored at O: 2.02 / 3.57 / 5.05 / 6.57 and 1.08 / 1.70 / 2.22 / 2.82**; better than naive on 271/464
+  (GDP) and 205/464 (unemployment). Per case, h ≤ 3: worse than naive in both French cases, Germany, Sweden, Poland and
+  Hungary; better in Italy, Spain, Czechia and Japan; even in the US.
+- Re-anchored with the real conditions: 1.45 / 1.93 / 2.28 / 2.89 and 0.99 / 1.52 / 2.03 / 2.48.
+- Price level (re-anchored forecast; h = 1 is zero by construction, the rise of O being given): 1.4 / 2.5 / 3.1 %;
+  volume 2.0 / 2.9 / 3.8 / 5.1 %. Re-anchoring the price rise adds noise (not re-anchored: 1.0 / 1.9 / 2.6 %).
+- Decomposition (re-anchored, GDP at h = 4, all guessed 6.57, all real 2.89): prices 6.07, world demand 6.00, budget
+  5.92, labour force 6.17, rate 6.57 (no effect), measured shares 6.66 (worse: holding them at O offsets other errors).
+  No single family carries the cost; the gains do not add up (interactions).
+- Productivity guessed from the past or taken from the whole period (hindsight): no difference (6.57 against 6.89 not
+  re-anchored, unemployment slightly better with the guess). The lead was wrong.
+Reading: about half of the forecast error at two to four years is the cost of guessing the environment, spread over
+prices, world demand, budget and labour force; the other half is the model's own. **Unemployment is the weak point**:
+even knowing every condition, the model misses it by 1.0 point at one year where "unchanged" misses by 0.7. The
+first-year GDP error with everything known (1.45 %) passes to employment at speed 0.7. Not compared yet: the forecasts
+institutions published at the time (European Commission). Nothing in the models changed; no version bumped.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
