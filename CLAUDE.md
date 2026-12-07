@@ -58,7 +58,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root), and `france.json` itself with `build_backtest.py france 2025`. What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1785,6 +1785,31 @@ prices, world demand, budget and labour force; the other half is the model's own
 even knowing every condition, the model misses it by 1.0 point at one year where "unchanged" misses by 0.7. The
 first-year GDP error with everything known (1.45 %) passes to employment at speed 0.7. Not compared yet: the forecasts
 institutions published at the time (European Commission). Nothing in the models changed; no version bumped.
+
+**Unemployment, measured before any build (2026-12-07; Rodolphe: « ok »). Nothing adopted; a decision put to him.**
+`tools/unemployment_measure.ts` (protocol at the top; `SPEED=…` replays part B and the free back-tests with another
+`activite.employment_speed`, a reading only). `lever_responses.ts` now takes `OVERRIDES='{"param": value}'`.
+- **Data** (eleven cases, 2005–2025 without 2020–2022, 186 case-years): employment growth on real GDP growth, slope
+  0.41 the same year, 0.34 + 0.19 with last year's; per case from 0.17 (Japan), 0.18 (Czechia), 0.21 (Germany), 0.31
+  (France) to 0.88 (US) and 1.24 (Spain). **The labour force does not react** (0.03 pooled): keeping it given is right.
+  The model closes 0.7 of the gap to needed employment each year, then all of it.
+- **Forecast setting** (re-anchored at O, real conditions): unemployment gap at h = 1…4, all free 0.99 / 1.52 / 2.03 /
+  2.48 points; **employment alone free (output observed) 0.82 / 1.13 / 1.42 / 1.79** — the employment formula alone,
+  given the true output, already misses unemployment by more than "unchanged" (0.72) at one year. Effective
+  transmission of the volume GDP error to employment in the free runs: 0.51 / 0.68 / 0.78 / 0.80.
+- **Speed scan** (exploratory, not a choice): 0.7 / 0.5 / 0.35 / 0.2 give all free 0.99 / 0.84 / 0.77 / 0.73 at h = 1,
+  2.48 / 2.50 / 2.61 / 2.86 at h = 4, with a bias growing at h = 4 (+0.05 / +0.32 / +0.60 / +1.00; employment alone
+  +0.45 / +0.70 / +0.94 / +1.23): a slower response uncovers a drift of needed employment over several years (the
+  model's usual productivity rises too fast on these windows), which the fast catch-up was hiding. Free back-tests,
+  summed: GDP 31.19 / 31.28 / 31.40 / 31.67 %, unemployment 28.43 / 28.49 / 28.87 / 30.14 points.
+- **Lever check at 0.35**: GDP responses unchanged; unemployment at two years moves away from Mésange for most shocks
+  (income tax −0.39 → −0.23 against −0.45, VAT +0.22 → +0.13 against +0.49, world demand −0.21 → −0.13 against −0.19),
+  equal distance for spending (−0.76 → −0.47 against −0.61), closer only for efficiency. Our GDP responses to taxes
+  being weaker than Mésange's, a slower employment shrinks unemployment responses further.
+- Reading: two problems, not one — a first-year response too strong (data and Mésange about 0.35 a year; the refit of
+  2026-12-01 put 0.7 at the edge of its grid, judged on free runs from the start year), and a drift of needed employment
+  over several years. Choosing a value is case 2 of the rule (cross-validation, mechanical criterion); the criterion
+  itself is the decision put to Rodolphe: whether the forecast test enters it beside the free back-tests.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over

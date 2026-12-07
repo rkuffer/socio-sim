@@ -67,7 +67,8 @@ function responses(spec: ModelSpec, scenario: string, shockYear: number, family:
   const model = compileModel(spec);
   const steps = spec.view!.steps!, start = spec.time!.start!, s = shockYear - start;
   const sc = spec.scenarios![scenario]!;
-  const opts = { steps, overrides: sc.overrides, events: sc.events ?? [], given: sc.given };
+  // OVERRIDES='{"param": valeur}' rejoue le contrôle avec un réglage changé (lecture, sans toucher aux modèles).
+  const opts = { steps, overrides: { ...sc.overrides, ...JSON.parse(process.env.OVERRIDES ?? "{}") }, events: sc.events ?? [], given: sc.given };
   const base = model.run(opts);
   const paramAt = (id: string, t: number) => base.params?.[id]?.[t] ?? (spec.params[id] as { value: number }).value;
   const out: Record<string, number[]> = {};
