@@ -1,6 +1,6 @@
 {
   "name": "france",
-  "version": 14,
+  "version": 15,
   "title": "France, à grands traits",
   "description": "L'économie française réduite à cinq acteurs : ménages, entreprises, administrations publiques, banque centrale, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants. Les mêmes blocs que les tests historiques, ancrés sur les comptes de 2025.",
   "time_unit": "an",
@@ -176,8 +176,8 @@
           "label": "Croissance attendue en 2025",
           "doc": "Le rythme de croissance, prix compris, sur lequel ménages et entreprises comptaient au départ : celui de 2025 (Insee). La moyenne des cinq années précédentes partirait du creux de 2020. Les attentes rejoignent ensuite la croissance que l'économie réalise."
         },
-        "employment_speed": 0.7,
-        "productivity_drift": 0.1,
+        "employment_speed": 0.4,
+        "productivity_drift": 0.05,
         "import_price_lag": 1,
         "last_import_price_growth_0": -0.0116,
         "expected_inflation_0": {

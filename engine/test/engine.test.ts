@@ -652,8 +652,9 @@ test("gradual employment: own error under the bar in the three supply cases, and
     const raw = JSON.parse(readFileSync(new URL(`models/${file}.json`, root), "utf8")) as ModelSpec;
     const settings = raw.modules!.activite!.with as Record<string, number>;
     assert.equal(raw.modules!.activite!.use, "blocks/france/activite_partage");   // activite_emploi plus le partage du revenu
-    // Vitesse recalée par validation croisée le 2026-12-01 (tools/refit_cv.ts) : 0,7 (0,5 posée avant).
-    assert.deepEqual([settings.employment_speed, settings.productivity_drift], [0.7, 0.1]);
+    // Recalée par validation croisée le 2026-12-07, prévision comprise (tools/refit_employment_cv.ts) : vitesse 0,4,
+    // révision 0,05 (0,7 et 0,1 au recalage du 2026-12-01 ; 0,5 et 0,1 posées avant).
+    assert.deepEqual([settings.employment_speed, settings.productivity_drift], [0.4, 0.05]);
     const spec = loadModel(new URL(`models/${file}.json`, root)), framed = spec.scenarios!.cadre!, start = spec.time!.start!;
     const run = compileModel(spec).run({ steps: spec.view!.steps!, events: framed.events, given: framed.given });
     const seen = spec.vars["activite.employment"]!.observed!;

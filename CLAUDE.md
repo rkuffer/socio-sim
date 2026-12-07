@@ -1811,6 +1811,34 @@ institutions published at the time (European Commission). Nothing in the models 
   over several years. Choosing a value is case 2 of the rule (cross-validation, mechanical criterion); the criterion
   itself is the decision put to Rodolphe: whether the forecast test enters it beside the free back-tests.
 
+**Forecast test in the refit criterion; employment refitted, version 34 (`france.json` 15) (2026-12-07; Rodolphe:
+« essayons ta proposition »).** Decided: refits are now judged on history and forecast together, at equal weight.
+`tools/refit_employment_cv.ts` carries the protocol, written before any run: the two settings of the employment
+formula, `employment_speed` 0.2 / 0.3 / 0.4 / 0.5 / 0.6 / 0.7 / 0.85 × `productivity_drift` 0.05 / 0.1 / 0.2 / 0.4 (28
+combinations, current 0.7 / 0.1 included); criterion per case = free back-test GDP (%) + unemployment (points) under
+`reel` + forecast GDP (%) + unemployment (points), re-anchored at O with conditions known at O, recomputing the
+re-anchoring factors for each combination; leave-one-out; adopt if the held-out sum falls and at least six cases
+improve.
+- **Verdict: adopt.** Held-out sum 121.62 → 118.62 (−2.5 %), 8 of 11 better (worse: Germany 6.60 → 6.73, Poland 16.25 →
+  16.78, Czechia 10.27 → 10.42); 10 folds of 11 pick **speed 0.4, revision 0.05** (Poland's fold picks 0.3). The revision
+  sits at the edge of the grid; the grid was not widened afterwards. The gain is all in one term: forecast unemployment
+  19.60 → 15.83 (11 of 11 better); free back-test GDP 31.19 → 31.26, unemployment 28.43 → 28.49, forecast GDP 42.40 →
+  42.56. My reading of the drift was half wrong: a slower revision helps, a faster one does not (the best of each row is
+  at 0.05).
+- Applied in `build_backtest.py`, chain rerun (generator for the eleven cases and `france 2025`, then `calibrate_supply.ts
+  --keep --write` for each supply model); demand-led back-tests unchanged. Dashboard against version 33, free runs: GDP
+  +0.1 %, unemployment +0.2 % (6/11 better; Germany 1.07 → 1.44, Poland 4.52 → 5.27 worse; France 2010 1.70 → 1.46,
+  Japan 3.40 → 3.08 better), consumption +0.7 %, witnesses unchanged.
+- **Forecast test** (re-anchored, conditions known at O), unemployment at h = 1…4: 1.08 / 1.70 / 2.22 / 2.82 → **0.80 /
+  1.36 / 1.82 / 2.40 points** (naive 0.72 / 1.34 / 1.97 / 2.68): level with "unchanged" at one and two years, better at
+  three and four; pairs better than naive 205 → 256 of 464. GDP unchanged (2.02 / 3.59 / 5.07 / 6.59).
+- Lever check: GDP responses unchanged; unemployment at two years smaller, as with 0.35 (spending −0.72 → −0.51 against
+  Mésange −0.61, income tax −0.35 → −0.22 against −0.45, VAT +0.19 → +0.12 against +0.49, world demand −0.24 → −0.17
+  against −0.19). `france.json` unchanged policy: unemployment 0.1 point lower from 2027 (8.7 % in 2050), GDP identical.
+- Stress test, the twelve supply models and `france.json`, every pair: 117,612 simulations, 0 absurd; flags 22,218 →
+  22,290 against version 33 on the same models (the 817 recorded on 2026-12-03 was not this count). All models: 148,924
+  simulations, 0 absurd. Tests: the guard on the inscribed values restated; 57 pass.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

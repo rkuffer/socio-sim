@@ -380,7 +380,7 @@ COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coû
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=33 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=34 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -418,7 +418,9 @@ if os.environ.get("HOLDERS", "1") == "1":
 mods["activite"]["use"] = "blocks/france/activite_emploi"   # remplacé par activite_partage plus bas si PARTAGE
 # Vitesses et effets recalés une fois par validation croisée le 2026-12-01 (tools/refit_cv.ts) : emploi 0,7 (0,5 avant),
 # retour des parts investies 0,5 (0,25), effet taux − croissance 1 (3), tension 0,05 (0,1), prix importés 0 (0,25).
-mods["activite"]["with"].update(employment_speed=0.7, productivity_drift=0.1)
+# Emploi recalé le 2026-12-07 par validation croisée avec la prévision dans le critère (tools/refit_employment_cv.ts) :
+# vitesse 0,4 (0,7 avant), révision de la productivité habituelle 0,05 (0,1).
+mods["activite"]["with"].update(employment_speed=0.4, productivity_drift=0.05)
 # Les prix étrangers passent dans les prix intérieurs avec un an de retard (constaté en 2022-2023).
 mods["activite"]["with"].update(import_price_lag=1, last_import_price_growth_0=r4(PM[START] / 100), expected_inflation_0=r4(inflation), import_price_weight=r4(M[START] / (GDP[START] + M[START])),
                                 inflation={"observed": {str(y): round(DEFL[y + 1] / 100, 4) for y in YEARS[:-1]}})
@@ -688,7 +690,7 @@ if PROJ:
     base_tax, base_spend = E["household_income_tax_rate"]["value"], E["spending_share"]["value"]
     tax_up = r4(base_tax + 0.02 * Y / income0)   # +2 points de PIB d'impôt sur le revenu en 2025
     step = lambda k: {"etat.household_income_tax_rate": r4(base_tax + 0.005 * k * Y / income0), "etat.spending_share": r4(base_spend - 0.005 * k)}
-    fr_.update(name="france", version=14, title=old["title"],
+    fr_.update(name="france", version=15, title=old["title"],
         description="L'économie française réduite à cinq acteurs : ménages, entreprises, administrations publiques, banque centrale, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants. Les mêmes blocs que les tests historiques, ancrés sur les comptes de 2025.",
         time={"start": 2025, "steps_per_year": 1}, scenarios={
         "inchange": {"label": "Politique inchangée", "overrides": {}},
