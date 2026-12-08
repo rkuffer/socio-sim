@@ -58,7 +58,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root), and `france.json` itself with `build_backtest.py france 2025`. What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_decomposition.ts` splits the model's own forecast error by formula. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1838,6 +1838,30 @@ improve.
 - Stress test, the twelve supply models and `france.json`, every pair: 117,612 simulations, 0 absurd; flags 22,218 →
   22,290 against version 33 on the same models (the 817 recorded on 2026-12-03 was not this count). All models: 148,924
   simulations, 0 absurd. Tests: the guard on the inscribed values restated; 57 pass.
+
+**Which formula makes the model's own error at a few years: measured (2026-12-08; Rodolphe: « cet exercice semble
+intéressant »).** Rodolphe set the target the day before: the model's capacity to reproduce measured history, not to
+guess its environment. Reference measure from now on: the forecast test **with the real conditions, re-anchored at O**
+(GDP 1.45 / 1.94 / 2.28 / 2.87 %, unemployment 0.79 / 1.37 / 1.93 / 2.52 points at h = 1…4). The Commission's published
+forecasts, proposed as the next step, were dropped: they would improve the guess of the environment, not the model.
+`tools/forecast_decomposition.ts` (protocol at the top): in that setting, one behavioural notion at a time stays given
+after O while the others are free, and the reverse (only one free). Mean absolute gaps at h = 1 / 2 / 3 / 4:
+- Nominal GDP (%), all free 1.45 / 1.94 / 2.28 / 2.87; with **business investment given 0.94 / 1.16 / 1.41 / 1.56**
+  (−46 % at four years), **consumption given 1.07 / 1.33 / 1.47 / 1.80** (−37 %), household investment 1.27 / 1.65 /
+  1.95 / 2.51, price rise 1.45 / 1.81 / 1.96 / 2.46, employment and the rate paid on debt no gain. Alone (the others
+  right): business investment 0.89 / 1.04 / 1.08 / 1.41, consumption 0.71 / 0.87 / 1.00 / 1.01, household investment
+  0.53 / 0.65 / 0.76 / 0.84; their sum exceeds the all-free error, so they partly offset. Floor with everything given:
+  0.15 to 0.23 % (the import formula).
+- Volume: the price formula alone leaves nominal GDP within 0.6 % but the volume 1.36 / 2.08 / 2.66 % off at two to four
+  years — the price-level drift, even with the trend given (the re-anchoring shift on the price rise adds noise, as
+  measured on 2026-12-07).
+- Unemployment (points), all free 0.79 / 1.37 / 1.93 / 2.52; **the employment formula alone, output exact, 0.60 / 0.99 /
+  1.42 / 1.95**: three quarters of the error is the employment formula's own drift, not the GDP error it transmits.
+  Business investment given 0.67 / 1.08 / 1.48 / 1.88, consumption 0.70 / 1.19 / 1.67 / 2.12.
+- Per case (h = 1…4, GDP % / unemployment points): Spain worst (3.7 / 3.3; consumption given 1.8), the US 2.4 / 2.3
+  (consumption given 1.3); business investment weighs most in Italy (1.8 → 0.8), Poland (2.1 → 0.8), Hungary (1.7 → 0.7).
+Reading: the order of work is business investment, then consumption for GDP, and the employment formula's multi-year
+drift for unemployment. Nothing in the models changed.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
