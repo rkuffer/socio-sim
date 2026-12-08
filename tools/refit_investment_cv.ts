@@ -15,6 +15,7 @@
 //   avec les conditions devinées en O, alors que la mesure de référence fixée avec Rodolphe le 2026-12-08 est l'erreur
 //   propre du modèle, avec les vraies conditions et le recalage en O. Dans la première version, deviner l'environnement
 //   écrasait tout (prévision du PIB 41,8 à 43,0 quel que soit le réglage). COND=devinees rejoue cette première version.
+//   SHARE_BASIS=1 (2026-12-08, essai de la part décidée) : la part retenue est mesurée sur la production attendue.
 //   RECAL=0 rejoue sans recalage (vérifie si le facteur, appliqué à une part qui repart d'elle-même, pénalise le rappel lent).
 // - Critère, par cas, somme de quatre termes à poids égal (points de % ou de chômage) :
 //     historique : écart moyen du PIB (%) + écart moyen du chômage (points), tout libre sous « Conditions réelles » ;
@@ -80,7 +81,7 @@ function terms(kase: string): number[][] {
     origins.push({ o, hs, cut, model: compileModel(cut), events });
   }
   return combos.map(([speed, drift]) => {
-    const set = { "entreprises.share_return": speed, "entreprises.household_return": speed, "entreprises.gap_effect": drift, "entreprises.household_rate_effect": drift };
+    const set = { "entreprises.share_basis": Number(process.env.SHARE_BASIS ?? 0), "entreprises.share_return": speed, "entreprises.household_return": speed, "entreprises.gap_effect": drift, "entreprises.household_rate_effect": drift };
     const hist = histModel.run({ steps, events: reel.events, overrides: { ...reel.overrides, ...set } }).series;
     const gapH = (id: string, pct: boolean) => mean(Object.entries(all[id]!.observed!).map(([d, v]) => [Number(d) - start, v] as const)
       .filter(([t]) => t > 0 && t < steps).map(([t, v]) => Math.abs(pct ? 100 * (hist[id]![t]! / v - 1) : 100 * (hist[id]![t]! - v))));

@@ -1894,6 +1894,31 @@ Rodolphe: « ok vas y »).** Nothing in the models changed.
   the factor's. Without re-anchoring the ranking changes: **consumption is then the largest error** (all free 2.22 /
   2.50 / 2.64 / 2.80 % GDP, consumption given 1.10 / 1.25 / 1.39 / 1.58), its constants having drifted since the start year.
 
+**Decided share measured on expected output: adopted as a correction, version 35 (`france.json` 16) (2026-12-08;
+Rodolphe: « vas y »).** The fix found the same morning. `entreprises_partage_logement` gained `share_basis` (0 by
+default, the old writing; the generator sets 1, `BASIS=0` for the old assembly): the stock `investment_share` now
+carries `business_investment / expected_output`, the share firms decided, instead of the share seen afterwards on
+realised output. One variant, nothing refitted, conditions written before: accounts balance, no witness wakes, history
+and the reference forecast no worse than 5 %. Met.
+- Business investment freed alone over the whole run (framed scenario): summed 27.79 → 27.01 points of GDP, 9 of 11
+  better (worse: France 2010 0.89 → 0.92, Poland 2.95 → 3.04; the guard of 11-29 on France 2010 raised to 0.95, said in
+  the test). On four-year windows (`business_investment_diag.ts`, investment alone): 9.3 / 11.2 / 11.4 / 13.6 → 8.8 /
+  10.6 / 10.6 / 12.6 % of observed; holding the share of O still does better (7.5 / 8.8 / 8.8 / 10.2).
+- Free back-tests against version 34: GDP 31.24 → 31.10 % (5/11), unemployment 28.49 → 28.19 (5/11), household income
+  and consumption flat; witnesses a few thousandths higher where already awake (Poland's demand over the ceiling 0.1 →
+  0.5 %, Hungary 0.6 → 0.9 %). Spain's guard restated (2.6 to 5.9 % too high in 2010–2013).
+- Reference forecast (real conditions, re-anchored), h = 1…4: GDP 1.45 / 1.94 / 2.28 / 2.87 → **1.43 / 1.93 / 2.22 /
+  2.72 %**, unemployment 0.79 / 1.37 / 1.93 / 2.52 → 0.78 / 1.37 / 1.90 / 2.48 points; business investment alone free
+  0.89 / 1.04 / 1.08 / 1.41 → 0.90 / 1.04 / 1.03 / 1.32. Forecast on known conditions: GDP 2.00 / 3.60 / 5.10 / 6.55,
+  unemployment 0.80 / 1.37 / 1.80 / 2.38. Lever responses barely move. Stress test, every model and pair: 152,308
+  simulations, 0 absurd.
+- **Slower return, refitted again under the new writing: refused.** `SHARE_BASIS=1 node ../tools/refit_investment_cv.ts`
+  (same grid and rule as the morning): every fold keeps the return 0.5 and moves the rate effect to 0; held-out sum
+  96.82 → 99.22, 4 of 11 better. Without re-anchoring (`RECAL=0`): return 0.25, effect 0, 7 of 11 better but held-out
+  sum +4.1 %. No return at all improves under the new writing (criterion 124.6 against 128.5) but stays far behind. The
+  fast pull toward 12 % was not only mending the accounting: the target itself carries information the held share
+  lacks over a run of twenty years, while over four years the held share wins. Settings unchanged.
+
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
 several years, or smaller for ordinary swings than for the 2022 shock; persistence after a

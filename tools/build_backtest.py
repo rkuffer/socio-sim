@@ -380,7 +380,7 @@ COST = os.environ.get("COST", "0") == "1"   # essai : investissement sur le coû
 PM = S("import_price_growth_pct")
 pm = {y: PM[nxt(y)] / 100 for y in YEARS}
 supply = copy.deepcopy(model)
-supply.update(name=f"{KEY}_{START}_offre", version=34 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
+supply.update(name=f"{KEY}_{START}_offre", version=35 if os.environ.get("PARTAGE", "1") == "1" else (20 if SPLIT else 19), data_file=P_["data"], title="France 2010–2025, avec un côté offre",
               description="Le même test, avec quatre blocs remplacés : les prix réagissent à la tension sur les capacités et aux prix étrangers.")
 supply["guide"] = [
     "Le scénario « Cadré par les faits » est le point de départ : les grandeurs de comportement que l'on sait observer (consommation, investissement, emploi, hausse des prix, taux payé sur la dette) sont données au modèle à la place de leurs formules, et chaque carte montre en trait fin ce que la formule aurait donné. L'interrupteur « donné / calculé » rend une grandeur à sa formule. « Conditions réelles » libère tout.",
@@ -562,6 +562,11 @@ if PARTAGE:
         subsidy_share={"value": r4(sub0), "from": START + 1})
     mods["entreprises"]["use"] = "blocks/france/entreprises_partage_logement" if SPLIT else "blocks/france/entreprises_partage"
     mods["entreprises"]["inputs"] = {**mods["entreprises"]["inputs"], "gross_surplus": "activite.gross_surplus", "firm_taxes": "etat.firm_taxes"}
+    # Part décidée mesurée sur la production attendue (2026-12-08, correction d'écriture) : la part que les entreprises
+    # reportent d'une année sur l'autre est celle qu'elles ont décidée (investissement / production attendue), et non
+    # plus celle qu'on constate après coup sur la production réalisée, qui accumulait les erreurs d'anticipation.
+    # BASIS=0 pour l'ancienne écriture.
+    if SPLIT: mods["entreprises"]["with"]["share_basis"] = float(os.environ.get("BASIS", "1"))
     del mods["entreprises"]["with"]["retained_share"]
     del mods["entreprises"]["with"]["retained"]
     mods["entreprises"]["with"]["distributed_share"] = P(round(dist0, 5), "Part de l'excédent qui va aux ménages en 2010",
@@ -690,7 +695,7 @@ if PROJ:
     base_tax, base_spend = E["household_income_tax_rate"]["value"], E["spending_share"]["value"]
     tax_up = r4(base_tax + 0.02 * Y / income0)   # +2 points de PIB d'impôt sur le revenu en 2025
     step = lambda k: {"etat.household_income_tax_rate": r4(base_tax + 0.005 * k * Y / income0), "etat.spending_share": r4(base_spend - 0.005 * k)}
-    fr_.update(name="france", version=15, title=old["title"],
+    fr_.update(name="france", version=16, title=old["title"],
         description="L'économie française réduite à cinq acteurs : ménages, entreprises, administrations publiques, banque centrale, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants. Les mêmes blocs que les tests historiques, ancrés sur les comptes de 2025.",
         time={"start": 2025, "steps_per_year": 1}, scenarios={
         "inchange": {"label": "Politique inchangée", "overrides": {}},

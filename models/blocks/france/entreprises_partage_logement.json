@@ -190,6 +190,16 @@
       "unit": "",
       "label": "Effet du coût de l'argent sur le logement",
       "doc": "De combien la part du PIB que les ménages investissent dans le logement baisse quand le taux d'intérêt dépasse la croissance ressentie, comme pour les entreprises. À 0, le logement ignore les taux ; à 3, il y réagit autant que l'investissement des entreprises."
+    },
+    "share_basis": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "status": "hypothesis",
+      "unit": "",
+      "label": "Part retenue mesurée sur l'attendu",
+      "doc": "Sur quoi se mesure la part investie que les entreprises reconduisent l'année suivante. À 0, sur la production réalisée : si la production a été plus faible qu'attendu, la part retenue paraît plus forte, et cet écart se reporte sur les années suivantes. À 1, sur la production attendue au moment de décider : l'entreprise reconduit la part qu'elle avait décidée, et les erreurs d'anticipation ne s'accumulent pas. Ajouté le 2026-12-08 ; 0 garde le comportement d'avant."
     }
   },
   "stocks": {
@@ -213,11 +223,11 @@
     },
     "investment_share": {
       "init": "investment_share_0",
-      "delta": "business_investment / output - investment_share",
+      "delta": "business_investment / (share_basis * expected_output + (1 - share_basis) * output) - investment_share",
       "status": "accounting",
       "unit": "part du PIB",
       "label": "Part investie par les entreprises l'an passé",
-      "doc": "Simple mémoire : la part du PIB investie par les entreprises l'année précédente."
+      "doc": "Mémoire de la décision d'investir : la part que les entreprises ont investie l'année précédente. Selon le réglage « Part retenue mesurée sur », elle est rapportée à la production réalisée (0) ou à la production que les entreprises attendaient en décidant (1). Rapportée au réalisé, chaque erreur d'anticipation s'inscrit dans la part et s'accumule d'année en année."
     },
     "felt_growth": {
       "init": "felt_growth_0",

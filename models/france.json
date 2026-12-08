@@ -1,6 +1,6 @@
 {
   "name": "france",
-  "version": 15,
+  "version": 16,
   "title": "France, à grands traits",
   "description": "L'économie française réduite à cinq acteurs : ménages, entreprises, administrations publiques, banque centrale, reste du monde. Un pas par an, de 2025 à 2050, en milliards d'euros courants. Les mêmes blocs que les tests historiques, ancrés sur les comptes de 2025.",
   "time_unit": "an",
@@ -299,6 +299,7 @@
           "label": "Part du PIB investie par les ménages en 2025",
           "doc": "L'investissement des ménages de 2025 rapporté au PIB. Source : OCDE, comptes par secteur (formation brute de capital fixe des ménages et des institutions à leur service)."
         },
+        "share_basis": 1.0,
         "distributed_share": {
           "value": 0.62887,
           "label": "Part de l'excédent qui va aux ménages en 2025",
