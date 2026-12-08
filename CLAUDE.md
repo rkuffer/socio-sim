@@ -58,7 +58,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root), and `france.json` itself with `build_backtest.py france 2025`. What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_decomposition.ts` splits the model's own forecast error by formula; `business_investment_diag.ts` diagnoses business investment on four-year windows. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_decomposition.ts` splits the model's own forecast error by formula; `business_investment_diag.ts` and `consumption_diag.ts` diagnose business investment and consumption on four-year windows. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1918,6 +1918,26 @@ and the reference forecast no worse than 5 %. Met.
   sum +4.1 %. No return at all improves under the new writing (criterion 124.6 against 128.5) but stays far behind. The
   fast pull toward 12 % was not only mending the accounting: the target itself carries information the held share
   lacks over a run of twenty years, while over four years the held share wins. Settings unchanged.
+
+**Consumption, diagnosed on four-year windows: the function is not the problem, the income it reads is (2026-12-08;
+Rodolphe: « ok »).** `tools/consumption_diag.ts` (protocol at the top, two lines added after the first pass and said so).
+Nothing in the models changed.
+- (A) Own error in the framed scenario, % of observed consumption: 1.8 to 3.4 in ten cases, biased upward (France 2010
+  +2.3, Germany +2.7, US +2.9), persistent (year-to-year correlation 0.4 to 0.9 in eight cases); Sweden +16 % (the
+  start-year saving rate of 5 %). (C) It follows nothing the model knows: change in unemployment 0.26, income surprise
+  −0.18, inflation 0.09, real rate 0.00, model wealth / income 0.03 (193 case-years).
+- (B) Reference setting, consumption alone free, re-anchored at O, h = 1…4: 1.53 / 1.92 / 2.20 / 2.28 %. Holding the
+  saving rate of year O on the **observed** disposable income does far better (1.10 / 1.40 / 1.62 / 1.62), but on the
+  **model's** disposable income it does no better than the formula (1.58 / 1.99 / 2.21 / 2.54). The model's disposable
+  income, with everything else given, is 2.2 to 2.4 % off the income deduced from observations (bias +1.7 to +2.1).
+  Without re-anchoring the formula misses by 4.0 to 4.7 % (bias +2.5 to +3.3).
+- **Consumption proportional to income (no wealth term, `NOWEALTH=1`), measured on version 35: refused again.** History
+  far beyond the 5 % (free GDP 31.1 → 36.5 %, consumption +35 %, 0 of 11 better, witnesses up), and the reference
+  forecast worse too (GDP 1.43 / 1.93 / 2.22 / 2.72 → 1.52 / 2.07 / 2.46 / 2.97 %; consumption alone 1.66 / 2.18 / 2.61
+  / 2.89). Models restored to version 35.
+- Reading: given the same income, no simple consumption rule beats the present one at a few years. What is left is
+  upstream: the movement of the household disposable income the model computes (wages, distributed surplus, transfers,
+  interest, taxes). The next diagnostic is that income, component by component, in the same setting.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
