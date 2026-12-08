@@ -17,6 +17,8 @@
 //   à plusieurs années, les autres étant justes).
 // - Mesures : PIB nominal (% du niveau), PIB en volume (%), chômage (points), écart absolu moyen par horizon ; et la
 //   même chose par cas, horizons 1 à 4 confondus, pour la référence et la meilleure correction.
+// RECAL=0 (ajouté le 2026-12-08, après coup) rejoue tout sans recalage : vérifie si le facteur de recalage, appliqué à
+// une formule qui repart de sa propre valeur de l'an dernier (investissement, emploi), se cumule d'année en année.
 import { compileModel, type ModelSpec, type EventSpec } from "../engine/src/engine.ts";
 import { loadModel } from "../engine/src/load.ts";
 
@@ -50,12 +52,12 @@ for (const kase of CASES) {
       const cAll = { ...cut.vars, ...cut.stocks } as Record<string, { observed?: Obs }>;
       for (const id of freed) cAll[id]!.observed = Object.fromEntries(Object.entries(cAll[id]!.observed!).filter(([d]) => Number(d) <= o));
       const framed = compileModel(cut).run({ steps, events: cadre.events, given: cadre.given, overrides: cadre.overrides });
-      for (const id of RATIO.filter((r) => freed.includes(r))) {
+      for (const id of RATIO.filter((r) => freed.includes(r) && process.env.RECAL !== "0")) {
         const obs = cAll[id]!.observed!, ys = [o - 2, o - 1, o].filter((y) => obs[y] !== undefined);
         const v = (cut.vars as Record<string, { expr: string }>)[id]!;
         v.expr = `(${v.expr}) * ${mean(ys.map((y) => obs[y]! / framed.formula![id]![y - start]!))}`;
       }
-      if (freed.includes("activite.inflation")) {
+      if (freed.includes("activite.inflation") && process.env.RECAL !== "0") {
         const v = (cut.vars as Record<string, { expr: string }>)["activite.inflation"]!;
         v.expr = `(${v.expr}) + ${mean([o - 2, o - 1, o].map((y) => inflObs[y]! - framed.formula!["activite.inflation"]![y - start]!))}`;
       }

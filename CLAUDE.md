@@ -58,7 +58,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root), and `france.json` itself with `build_backtest.py france 2025`. What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_decomposition.ts` splits the model's own forecast error by formula. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_decomposition.ts` splits the model's own forecast error by formula; `business_investment_diag.ts` diagnoses business investment on four-year windows. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1862,6 +1862,37 @@ after O while the others are free, and the reverse (only one free). Mean absolut
   (consumption given 1.3); business investment weighs most in Italy (1.8 → 0.8), Poland (2.1 → 0.8), Hungary (1.7 → 0.7).
 Reading: the order of work is business investment, then consumption for GDP, and the employment formula's multi-year
 drift for unemployment. Nothing in the models changed.
+
+**Business investment, diagnosed on four-year windows: a share that is not what it says; refit refused twice (2026-12-08;
+Rodolphe: « ok vas y »).** Nothing in the models changed.
+- `tools/business_investment_diag.ts`. (A) Framed scenario: observed business investment share against the formula's
+  target, by case — the common 12 % fits six cases within 1.1 points but not Sweden (16.0 % observed), Czechia (16.5),
+  Hungary (16.1), Japan (17.9) or Spain (13.9); the target follows the observed three-year movements weakly (correlation
+  −0.23 to 0.61). (B) Reference setting, business investment alone free: 9.3 / 11.2 / 11.4 / 13.6 % of observed at
+  h = 1…4 (bias +3.2 → −4.1); **holding the share of year O beats the formula in all eleven cases** (7.5 / 8.8 / 8.8 /
+  10.2 %; the mean share of O−2..O 7.9 / 8.1 / 8.8 / 10.5). (C) Pooled deviations of the observed share from each case's
+  mean: rate minus felt growth −0.32 (the formula's sign), felt growth alone +0.20, the surplus share 0.02, public
+  investment 0.02 — the Polish public-investment hypothesis of 2026-11-29 is refuted.
+- `tools/refit_investment_cv.ts`, protocol written before the run: `share_return` = `household_return` 0 / 0.05 / 0.1 /
+  0.25 / 0.5 × `gap_effect` = `household_rate_effect` 0 / 1 / 3, criterion and rule of the 2026-12-07 refit.
+  **Not adopted**, three readings, all in favour of the current fast return (0.5): with the forecast on guessed
+  conditions (as first written: held-out sum 118.1 → 120.5, 3/11); with the forecast on real conditions (the reference
+  measure, switched after the first pass and said so in the file: 97.9 → 99.4, 3/11); without re-anchoring (`RECAL=0`:
+  106.7 → 108.5). No return at all is far worse everywhere (criterion 128.5 against 97.9; free back-test GDP 49.7 against
+  31.2 %).
+- **Why the full model needs the fast return, found and measured:** firms invest a share of *expected* output, but the
+  share they carry to the next year (`investment_share` stock, delta `business_investment / output − share`) is measured
+  on *realised* output. Each year's expectation error (expected / realised output, 2.21 % mean absolute in the framed
+  runs, eleven cases) is written into the share and accumulates: with no return, the business-investment formula alone
+  misses by 19.4 % at four years (bias −9.9) where the held share misses by 10.2. The fast pull toward 12 % mostly mends
+  this. Next design candidate (one variant, rule point 2): carry the decided share of expected output, so that a slow
+  return means a persistent decision.
+- **Re-anchoring artefact, checked:** a multiplicative add-factor on a formula that restarts from its own last value
+  compounds. `RECAL=0` in `forecast_decomposition.ts`: business investment alone 1.03 / 1.36 / 1.59 / 1.79 % without
+  re-anchoring against 0.89 / 1.04 / 1.08 / 1.41 with it, so at the current settings it helps; employment alone 0.79 /
+  1.25 / 1.60 / 1.97 points without against 0.60 / 0.99 / 1.42 / 1.95 with — its multi-year drift is the formula's, not
+  the factor's. Without re-anchoring the ranking changes: **consumption is then the largest error** (all free 2.22 /
+  2.50 / 2.64 / 2.80 % GDP, consumption given 1.10 / 1.25 / 1.39 / 1.58), its constants having drifted since the start year.
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
