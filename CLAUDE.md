@@ -58,7 +58,7 @@ with Rodolphe (GitHub `rkuffer`), who owns the project and its direction.
   live: it regenerates the back-test models from `data/` for a country and a start year
   (`build_backtest.py`, `build_backtest.py 2005`, `build_backtest.py allemagne 2005`; run from
   the repository root), and `france.json` itself with `build_backtest.py france 2025`. What differs between countries is in its `PAYS` table. `calibrate_supply.ts` fits or re-applies
-  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_decomposition.ts` splits the model's own forecast error by formula; `business_investment_diag.ts` and `consumption_diag.ts` diagnose business investment and consumption on four-year windows. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
+  the supply-side settings. `formula_errors.ts` measures each formula's own error with observed inputs. `lever_responses.ts` applies Mésange's variant shocks to the France models (the third check). `unemployment_measure.ts` measures how employment reacts to output, in the data and in the forecast setting. `forecast_decomposition.ts` splits the model's own forecast error by formula; `business_investment_diag.ts`, `consumption_diag.ts` and `income_diag.ts` diagnose business investment, consumption and household disposable income on four-year windows. `forecast_test.ts` is the forecast test: start at a year O, give the model only what was known at O, compare years O+1 to O+4 with what happened. The `*_trial.ts` scripts replay one trial each and print its pre-written verdict. `read_prestart.py` writes `data/pre_start.json`, what was known before each start year.
 
 ## Commands (Node >= 22.6)
 
@@ -1938,6 +1938,25 @@ Nothing in the models changed.
 - Reading: given the same income, no simple consumption rule beats the present one at a few years. What is left is
   upstream: the movement of the household disposable income the model computes (wages, distributed surplus, transfers,
   interest, taxes). The next diagnostic is that income, component by component, in the same setting.
+
+**Household disposable income, decomposed on four-year windows: the error sits in what the state hands over and takes
+beyond taxes (2026-12-08; Rodolphe: « ok »).** `tools/income_diag.ts` (protocol at the top; one line added after the
+first pass, said so). Framed scenario, so every share and rate follows the accounts; the error is the movement of
+disposable income over h years against the income deduced from observations, split exactly into items (Δitem / income
+of O, model minus observed). Nothing in the models changed.
+- Disposable income: 0.81 / 1.23 / 1.42 / 1.43 % at h = 1…4 (bias −0.1 to −0.3) — about the gap found in the
+  consumption diagnostic between holding the saving rate on observed and on model income.
+- Items at h = 4, mean absolute (bias): wages 0.39 (−0.21), property and entrepreneurial income (model: distributed
+  surplus + interest received; observed B2A3G + D4 net) 0.66 (+0.38), taxes and contributions 0.25 (+0.12), and
+  **transfers minus the "other revenue" the model makes households pay 1.47 (−0.34)** — as large as the whole error.
+  Separately the two lines are larger still and offset: other revenue 1.24 (−0.98), transfers 1.23 (+0.64). Hungary
+  is worst (3.45, bias −2.0), then Czechia 2.16, Poland 1.82, Japan 1.58, Spain 1.53; France 1.0 to 1.2.
+- Why it is structural, not behavioural: the model sends households all public spending other than purchases and
+  interest (`etat.transfers`, capital transfers included) and charges them all "other revenue" (sales, property income
+  of the state, capital taxes: about 6 % of GDP in France), while the observed transfers line here is a residual. What
+  the accounts measure directly — social benefits received by households (D62), other current transfers (D7), capital
+  transfers — is not collected yet. That is the next step to propose: collect them and route to households only what
+  they receive and pay (level 2, rule point 1).
 
 Not yet examined among the start anchors: the consumed share (Sweden).
 Then: the import channel of the price formula (pass-through spread over
